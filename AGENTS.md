@@ -34,6 +34,7 @@ There is no provider API, no MCP server and no account: audio stays on the machi
 | `npx plugin-kit docs` | regenerates the generated doc sections from the manifest |
 | `npx plugin-kit record` | replays the recording and redacts `fixtures/conformance.json` |
 | `npx plugin-kit release <version>` | local check plus a `0.0.x` tag; the owner pushes it, CI publishes |
+| `.venv/bin/mkdocs build --strict` | builds the docs site (see Docs below) |
 
 Build before `plugin-kit check`: T1 loads `exports["./server"]` from `dist/`.
 
@@ -49,7 +50,9 @@ src/options.ts      options and the manifest's defaults
 src/manifest.ts     the manifest and the version, inlined at build time
 src/skills.ts       registers skills/voice/SKILL.md through ctx.skill (2.4.1 does not scan packages)
 skills/voice/       the one skill
-test/unit           handlers, provider mapping, options, docs, redaction
+docs/               the MkDocs site: getting started, guides, reference and development
+mkdocs.yml          the site's config, on the Material theme
+test/unit           handlers, provider mapping, options, docs, redaction, repository style
 test/conformance    writes fixtures/conformance.json from the handler table
 test/host           the built bundle in the real embedded 2.4.1 host
 test/pack           the packed tarball installs and both entries load
@@ -111,6 +114,19 @@ provider.
 Generated sections sit between `<!-- generated:<section> -->` and `<!-- /generated:<section> -->`; edit the manifest, not
 the section. Hand-written text is plain English: short sentences, one term per concept. Install docs name only a tag
 that exists and contains the built entry.
+
+The site is MkDocs on the Material theme from `mkdocs.yml`: `docs/` is getting started, guides, reference and
+development. Build it with the pinned requirements:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r docs/requirements.txt
+.venv/bin/mkdocs build --strict
+```
+
+CI's `docs` job runs the same build on `boxd-public` and the required `ci` check needs it, so a site that does not
+build cannot merge. `test/unit/repository-style.test.ts` holds the README's sections, the site's pages and jobs, and
+the absence of a legacy word.
 
 ## Forbidden
 

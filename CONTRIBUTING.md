@@ -26,6 +26,15 @@ full check under the machine's lock when another check may be running:
 flock -w 7200 /tmp/opencode/kit-check.lock -c 'npm run check'
 ```
 
+The docs site builds with the pinned requirements; CI's `docs` job runs the same command, and the required `ci` check
+needs it:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r docs/requirements.txt
+.venv/bin/mkdocs build --strict
+```
+
 ## The engine
 
 Development and tests use `test/fixtures/fake-aurum.mjs` through `VOICE_AURUM_PATH`; it answers the sidecar protocol,

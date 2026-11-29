@@ -1,0 +1,54 @@
+# The engine and models
+
+Voice runs the pinned [Aurum](https://github.com/joe-broadhead/aurum) engine as a child process. The engine owns the
+microphone and the speaker, and it does the speech-to-text and the text-to-speech on the machine.
+
+## The pin
+
+- The engine is pinned to Aurum `0.0.24` in `manifest/aurum.json`: one asset for each platform, with its size and
+  SHA-256 and the upstream release it comes from.
+- The models are pinned in `manifest/models.json`: each file with its size, SHA-256 and revision, and the host it comes
+  from.
+- Nothing about the engine is repository-wide configuration. There is no mirror and no build: the installed plugin
+  reads the same pin and downloads from the same upstream address.
+
+The engine's `--version` is checked before the sidecar starts. A build older than `0.0.24` is refused with
+`ENGINE_INCOMPATIBLE`.
+
+## The cache
+
+The engine and the models live under the platform cache folder, in `voice-plugin`:
+
+- macOS: `~/Library/Caches/voice-plugin`
+- Linux: `${XDG_CACHE_HOME:-~/.cache}/voice-plugin`
+
+`<cache>/engine` holds the models in the layout Aurum expects (`models/` and `tts/`) and is passed to every engine
+command as `--cache-dir`. The engine itself goes under `<cache>/native/<tag>/aurum/<platform>/`. Deleting the folder
+removes the engine and the models, and the next install downloads them again.
+
+## Overrides
+
+- `aurumPath`: a binary that a person or their organisation provides. It is used before the cache, is labelled
+  unverified, and needs no engine pin.
+- `VOICE_AURUM_PATH`: the same override for development and tests. A project dependency named `aurum` on `PATH` is never
+  used.
+- `assetsDir`: a folder that already holds the model files. Nothing is downloaded, and a missing file is refused rather
+  than fetched.
+
+## What an install does
+
+`/voice-install`, or the dialog's install with `i`, asks once and names the files, the total size and the hosts. Then it
+downloads the engine from the upstream Aurum release and each model from the host its pin names, following at most
+three redirects on that host. A redirect away from the pinned host is refused. Every file is checked against its size
+and SHA-256, and a mismatch is discarded and reported; it never runs. Installs serialise on a lock file.
+
+## The conditions `doctor` names
+
+`doctor` and `/voice-status` name the precise condition behind a problem. The table of conditions and what to do about
+each is in [Errors](../reference/errors.md).
+
+## Next
+
+- [Installation](../getting-started/installation.md): the one install.
+- [Configuration](../configuration.md): the cache and the overrides.
+- [Architecture](../architecture.md): the sidecar, the recorder and the player.

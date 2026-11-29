@@ -1,81 +1,67 @@
-# Voice for OpenCode
+# Voice plugin for OpenCode
 
-Local voice for OpenCode: read text aloud on this machine, and dictate into a session from the terminal UI. The speech
-engine and the models run on the machine; audio and transcripts stay there, and a recording is never kept.
+[![ci](https://github.com/we-the-rebel-alliance/voice-plugin/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/we-the-rebel-alliance/voice-plugin/actions/workflows/ci.yml)
+[![docs](https://img.shields.io/badge/docs-we--the--rebel--alliance.github.io%2Fvoice--plugin-blue)](https://we-the-rebel-alliance.github.io/voice-plugin/)
+[![release](https://img.shields.io/github/v/release/we-the-rebel-alliance/voice-plugin?logo=github)](https://github.com/we-the-rebel-alliance/voice-plugin/releases/latest)
+[![licence: MIT](https://img.shields.io/badge/licence-MIT-yellow)](LICENSE)
 
-Voice is a plugin for [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) v0 on OpenCode 2.4.1.
-It signs in to nothing: there is no account, no API key and no network call in the default path.
+Voice is local speech for OpenCode. It reads text aloud on this machine and dictates into a session from the terminal
+UI. The speech engine and the models run on the machine, so audio and transcripts stay there, and a recording is never
+kept. It is for a person who works in OpenCode and would rather speak than type: there is no account, no API key and no
+cloud speech provider.
 
-## Requirements
+Voice is a plugin for [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) v0 on OpenCode
+2.4.1.
 
-- OpenCode `>=2.4.1 <2.5.0`, tested on 2.4.1.
-- macOS on Apple silicon or Linux (x64 or arm64). The pinned Linux engine needs glibc 2.39 or newer (Ubuntu 24.04,
-  Debian 13) and the ALSA runtime (`libasound2`, or `libasound2t64` on Ubuntu 24.04).
-- Aurum `0.0.24` or later. The engine is optional: `status` and `doctor` work without it, and nothing is downloaded
-  until a person runs `/voice-install` or the dialog's install. The engine is the pinned upstream Aurum build, verified
-  by size and SHA-256 against `manifest/aurum.json` before it runs.
-- No `ffmpeg`, `afplay` or Rust toolchain.
+## What it does
 
-## Install
+- Dictate into the active session from the terminal UI, with a key or `/voice-dictate`.
+- Read text aloud on the machine with the `speak` method, `/voice-speak` or auto-speak.
+- Report the engine, the model cache, the microphone and the one next step with `status` and the richer `doctor`.
+- Download the pinned engine and the missing models once, from `/voice-install` or the dialog, each verified by size and
+  SHA-256 before it runs.
+- Keep audio on the machine: a recording is transcribed and deleted, and a transcript is not kept unless asked.
 
-Install from `github:we-the-rebel-alliance/voice-plugin#v0.0.0`:
+## Highlights
 
-```bash
+- **Local by default.** The pinned Aurum engine does the speech-to-text and the text-to-speech on the machine, and the
+  default path makes no network call.
+- **No account, no key.** There is nothing to sign in to: no provider API, no MCP server and no cloud speech service.
+- **A recording is never kept.** A turn is a temporary WAV in a private `0700` folder, mode `0600`, deleted after
+  transcription on success, failure and cancel.
+- **Verified before it runs.** The engine and every model file are pinned by size and SHA-256 in `manifest/`, and a
+  mismatch is refused.
+- **One access ceiling.** `all`, `ask-changes` or `read-only` covers every method, and a later rule of the person's
+  still wins.
+- **The contract's closed status.** `status` answers exactly the contract's shape; the product facts live in `doctor`
+  and the `/voice` dialog.
+- **One dialog, one method.** The dialog, `/voice-status` and the `doctor` method answer from one model.
+- **No runtime dependencies.** The built entries are committed, so the install needs no build step.
+
+## 30-second start
+
+```sh
+# 1. add the plugin, then reload OpenCode
 opencode plugin add github:we-the-rebel-alliance/voice-plugin#v0.0.0
+opencode reload
+
+# 2. in OpenCode, run /voice-install once to download the pinned engine and models
+# 3. dictate with ctrl+shift+space (macOS) or ctrl+space (Linux)
+# 4. run /voice-speak to read the last reply aloud
 ```
 
-Run `opencode reload`, or restart OpenCode, then run `/voice-status`.
+## Documentation
 
-## Sign in
+- **Getting started**: [installation](docs/getting-started/installation.md),
+  [quickstart](docs/getting-started/quickstart.md), [configuration](docs/configuration.md).
+- **Guides**: [dictation](docs/guides/dictation.md), [speaking aloud](docs/guides/speaking.md),
+  [the engine and models](docs/guides/engine.md), [accounts](docs/accounts.md),
+  [automations](docs/automations.md), [security](docs/security.md).
+- **Reference**: [capabilities](docs/capabilities.md), [errors](docs/reference/errors.md).
+- **Development**: [architecture](docs/architecture.md), [testing](docs/development/testing.md),
+  [CI](docs/development/ci.md), [release](docs/development/release.md).
 
-None. Voice is local: no account, no API key, no cloud speech provider.
-
-## Use
-
-- **Dictate:** press `ctrl+shift+space` (macOS) or `ctrl+space` (Linux), or run `/voice-dictate`. Speak, then pause; the
-  transcript is sent to the active session, or opens a prefilled review dialog when `submit` is `review`. A second press
-  ends the turn; `escape` cancels. Dictation is a terminal-UI action, not a tool.
-- **Read aloud:** the `speak` method reads text on this machine. `/voice-speak` reads the last reply, and
-  `autoSpeak: true` reads every completed reply.
-- **Status:** `/voice` opens the dialog (engine, models, microphone, the next step; `r`, `i`, `d`, `s`, `a` and `c` act
-  inside it). `/voice-status` prints the same model as a message. `/voice-install` downloads the pinned engine and the
-  missing models after one ask.
-- The dialog and the tools answer from one model: `status` is the contract's closed shape, and `doctor` is the full
-  engine, model, device and access report.
-
-Audio stays on the machine. A recording is written to a private `0700` folder under the plugin cache, made mode `0600`
-when it closes, transcribed, and deleted on success, failure and cancel. Transcripts are not kept unless
-`keepTranscripts: true`, which stores the last 20 texts in OpenCode's plugin storage and is cleared with `c` in `/voice`.
-
-## Access levels
-
-`access` is the person's ceiling; a later rule of their own still wins.
-
-| Level | `read` (`status`, `doctor`) | `speak` |
-|---|---|---|
-| `all` (default) | runs | runs |
-| `ask-changes` | runs | asks first |
-| `read-only` | runs | off |
-
-Agents whose own rules would let a generated rule run without asking are named in `status.unguardedAgents`, and never
-patched behind the person's back. Speaking is local playback; on a shared machine or a screen share, set
-`access: "ask-changes"` or `"read-only"`.
-
-## Configure
-
-Options live in the plugin's entry in `opencode.json`, under `options`. The common ones are:
-
-| Option | Default | Meaning |
-|---|---|---|
-| `access` | `"all"` | `all`, `ask-changes` or `read-only`; see the table above. |
-| `submit` | `"send"` | Send a transcript at once, or open a review dialog first. |
-| `keybind` | `ctrl+shift+space` (macOS), `ctrl+space` (Linux) | The dictation key. |
-| `autoSpeak` | `false` | Read every completed reply aloud. |
-| `voice`, `language` | `"Luna"`, `"auto"` | The local voice and the spoken language. |
-| `keepTranscripts` | `false` | Keep the last 20 transcripts as text. |
-
-Every option, its default and examples are in
-[Configuration](https://github.com/we-the-rebel-alliance/voice-plugin/blob/master/docs/configuration.md).
+The site is **https://we-the-rebel-alliance.github.io/voice-plugin/**.
 
 ## Capabilities
 
@@ -106,7 +92,8 @@ None.
 
 A method call fails with one of the contract's codes. Voice's internal speech codes never cross that door: an engine,
 model or playback failure answers `UNAVAILABLE`, and its message carries the reason and the one next step (for example
-"run /voice-install", or the ALSA library to install). `doctor` and `/voice-status` name the precise condition.
+"run /voice-install", or the ALSA library to install). `doctor` and `/voice-status` name the precise condition, and
+[docs/reference/errors.md](docs/reference/errors.md) lists the conditions and their next steps.
 
 <!-- generated:errors -->
 | Code | Meaning |
@@ -134,35 +121,37 @@ model or playback failure answers `UNAVAILABLE`, and its message carries the rea
 | `UNAVAILABLE` | the provider could not be reached |
 <!-- /generated:errors -->
 
-## Troubleshooting
+## Development
 
-| What `doctor` says | What to do |
-|---|---|
-| The engine is not installed (`ENGINE_MISSING`, `not-installed`) | `/voice-install`; nothing downloads until a person asks. |
-| A configured engine is missing (`aurumPath`, `VOICE_AURUM_PATH`) | Point the option at an existing binary, or remove it. |
-| The engine does not match its digest (`ENGINE_UNVERIFIED`) | `/voice-install` replaces it; a binary that does not verify never runs. |
-| The engine is older than 0.0.24 (`ENGINE_INCOMPATIBLE`) | `/voice-install` installs the pinned version. |
-| The engine cannot load a library (`libasound.so.2`) | Install the ALSA runtime (`libasound2t64` on Ubuntu 24.04). |
-| Models are missing (`MODEL_MISSING`) | `/voice-install`. |
-| The microphone is denied or restricted | Grant it in System Settings → Privacy & Security → Microphone. |
-| No output device | Connect one, then try again. |
-| The engine is not built for this platform | Use macOS on Apple silicon or Linux, or set `aurumPath`. |
+```sh
+npm ci --ignore-scripts
+npm run check
+```
 
-## Privacy
+`npm run check` runs the whole gate: lint, typecheck, bundle, the unit tests, the host test, the conformance recording,
+`plugin-kit check` and the pack test. The site builds with the pinned requirements:
 
-Audio, transcripts and the model cache stay on the machine. Nothing is sent to a provider. `docs/security.md` states
-what is stored, where, and what is redacted.
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r docs/requirements.txt
+.venv/bin/mkdocs build --strict
+```
 
-## Links
+CI runs the same gate in the `check` job and the site in the `docs` job, and the required `ci` check needs both, so a
+site that does not build cannot merge. [CONTRIBUTING.md](CONTRIBUTING.md) has the pull request rules, the
+manifest-first order for a new capability and the release steps.
 
-- [Capabilities](https://github.com/we-the-rebel-alliance/voice-plugin/blob/master/docs/capabilities.md)
-- [Configuration](https://github.com/we-the-rebel-alliance/voice-plugin/blob/master/docs/configuration.md)
-- [Architecture](https://github.com/we-the-rebel-alliance/voice-plugin/blob/master/docs/architecture.md)
-- [Security](https://github.com/we-the-rebel-alliance/voice-plugin/blob/master/docs/security.md)
-- [Automations](https://github.com/we-the-rebel-alliance/voice-plugin/blob/master/docs/automations.md)
-- [Plugin contract](https://github.com/we-the-rebel-alliance/plugin-contract)
-- [Changelog](https://github.com/we-the-rebel-alliance/voice-plugin/blob/master/CHANGELOG.md)
-- [Licence](https://github.com/we-the-rebel-alliance/voice-plugin/blob/master/LICENSE) and
-  [NOTICE](https://github.com/we-the-rebel-alliance/voice-plugin/blob/master/NOTICE)
+## Release
 
-Portions are adapted from [oc-aurum](https://github.com/cesar-alves/oc-aurum) by Cesar Alves, MIT; see NOTICE.
+Releases are tags, not npm packages. The owner prepares `chore(release): prepare vX.Y.Z` with the version in
+`package.json` and the `CHANGELOG.md` section, runs `npx plugin-kit release X.Y.Z` on a clean `master`, and pushes the
+tag. The release workflow checks that the tag names the version, runs the gate, and publishes the GitHub Release with
+the tarball, the conformance report and `SHA256SUMS`. A consumer pins
+`github:we-the-rebel-alliance/voice-plugin#vX.Y.Z`. [docs/development/release.md](docs/development/release.md) has the
+steps.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
+
+Portions are adapted from [oc-aurum](https://github.com/cesar-alves/oc-aurum) by Cesar Alves, MIT; see [NOTICE](NOTICE).

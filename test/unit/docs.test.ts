@@ -16,12 +16,22 @@ const FILES = [
   "CHANGELOG.md",
   "LICENSE",
   "NOTICE",
+  "docs/index.md",
   "docs/capabilities.md",
   "docs/configuration.md",
   "docs/accounts.md",
   "docs/architecture.md",
   "docs/security.md",
   "docs/automations.md",
+  "docs/getting-started/installation.md",
+  "docs/getting-started/quickstart.md",
+  "docs/guides/dictation.md",
+  "docs/guides/speaking.md",
+  "docs/guides/engine.md",
+  "docs/reference/errors.md",
+  "docs/development/testing.md",
+  "docs/development/ci.md",
+  "docs/development/release.md",
 ]
 
 const normalise = (text: string) => text.replace(/\r\n/g, "\n").split("\n").map((line) => line.trimEnd()).join("\n").trim()

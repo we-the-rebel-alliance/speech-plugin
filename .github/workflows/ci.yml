@@ -1,5 +1,15 @@
 name: ci
 
+# The org ruleset requires a check named ci, and ci fails closed. The docs job builds the MkDocs site strictly and the
+# check job runs the code gate; ci needs both, runs with if: always(), and fails unless each one succeeded. A failed or
+# skipped job therefore fails the required check, instead of skipping it green.
+#
+# They run locally too: the check job's steps are npm ci --ignore-scripts && npm run check, and the docs job's is
+# mkdocs build --strict with the pinned requirements in docs/requirements.txt.
+#
+# Every job asks for the org's public runner, `boxd-public`, by name, as decision 0025 requires. A pull request from a
+# fork waits for approval before it runs there, so it never reaches the runner unreviewed.
+
 on:
   push:
     branches: [master]
@@ -14,8 +24,22 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  ci:
-    name: ci
+  docs:
+    name: docs
+    runs-on: boxd-public
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the site strictly
+        run: |
+          python3 -m venv "$RUNNER_TEMP/mkdocs"
+          "$RUNNER_TEMP/mkdocs/bin/pip" install -r docs/requirements.txt
+          "$RUNNER_TEMP/mkdocs/bin/python" -m mkdocs build --strict
+
+  check:
+    name: check
     runs-on: boxd-public
     timeout-minutes: 40
     steps:
@@ -36,3 +60,23 @@ jobs:
       - name: Check that the committed dist is current
         run: npm run bundle && git diff --exit-code dist/
       - run: npm run check
+
+  ci:
+    name: ci
+    # Fail closed: a skipped job is not a pass for a required check, so the aggregate always runs and compares the
+    # result of each job it needs.
+    if: always()
+    needs: [docs, check]
+    runs-on: boxd-public
+    timeout-minutes: 5
+    steps:
+      - name: Both jobs passed
+        env:
+          DOCS_RESULT: ${{ needs.docs.result }}
+          CHECK_RESULT: ${{ needs.check.result }}
+        run: |
+          set -euo pipefail
+          if [ "$DOCS_RESULT" != "success" ] || [ "$CHECK_RESULT" != "success" ]; then
+            echo "docs is $DOCS_RESULT and check is $CHECK_RESULT; both must succeed"
+            exit 1
+          fi
