@@ -46,5 +46,6 @@ anything is fetched.
 
 ## Reporting
 
-Report a vulnerability through the process in [SECURITY.md](../SECURITY.md). Never put a credential in an issue, a
-fixture or a log.
+Report a vulnerability through the process in
+[SECURITY.md](https://github.com/we-the-rebel-alliance/voice-plugin/blob/master/SECURITY.md). Never put a credential in
+an issue, a fixture or a log.
