@@ -28,6 +28,7 @@ const FILES = [
   "docs/guides/dictation.md",
   "docs/guides/speaking.md",
   "docs/guides/engine.md",
+  "docs/reference/contract.md",
   "docs/reference/errors.md",
   "docs/development/testing.md",
   "docs/development/ci.md",

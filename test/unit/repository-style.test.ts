@@ -10,7 +10,8 @@ const root = fileURLToPath(new URL("../../", import.meta.url))
 const read = (path: string) => readFileSync(`${root}${path}`, "utf8")
 const exists = (path: string) => existsSync(`${root}${path}`)
 
-const SECTIONS = ["What it does", "Highlights", "30-second start", "Documentation", "Development", "Release", "Licence"]
+const SECTIONS = ["What it does", "Contract", "Highlights", "30-second start", "Documentation", "Development", "Release", "Licence"]
+const CONTRACT = ["For", "Not for", "Publishes", "Consumes", "Run by"]
 
 // Built from parts so that the forbidden scan never reads an app's name as a literal, and no legacy word sits in this
 // file as a word of its own.
@@ -72,6 +73,24 @@ describe("the repository style", () => {
     expect(links.filter((target) => !exists(target))).toEqual([])
   })
 
+  test("the README's contract has its five lines, and the docs page says the same in full", () => {
+    const section = /^##\s+Contract\s*$([\s\S]*?)(?=^##\s|$(?![\s\S]))/m.exec(read("README.md"))?.[1] ?? ""
+    expect(section).not.toBe("")
+    const missing = CONTRACT.filter((label) => !new RegExp(`^\\s*[-*]\\s+\\*\\*${label}:\\*\\*[ \\t]+\\S`, "m").test(section))
+    expect(missing).toEqual([])
+    const order = CONTRACT.map((label) => section.indexOf(`**${label}:**`))
+    expect(order).toEqual([...order].sort((left, right) => left - right))
+    const page = read("docs/reference/contract.md")
+    const sections = page.split(/^##\s+/m)
+    const absent = CONTRACT.filter((label) => {
+      const part = sections.find((section) => section.startsWith(`${label}\n`))
+      return part === undefined || part.slice(label.length + 1).trim() === ""
+    })
+    expect(absent).toEqual([])
+    const headings = CONTRACT.map((label) => page.indexOf(`## ${label}`))
+    expect(headings).toEqual([...headings].sort((left, right) => left - right))
+  })
+
   test("the docs site has the four sections, the standard's pages and a Material config with its own nav", () => {
     for (const directory of ["docs/getting-started", "docs/guides", "docs/reference", "docs/development"]) {
       expect(markdownFiles(directory).length).toBeGreaterThan(0)
@@ -82,6 +101,7 @@ describe("the repository style", () => {
       "docs/getting-started/quickstart.md",
       "docs/guides/dictation.md",
       "docs/guides/speaking.md",
+      "docs/reference/contract.md",
       "docs/reference/errors.md",
       "docs/development/testing.md",
       "docs/development/ci.md",
@@ -94,6 +114,7 @@ describe("the repository style", () => {
     expect(config).toMatch(/site_name: voice-plugin/)
     expect(config).toMatch(/repo_url: https:\/\/github\.com\/we-the-rebel-alliance\/voice-plugin/)
     for (const section of ["Getting started:", "Guides:", "Reference:", "Development:"]) expect(config).toContain(section)
+    expect(config).toContain("Contract: reference/contract.md")
     for (const asset of ["docs/stylesheets/extra.css", "docs/javascripts/mermaid-init.js"])
       expect({ asset, exists: exists(asset) }).toEqual({ asset, exists: true })
   })
