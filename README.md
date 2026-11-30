@@ -22,6 +22,23 @@ Voice is a plugin for [plugin-contract](https://github.com/we-the-rebel-alliance
   SHA-256 before it runs.
 - Keep audio on the machine: a recording is transcribed and deleted, and a transcript is not kept unless asked.
 
+## Contract
+
+- **For:** a person who works in an OpenCode session and would rather speak than type. Voice dictates one utterance
+  into the active session and reads text aloud on the same machine, with no account, API key or cloud speech provider.
+- **Not for:** transcribing a recording or a meeting, or a vendor's speech service.
+  [plaud-plugin](https://github.com/we-the-rebel-alliance/plaud-plugin) holds a recorder's recordings,
+  [granola-plugin](https://github.com/we-the-rebel-alliance/granola-plugin) holds meeting notes, and
+  [elevenlabs-plugin](https://github.com/we-the-rebel-alliance/elevenlabs-plugin) holds a hosted speech provider.
+- **Publishes:** a GitHub Release for each `vX.Y.Z` tag, with the package tarball (plugin-contract v0, manifest
+  `capabilities.version` 1, the `./server` and `./tui` entries), `conformance.json` (the `plugin-kit check` report for
+  contract v0) and `SHA256SUMS` (one SHA-256 for each of the other two files).
+- **Consumes:** `plugin-contract` v0.0.0 at commit `f7f0e011f6c036766e721ead9d4d902587e04c44`, bundled at build time;
+  OpenCode's plugin API 2.4.1, tested within `>=2.4.1 <2.5.0` and pinned by its npm SHA-512; Aurum 0.0.24 and the speech
+  models, pinned by tag or revision and by SHA-256 in `manifest/`. It reaches no vendor API and no MCP server.
+- **Run by:** the OpenCode hosts that install it, a person's own or an application's. `deploy` does not run it or pin
+  it. [The full contract](docs/reference/contract.md) has the details.
+
 ## Highlights
 
 - **Local by default.** The pinned Aurum engine does the speech-to-text and the text-to-speech on the machine, and the
@@ -57,7 +74,8 @@ opencode reload
 - **Guides**: [dictation](docs/guides/dictation.md), [speaking aloud](docs/guides/speaking.md),
   [the engine and models](docs/guides/engine.md), [accounts](docs/accounts.md),
   [automations](docs/automations.md), [security](docs/security.md).
-- **Reference**: [capabilities](docs/capabilities.md), [errors](docs/reference/errors.md).
+- **Reference**: [contract](docs/reference/contract.md), [capabilities](docs/capabilities.md),
+  [errors](docs/reference/errors.md).
 - **Development**: [architecture](docs/architecture.md), [testing](docs/development/testing.md),
   [CI](docs/development/ci.md), [release](docs/development/release.md).
 
