@@ -58,14 +58,15 @@ There is nothing else to consume: no vendor API, no MCP server and no account.
 
 ## Run by
 
-Voice is not run by `deploy` and has no deployment of its own. It reaches people through the OpenCode hosts that
-install it:
+Voice has no deployment of its own. It is not run by `deploy`, which neither runs it nor pins it. Today a person's own
+OpenCode installs it from the released tag:
 
-- **A person's own OpenCode.** Add the released tag with
-  `opencode plugin add github:we-the-rebel-alliance/voice-plugin#vX.Y.Z`, then reload the host. The tag carries the
-  committed `dist/`, so an install builds nothing.
-- **An application host that ships Voice.** It installs the same released tag in the same way.
+```sh
+opencode plugin add github:we-the-rebel-alliance/voice-plugin#vX.Y.Z
+opencode reload
+```
 
-Each host runs the plugin in process, with the contract's doors: the `status`, `doctor` and `speak` methods as agent
-tools and as RPC methods, plus the terminal UI's dictation, dialog and auto-speak. The engine and the models are
-downloaded once, into the host's cache, and stay there.
+The tag carries the committed `dist/`, so an install builds nothing. The host runs the plugin in process, with the
+contract's doors: the `status`, `doctor` and `speak` methods as agent tools and as RPC methods, plus the terminal UI's
+dictation, dialog and auto-speak. The engine and the models are downloaded once, into the host's cache, and stay
+there.

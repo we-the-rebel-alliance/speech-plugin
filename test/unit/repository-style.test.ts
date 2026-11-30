@@ -76,8 +76,10 @@ describe("the repository style", () => {
   test("the README's contract has its five lines, and the docs page says the same in full", () => {
     const section = /^##\s+Contract\s*$([\s\S]*?)(?=^##\s|$(?![\s\S]))/m.exec(read("README.md"))?.[1] ?? ""
     expect(section).not.toBe("")
-    const missing = CONTRACT.filter((label) => !new RegExp(`^\\s*[-*]\\s+\\*\\*${label}:\\*\\*\\s+\\S`, "m").test(section))
+    const missing = CONTRACT.filter((label) => !new RegExp(`^\\s*[-*]\\s+\\*\\*${label}:\\*\\*[ \\t]+\\S`, "m").test(section))
     expect(missing).toEqual([])
+    const order = CONTRACT.map((label) => section.indexOf(`**${label}:**`))
+    expect(order).toEqual([...order].sort((left, right) => left - right))
     const page = read("docs/reference/contract.md")
     const sections = page.split(/^##\s+/m)
     const absent = CONTRACT.filter((label) => {
@@ -85,6 +87,8 @@ describe("the repository style", () => {
       return part === undefined || part.slice(label.length + 1).trim() === ""
     })
     expect(absent).toEqual([])
+    const headings = CONTRACT.map((label) => page.indexOf(`## ${label}`))
+    expect(headings).toEqual([...headings].sort((left, right) => left - right))
   })
 
   test("the docs site has the four sections, the standard's pages and a Material config with its own nav", () => {

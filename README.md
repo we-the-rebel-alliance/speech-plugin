@@ -36,8 +36,8 @@ Voice is a plugin for [plugin-contract](https://github.com/we-the-rebel-alliance
 - **Consumes:** `plugin-contract` v0.0.0 at commit `f7f0e011f6c036766e721ead9d4d902587e04c44`, bundled at build time;
   OpenCode's plugin API 2.4.1, tested within `>=2.4.1 <2.5.0` and pinned by its npm SHA-512; Aurum 0.0.24 and the speech
   models, pinned by tag or revision and by SHA-256 in `manifest/`. It reaches no vendor API and no MCP server.
-- **Run by:** the OpenCode hosts that install it, a person's own or an application's. `deploy` does not run it or pin
-  it. [The full contract](docs/reference/contract.md) has the details.
+- **Run by:** a person's own OpenCode, which installs it from the released tag; `deploy` neither runs it nor pins it.
+  [The full contract](docs/reference/contract.md) has the details.
 
 ## Highlights
 
