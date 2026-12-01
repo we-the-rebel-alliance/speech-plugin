@@ -62,11 +62,14 @@ describe("the documentation set", () => {
     expect(normalise(block("docs/configuration.md", "configuration"))).toBe(normalise(rendered.configuration))
   })
 
-  test("the CHANGELOG carries the one section the release reads", () => {
+  test("the package version is the newest CHANGELOG release, above 0.0.0", () => {
+    const pkg = JSON.parse(read("package.json")) as { version: string }
+    expect(pkg.version).toBe("0.0.1")
     const changelog = read("CHANGELOG.md")
     expect(changelog).toMatch(/^# Changelog/m)
+    expect(changelog).toContain("## 0.0.1 (2026-12-01)")
     expect(changelog).toContain("## 0.0.0 (2026-11-25)")
-    expect(changelog.match(/^## /gm)?.length).toBe(1)
+    expect(changelog.indexOf("## 0.0.1")).toBeLessThan(changelog.indexOf("## 0.0.0"))
   })
 
   test("no doc claims an engine or model ships in the package", () => {
@@ -86,7 +89,7 @@ describe("the documentation set", () => {
   })
 
   test("the README names the release install line", () => {
-    expect(read("README.md")).toContain("github:we-the-rebel-alliance/voice-plugin#v0.0.0")
+    expect(read("README.md")).toContain("github:we-the-rebel-alliance/voice-plugin#v0.0.1")
   })
 
   test("the docs describe the one status shape and the doctor method", () => {

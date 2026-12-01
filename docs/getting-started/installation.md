@@ -14,7 +14,7 @@ runs `/voice-install` or the dialog's install.
 ## Add the plugin
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/voice-plugin#v0.0.0
+opencode plugin add github:we-the-rebel-alliance/voice-plugin#v0.0.1
 opencode reload
 ```
 

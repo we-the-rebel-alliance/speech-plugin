@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.1 (2026-12-01)
+
+### Changed
+
+- The README reads to the repository standard and states the repository's contract: what Voice is for and not for, what
+  each release publishes and consumes, and that a person's own OpenCode runs it.
+
 ## 0.0.0 (2026-11-25)
 
 Voice is a local voice plugin for OpenCode on plugin-contract v0. It signs in to nothing, reads no source and emits no
