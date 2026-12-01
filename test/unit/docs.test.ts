@@ -98,6 +98,12 @@ describe("the documentation set", () => {
     expect(page).toContain(`\`v${version}\` is the latest release`)
   })
 
+  test("the release page describes the version line without a number", () => {
+    const page = read("docs/development/release.md")
+    expect(page).not.toMatch(/package version stays/i)
+    expect(page).toContain("The package version moves only in the pull request that prepares a release, and the tag names it.")
+  })
+
   test("the docs describe the one status shape and the doctor method", () => {
     expect(read("docs/capabilities.md")).toContain("doctor")
     expect(read("docs/architecture.md")).toContain("doctor")
