@@ -14,7 +14,7 @@ import { Plugin } from "@opencode/plugin/tui";
 import { TextAttributes } from "@opentui/core";
 import { createSignal } from "solid-js";
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-L3NVT2DE.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-277ZEV32.js
 var SHAPED = Object.freeze([
   // At a word start, with a key-like tail: 20 or more key characters, letters and digits.
   ["api key", /(?<![A-Za-z0-9_-])sk-[A-Za-z0-9_-]{20,}/g, (match) => /\d/.test(match.slice(3)) && /[A-Za-z]/.test(match.slice(3))],
@@ -41,7 +41,7 @@ var PROSE_WORDS = new Set(
   "a an the is are was were be been must should shall will can may not no never always every each at least most of to in on for and or with by from via see use uses used set stored managed rotated rotate required policy characters chars minimum maximum change changed expires expire reset same as one this that it its".split(" ")
 );
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-CQOJNZW4.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-44LATTWD.js
 var MANIFEST_VERSION = 1;
 var OPENCODE_RANGE = ">=2.4.1 <2.5.0";
 var TESTED_OPENCODE = "2.4.1";
@@ -51,7 +51,7 @@ function hostInRange(version2) {
   const [major, minor, patch] = [Number(match[1]), Number(match[2]), Number(match[3])];
   return major === 2 && minor === 4 && patch >= 1;
 }
-var PLUGIN_NAME = /^[a-z0-9]{2,31}$/;
+var PLUGIN_NAME = /^[a-z0-9]{1,31}$/;
 var METHOD_CLASSES = ["read", "write", "send", "share", "delete", "export", "admin"];
 var METHOD_ACCOUNTS = ["optional", "none"];
 var METHOD_EFFECTS = ["ask", "deny"];
@@ -59,6 +59,7 @@ var ACCOUNT_MECHANISMS = ["integration", "mcp", "local"];
 var SOURCE_SIGNALS = ["bus", "mcp-events", "webhook"];
 var COST_CLASSES = ["free", "metered", "billed"];
 var ACTION_EFFECTS = ["local", "notify", "spend", "irreversible"];
+var ERROR_SURFACES = ["status"];
 var MAX_BYTES_LIMIT = 1048576;
 var SERVICE_ID_MAX = 128;
 var SERVICE_LABEL_MAX = 64;
@@ -78,15 +79,38 @@ var EVENTS_LIST_INPUT_SCHEMA = {
   },
   additionalProperties: false
 };
+var ERROR_CODES = [
+  "NEEDS_SIGN_IN",
+  "SCOPE_MISSING",
+  "ACCOUNT_REQUIRED",
+  "ACCOUNT_UNKNOWN",
+  "ACCOUNT_MISMATCH",
+  "CURSOR_INVALID",
+  "CURSOR_EXPIRED",
+  "RATE_LIMITED",
+  "BUDGET_EXCEEDED",
+  "SOURCE_DISABLED",
+  "TOO_LARGE",
+  "INPUT_INVALID",
+  "SOURCE_UNKNOWN",
+  "SCHEMA_VIOLATION",
+  "PERMISSION_DENIED",
+  "PLAN_INVALID",
+  "PLAN_USED",
+  "GRANT_INVALID",
+  "HOST_UNTESTED",
+  "OPTIONS_INVALID",
+  "UNAVAILABLE"
+];
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WLRWVIVP.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-R7H6FIK6.js
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4YITQAYJ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-3AAQSBQM.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -3127,14 +3151,14 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
     const shape = zod.def.shape;
     const propValues = {};
     for (const key in shape) {
-      const field = shape[key]._zod;
-      if (field.values) {
+      const field2 = shape[key]._zod;
+      if (field2.values) {
         if (!Object.prototype.hasOwnProperty.call(propValues, key)) {
           assignProp(propValues, key, /* @__PURE__ */ new Set());
         }
-        for (const v of field.values)
+        for (const v of field2.values)
           propValues[key].add(v);
-        if (field.optin !== void 0)
+        if (field2.optin !== void 0)
           propValues[key].add(void 0);
       }
     }
@@ -6765,8 +6789,8 @@ var objectProcessor = (schema, ctx, _json, params) => {
   }
   const requiredKeys = [];
   for (const key of Object.keys(shape)) {
-    const field = def.shape[key];
-    if (ctx.io === "input" ? inputOptin(field) === void 0 : field._zod.optout === void 0) {
+    const field2 = def.shape[key];
+    if (ctx.io === "input" ? inputOptin(field2) === void 0 : field2._zod.optout === void 0) {
       requiredKeys.push(key);
     }
   }
@@ -8739,7 +8763,7 @@ var z = {
   iso: iso_exports
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-FTEX4OOT.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LZMWZMTJ.js
 function pathText(path) {
   if (path.length === 0) return "the value";
   return path.map((part, index) => typeof part === "number" ? `[${part}]` : index === 0 ? String(part) : `.${String(part)}`).join("");
@@ -8769,7 +8793,7 @@ function validator(name, schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-SWSUBLXW.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ZYFH5Y74.js
 var text = (max) => string2().max(max);
 var httpsUrl = string2().max(2048).refine((value) => {
   try {
@@ -8911,9 +8935,9 @@ function isExtensionOutput(name) {
   return typeof name === "string" && EXTENSION_NAME.test(name);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-QO4BENAJ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-AWBKLLW6.js
 var METHOD_NAME = /^[a-z][a-z0-9_]*$/;
-var MCP_METHOD_NAME = /^mcp:(?:[a-z0-9][a-z0-9_.-]{0,99}|\*)$/;
+var MCP_METHOD_NAME = /^mcp:(?:[A-Za-z0-9][A-Za-z0-9_.-]{0,99}|\*)$/;
 var SOURCE_ID = /^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+$/;
 var SCOPE_KEY = /^[a-z][a-z0-9_]{0,31}$/;
 var OPERATION = /^[A-Za-z][A-Za-z0-9._-]{0,199}$/;
@@ -8924,6 +8948,7 @@ var DOMAIN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9]
 var ICON_TYPE = /^image\/[a-z0-9][a-z0-9.+-]*$/;
 var FILE_PATH = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*\.md$/;
 var PRICE_PER = /^[a-z][a-z0-9-]{0,31}$/;
+var ERROR_CODE = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/;
 var PROFILE_REF = "#/options/properties/accounts/additionalProperties";
 var nonEmpty = (max) => string2().min(1).max(max);
 var vendor = strictObject({
@@ -8943,7 +8968,7 @@ var host = strictObject({
   if (new Set(value.tested).size !== value.tested.length) context.addIssue({ code: "custom", path: ["tested"], message: "must not repeat a release" });
 }).describe("The OpenCode range, and the releases the plugin was tested on.");
 var plugin = strictObject({
-  name: string2().regex(PLUGIN_NAME, { error: "must be 2 to 31 lowercase letters or digits, with no hyphen" }),
+  name: string2().regex(PLUGIN_NAME, { error: "must be 1 to 31 lowercase letters or digits, with no hyphen" }),
   title: nonEmpty(80),
   summary: nonEmpty(300),
   vendor,
@@ -8960,6 +8985,8 @@ var methodName = string2().refine((value) => METHOD_NAME.test(value) || MCP_METH
 });
 var methodItem = strictObject({
   class: _enum(METHOD_CLASSES),
+  description: string2().min(1).optional().describe("The tool's description. Not on mcp:*, which has no one tool."),
+  input: record(string2(), unknown()).optional().describe("The tool's input, as JSON Schema 2020-12. Not on mcp:*, which has no one tool."),
   accounts: _enum(METHOD_ACCOUNTS).optional().describe("optional when the method takes an account, none when it does not. Defaults to none."),
   operations: array(string2().regex(OPERATION, { error: "must be a provider operation of letters, digits, dots, underscores or hyphens" })).min(1).optional(),
   plans: literal(true).optional().describe("The method dry-runs a change and answers { planId, method }."),
@@ -9033,10 +9060,17 @@ var eventsSource = strictObject({
   if (value.signals !== void 0 && new Set(value.signals).size !== value.signals.length) context.addIssue({ code: "custom", path: ["signals"], message: "must not repeat a signal" });
   if (value.details !== void 0 && new Set(value.details.map((entry) => entry.id)).size !== value.details.length) context.addIssue({ code: "custom", path: ["details"], message: "must not repeat a detail id" });
 }).describe("An events source: append-only items read with a cursor.");
+var paramSpec = looseObject({
+  relative: boolean2().optional().describe("The param resolves a relative time or a window at read time."),
+  me: boolean2().optional().describe("The param may be $me, the signed-in account."),
+  required: union([boolean2(), array(string2())]).optional().describe("True when every read must supply it; a JSON Schema required list is part of the schema."),
+  describe: string2().min(1).max(200).optional().describe("The sentence a person reads for this param.")
+}).describe("One param: a JSON Schema 2020-12 with optional annotations beside it.");
 var snapshotSource = strictObject({
   ...sourceBase,
   kind: literal("snapshot"),
-  output: string2().describe("A registry output name such as agenda, or x-<namespace>/<name>.")
+  output: string2().describe("A registry output name such as agenda, or x-<namespace>/<name>."),
+  params: record(string2().min(1), paramSpec).optional().describe("The params a consumer supplies at read time, each with a JSON Schema. Absent: the source takes none.")
 }).superRefine((value, context) => {
   const output = value.output;
   if (!isOutputName(output) && !isExtensionOutput(output)) context.addIssue({ code: "custom", path: ["output"], message: `"${output}" is not a registered output and not an x-<namespace>/<name>` });
@@ -9057,10 +9091,30 @@ var events = strictObject({
   status: strictObject({}).optional().describe("The plugin's state changed."),
   account: strictObject({}).optional().describe("An account signed in, out, or needs sign-in.")
 }).describe("The bus events the plugin emits. Each is declared with an empty object.");
+var errorItem = strictObject({
+  surface: _enum(ERROR_SURFACES),
+  meaning: string2().min(1).max(200).refine((value) => !/[\u0000-\u001f\u007f]/.test(value), { error: "must be one line of plain text" })
+}).describe("One error code the plugin declares beyond the contract's table.");
+var errorsField = record(string2(), errorItem).superRefine((codes, context) => {
+  for (const name of Object.keys(codes)) {
+    if (!ERROR_CODE.test(name) || name.length > 40) context.addIssue({ code: "custom", path: [name], message: "must be an upper-case code of at most 40 characters, such as SKILLS_INVALID" });
+    else if (ERROR_CODES.includes(name)) context.addIssue({ code: "custom", path: [name], message: "is in the contract's error table already, so the plugin does not declare it" });
+  }
+}).describe("The plugin's own error codes, beyond the contract's table (\xA712). Absent: the plugin uses only the contract's.");
 var versionField = literal(MANIFEST_VERSION);
 var optionsField = record(string2(), unknown()).describe("JSON Schema 2020-12 of the plugin's options. It must include access.");
-var normalizedMCPTool = (tool) => tool.replace(/[^A-Za-z0-9_-]/g, "_");
+var normalizedMCPTool = (tool) => tool.replace(/[^A-Za-z0-9_-]/g, "_").toLowerCase();
+var guestToolsField = array(string2().regex(METHOD_NAME, { error: "must be a tool name such as done" })).max(64).describe("Tools a plugin's helper adds on another machine, such as the guest's done tool. They are names for T0, not methods this plugin registers.");
 var methodsField = record(methodName, methodItem).superRefine((methods, context) => {
+  const wildcard2 = methods["mcp:*"];
+  for (const field2 of ["description", "input"]) {
+    if (wildcard2?.[field2] === void 0) continue;
+    context.addIssue({
+      code: "custom",
+      path: ["mcp:*", field2],
+      message: `mcp:* is a wildcard and has no one tool, so it cannot carry a ${field2 === "description" ? "description" : "input schema"}; put it on an mcp:<tool> row`
+    });
+  }
   const groups = /* @__PURE__ */ new Map();
   for (const name of Object.keys(methods)) {
     if (!name.startsWith("mcp:") || name === "mcp:*") continue;
@@ -9076,7 +9130,7 @@ var methodsField = record(methodName, methodItem).superRefine((methods, context)
       context.addIssue({
         code: "custom",
         path: [name],
-        message: `collides with ${names.filter((other) => other !== name).join(", ")} after OpenCode rewrites both MCP tool names to ${effective}`
+        message: `collides with ${names.filter((other) => other !== name).join(", ")}: OpenCode's tool action is ${effective} (punctuation becomes _, and Windows matches case-insensitively)`
       });
     }
   }
@@ -9090,18 +9144,167 @@ var top = looseObject({
   accounts: accountsInfo.optional(),
   options: optionsField,
   methods: methodsField,
+  guestTools: guestToolsField.optional(),
   sources: sourcesField,
   actions: actionsField,
-  events: eventsField
+  events: eventsField,
+  errors: errorsField.optional()
 });
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-OJKZGBMB.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KCJCSVUC.js
+var TELEMETRY_FIELD_CLASSES = ["metadata", "personal", "content"];
+function declared(event) {
+  return Object.freeze({ ...event, fields: Object.freeze({ ...event.fields }) });
+}
+var CALL_FIELDS = {
+  method: { class: "metadata" },
+  method_class: { class: "metadata" },
+  effect: { class: "metadata" },
+  account: { class: "metadata" },
+  consumer: { class: "metadata" },
+  allowed_by: { class: "metadata" },
+  outcome: { class: "metadata" },
+  duration_ms: { class: "metadata" }
+};
+var ACCOUNT_FIELDS = {
+  account: { class: "metadata" },
+  state: { class: "metadata" },
+  reason: { class: "metadata", optional: true }
+};
+var TELEMETRY_CATALOGUE = Object.freeze([
+  declared({
+    type: "plugin.read",
+    version: 1,
+    class: "audit",
+    note: "A read through a door returned, with the count of events and the provider's cost.",
+    fields: {
+      ...CALL_FIELDS,
+      count: { class: "metadata" },
+      cost_usd: { class: "metadata", optional: true }
+    }
+  }),
+  declared({
+    type: "plugin.plan",
+    version: 1,
+    class: "audit",
+    note: "A planning call returned a plan, without writing anything.",
+    fields: CALL_FIELDS
+  }),
+  declared({
+    type: "plugin.commit",
+    version: 1,
+    class: "audit",
+    note: "A commit ran the plan it was given.",
+    fields: CALL_FIELDS
+  }),
+  declared({
+    type: "plugin.refused",
+    version: 1,
+    class: "audit",
+    note: "A call was refused before it reached the provider; `outcome` is the contract's error-table code that explains why.",
+    fields: CALL_FIELDS
+  }),
+  declared({
+    type: "account.signed_in",
+    version: 1,
+    class: "audit",
+    note: "An account signed in and became ready.",
+    fields: ACCOUNT_FIELDS
+  }),
+  declared({
+    type: "account.signed_out",
+    version: 1,
+    class: "audit",
+    note: "An account signed out.",
+    fields: ACCOUNT_FIELDS
+  }),
+  declared({
+    type: "account.needs_sign_in",
+    version: 1,
+    class: "audit",
+    note: "An account needs a person to sign in again.",
+    fields: ACCOUNT_FIELDS
+  })
+]);
+var TRACEPARENT = /^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/;
+var ZERO = /^0+$/;
+function isTraceparent(value) {
+  if (typeof value !== "string") return false;
+  const match = TRACEPARENT.exec(value);
+  if (match === null) return false;
+  const [, version2, traceId, spanId] = match;
+  return version2 !== "ff" && !ZERO.test(traceId) && !ZERO.test(spanId);
+}
+var EVENT_NAME = "[a-z][a-z0-9]*(?:[._-][a-z0-9]+)+";
+var EVENT_TYPE = new RegExp(`^${EVENT_NAME}\\.v[1-9][0-9]*$`);
+var SOURCE = /^plugin:\/\/[^/\s?#]+\/[^/\s?#]+\/[^/\s?#]+$/;
+var FIELD_NAME = /^[a-z][a-z0-9_]*$/;
+var TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+var TRACEPARENT2 = /^[\da-f]{2}-[\da-f]{32}-[\da-f]{16}-[\da-f]{2}$/;
+var SUBJECT_PART = "(?:person|agent|session|trace)=[^;=\\s]+";
+var SUBJECT = new RegExp(`^${SUBJECT_PART}(?:;${SUBJECT_PART})*$`);
+var field = strictObject({
+  class: _enum([...TELEMETRY_FIELD_CLASSES]),
+  value: json()
+});
+var envelope = strictObject({
+  specversion: literal("1.0"),
+  id: string2().min(1).max(200).refine((value) => !/[\u0000-\u001f\u007f]/.test(value), { error: "must not carry a control character" }),
+  time: string2().regex(TIME, { error: "must be an ISO 8601 UTC time, such as 2026-11-28T10:00:00.000Z" }),
+  type: string2().regex(EVENT_TYPE, { error: "must be an event name and version, such as plugin.read.v1" }),
+  source: string2().regex(SOURCE, { error: "must be plugin://<component>/<version>/<deployment>" }),
+  subject: string2().regex(SUBJECT, { error: "must be person=\u2026;agent=\u2026;session=\u2026;trace=\u2026" }).optional(),
+  traceparent: string2().regex(TRACEPARENT2, { error: "must be a W3C traceparent" }).refine(isTraceparent, { error: "must name a real trace and span" }).optional(),
+  datacontenttype: literal("application/json"),
+  data: record(string2().regex(FIELD_NAME, { error: "must be a lowercase field name" }), field)
+});
+var TELEMETRY_EVENT_SCHEMA = validator("telemetry.event", envelope);
+
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-XQXN2DMO.js
+var TOQAN_BRAND = Object.freeze({
+  name: "toqan",
+  markLight: `<svg width="677" height="167" viewBox="0 0 677 167" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g>
+<g>
+<g>
+<path d="M0 71.2373L24.4406 24.3855C46.8143 8.03559 69.9957 3.10318 100.57 0L143.686 50.3413L127.389 103.084C105.446 121.638 88.0581 126.883 57.4088 136.608C29.6789 113.217 16.416 99.1845 0 71.2373Z" fill="#FF4D4D"/>
+<path d="M116.516 73.128C101.029 91.0842 84.5566 101.809 62.7337 104.537C46.5882 95.3604 30.8943 62.8018 30.8943 62.8018C42.1187 39.5911 58.3983 33.0644 85.1073 24.5084C85.1073 24.5084 121.249 64.9531 116.516 73.128Z" fill="#C20000"/>
+</g>
+<g>
+<path d="M226.257 130.923C211.457 130.923 200.857 122.523 200.857 104.123V34.1231H181.657V26.9231C199.057 25.5231 205.257 21.9231 207.057 0.723145H215.257V25.1231L242.657 23.9231L243.257 34.1231H215.257V104.723C215.257 116.523 221.657 120.923 229.657 120.923C233.857 120.923 237.857 120.323 241.457 117.723L242.257 125.123C239.257 127.923 233.657 130.923 226.257 130.923Z" fill="#211D1D"/>
+<path d="M297.423 130.923C268.423 130.923 247.423 108.123 247.423 76.9231C247.423 45.9231 268.423 23.1231 297.423 23.1231C326.623 23.1231 347.623 45.9231 347.623 76.9231C347.623 108.123 326.623 130.923 297.423 130.923ZM297.423 121.923C317.423 121.923 332.223 103.123 332.223 76.9231C332.223 50.5231 317.423 31.9231 297.423 31.9231C277.623 31.9231 262.823 50.7231 262.823 76.9231C262.823 103.323 277.623 121.923 297.423 121.923Z" fill="#211D1D"/>
+<path d="M441.909 166.323V107.723C435.709 122.523 421.509 130.923 406.909 130.923C379.509 130.923 360.509 108.523 360.509 76.9231C360.509 45.7232 381.709 23.1231 409.909 23.1231C423.109 23.1231 436.109 28.7231 443.109 37.7231L449.109 24.1231H456.309V155.323L463.309 164.723V166.323H441.909ZM409.509 120.123C426.109 120.123 439.709 107.523 441.909 87.9231V57.1231C439.109 41.9231 426.509 31.9231 410.909 31.9231C390.109 31.9231 376.109 51.1231 376.109 76.7232C376.109 101.723 389.109 120.123 409.509 120.123Z" fill="#211D1D"/>
+<path d="M507.743 130.923C488.343 130.923 475.343 119.923 475.343 103.123C475.343 85.7231 488.143 75.7232 510.743 71.1232L543.143 64.9231V57.5231C543.143 40.5231 532.943 31.7231 518.743 31.7231C503.943 31.7231 492.543 41.1231 492.143 58.3231L477.743 54.3231C479.943 36.7231 495.343 23.1231 518.943 23.1231C542.343 23.1231 557.343 36.1231 557.343 58.9231V118.123L564.343 127.323V128.923H543.143V107.723C536.343 122.323 524.143 130.923 507.743 130.923ZM543.143 92.7232V73.1231L515.143 78.7231C499.143 82.3231 490.543 89.7232 490.543 102.123C490.543 113.323 498.543 120.523 511.343 120.523C528.543 120.523 539.543 107.923 543.143 92.7232Z" fill="#211D1D"/>
+<path d="M578.715 128.923V127.323L585.715 118.323V39.1231L578.715 29.3231V27.7231L599.915 24.1231V46.3231C606.115 32.1231 618.715 23.1231 634.115 23.1231C654.515 23.1231 669.115 35.7231 669.115 58.3231V118.323L676.115 127.323V128.923H647.715V127.323L654.715 118.323V60.1231C654.715 42.7231 645.115 34.3231 631.115 34.3231C616.315 34.3231 603.515 45.9231 599.915 64.1231V118.323L606.915 127.323V128.923H578.715Z" fill="#211D1D"/>
+</g>
+</g>
+</g>
+</svg>`,
+  markDark: `<svg width="677" height="167" viewBox="0 0 677 167" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g>
+<g>
+<g>
+<path d="M0 71.2373L24.4406 24.3855C46.8143 8.03559 69.9957 3.10318 100.57 0L143.686 50.3413L127.389 103.084C105.446 121.638 88.0581 126.883 57.4088 136.608C29.6789 113.217 16.416 99.1845 0 71.2373Z" fill="#FF4D4D"/>
+<path d="M116.516 73.128C101.029 91.0842 84.5566 101.809 62.7337 104.537C46.5882 95.3604 30.8943 62.8018 30.8943 62.8018C42.1187 39.5911 58.3983 33.0644 85.1073 24.5084C85.1073 24.5084 121.249 64.9531 116.516 73.128Z" fill="#C20000"/>
+</g>
+<g>
+<path d="M226.257 130.923C211.457 130.923 200.857 122.523 200.857 104.123V34.1231H181.657V26.9231C199.057 25.5231 205.257 21.9231 207.057 0.723145H215.257V25.1231L242.657 23.9231L243.257 34.1231H215.257V104.723C215.257 116.523 221.657 120.923 229.657 120.923C233.857 120.923 237.857 120.323 241.457 117.723L242.257 125.123C239.257 127.923 233.657 130.923 226.257 130.923Z" fill="#F4F1EC"/>
+<path d="M297.423 130.923C268.423 130.923 247.423 108.123 247.423 76.9231C247.423 45.9231 268.423 23.1231 297.423 23.1231C326.623 23.1231 347.623 45.9231 347.623 76.9231C347.623 108.123 326.623 130.923 297.423 130.923ZM297.423 121.923C317.423 121.923 332.223 103.123 332.223 76.9231C332.223 50.5231 317.423 31.9231 297.423 31.9231C277.623 31.9231 262.823 50.7231 262.823 76.9231C262.823 103.323 277.623 121.923 297.423 121.923Z" fill="#F4F1EC"/>
+<path d="M441.909 166.323V107.723C435.709 122.523 421.509 130.923 406.909 130.923C379.509 130.923 360.509 108.523 360.509 76.9231C360.509 45.7232 381.709 23.1231 409.909 23.1231C423.109 23.1231 436.109 28.7231 443.109 37.7231L449.109 24.1231H456.309V155.323L463.309 164.723V166.323H441.909ZM409.509 120.123C426.109 120.123 439.709 107.523 441.909 87.9231V57.1231C439.109 41.9231 426.509 31.9231 410.909 31.9231C390.109 31.9231 376.109 51.1231 376.109 76.7232C376.109 101.723 389.109 120.123 409.509 120.123Z" fill="#F4F1EC"/>
+<path d="M507.743 130.923C488.343 130.923 475.343 119.923 475.343 103.123C475.343 85.7231 488.143 75.7232 510.743 71.1232L543.143 64.9231V57.5231C543.143 40.5231 532.943 31.7231 518.743 31.7231C503.943 31.7231 492.543 41.1231 492.143 58.3231L477.743 54.3231C479.943 36.7231 495.343 23.1231 518.943 23.1231C542.343 23.1231 557.343 36.1231 557.343 58.9231V118.123L564.343 127.323V128.923H543.143V107.723C536.343 122.323 524.143 130.923 507.743 130.923ZM543.143 92.7232V73.1231L515.143 78.7231C499.143 82.3231 490.543 89.7232 490.543 102.123C490.543 113.323 498.543 120.523 511.343 120.523C528.543 120.523 539.543 107.923 543.143 92.7232Z" fill="#F4F1EC"/>
+<path d="M578.715 128.923V127.323L585.715 118.323V39.1231L578.715 29.3231V27.7231L599.915 24.1231V46.3231C606.115 32.1231 618.715 23.1231 634.115 23.1231C654.515 23.1231 669.115 35.7231 669.115 58.3231V118.323L676.115 127.323V128.923H647.715V127.323L654.715 118.323V60.1231C654.715 42.7231 645.115 34.3231 631.115 34.3231C616.315 34.3231 603.515 45.9231 599.915 64.1231V118.323L606.915 127.323V128.923H578.715Z" fill="#F4F1EC"/>
+</g>
+</g>
+</g>
+</svg>`
+});
 var DEFAULT_ALIAS = "default";
 var ALIAS_PATTERN = /^[a-z][a-z0-9]{0,31}$/;
 function isAlias(value) {
   return typeof value === "string" && ALIAS_PATTERN.test(value);
 }
 var ACCOUNT_STATES = ["ready", "needs_sign_in", "error"];
+var IDENTITY_MAX = 320;
 var REASON_MAX = 160;
 var STATUS_SCHEMA = {
   type: "object",
@@ -9126,6 +9329,24 @@ var STATUS_SCHEMA = {
         properties: {
           alias: { type: "string", minLength: 1 },
           state: { type: "string", enum: [...ACCOUNT_STATES] },
+          integrationID: { type: "string", minLength: 1, maxLength: IDENTITY_MAX },
+          server: { type: "string", minLength: 1, maxLength: IDENTITY_MAX },
+          credentials: {
+            type: "array",
+            minItems: 1,
+            items: {
+              type: "object",
+              properties: {
+                credentialID: { type: "string", minLength: 1, maxLength: IDENTITY_MAX },
+                active: { type: "boolean" },
+                email: { type: "string", minLength: 1, maxLength: IDENTITY_MAX },
+                workspace: { type: "string", minLength: 1, maxLength: IDENTITY_MAX },
+                user: { type: "string", minLength: 1, maxLength: IDENTITY_MAX }
+              },
+              required: ["credentialID", "active"],
+              additionalProperties: false
+            }
+          },
           owner: { type: "object", additionalProperties: true },
           reason: { type: "string", maxLength: REASON_MAX }
         },
@@ -9140,7 +9361,7 @@ var STATUS_SCHEMA = {
   additionalProperties: false
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LJBRNDIR.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-UW3DX6DL.js
 function isMcpMethod(method) {
   return method.startsWith("mcp:");
 }
@@ -9166,7 +9387,7 @@ function serverOf(name, alias, aliases) {
 }
 function rulesFor(manifest2, level, aliases = [DEFAULT_ALIAS]) {
   const name = manifest2.plugin.name;
-  const declared = aliases.length === 0 ? [DEFAULT_ALIAS] : aliases;
+  const declared2 = aliases.length === 0 ? [DEFAULT_ALIAS] : aliases;
   const methods = Object.entries(manifest2.methods);
   const ordered = [...methods].sort(([left], [right]) => Number(!left.endsWith(":*")) - Number(!right.endsWith(":*")));
   const rules = [];
@@ -9179,8 +9400,8 @@ function rulesFor(manifest2, level, aliases = [DEFAULT_ALIAS]) {
     const effect = effectFor(item2, level);
     if (isMcpMethod(method)) {
       const tool = method.slice("mcp:".length);
-      for (const alias of declared) {
-        const server = serverOf(name, alias, declared);
+      for (const alias of declared2) {
+        const server = serverOf(name, alias, declared2);
         if (!server.ok) throw new Error(`access: ${server.problems.join("; ")}`);
         push({ action: toolAction(server.value, tool), resource: "*", effect });
       }
@@ -9218,7 +9439,7 @@ function unguardedAgents(agents, rules) {
   return agents.filter((agent) => rules.some((rule) => overridden(agent, rule))).map((agent) => agent.id).sort();
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ED3MMWUJ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ZC7YQTK7.js
 import { TextDecoder } from "node:util";
 var decoder = new TextDecoder("utf-8", { fatal: true });
 
@@ -9847,9 +10068,9 @@ var DEFAULTS = {
   access: "all"
 };
 var isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
-var fail = (field, message, next) => ({
+var fail = (field2, message, next) => ({
   ok: false,
-  error: { code: "OPTIONS_INVALID", field, message, next }
+  error: { code: "OPTIONS_INVALID", field: field2, message, next }
 });
 var nonEmpty2 = (value) => typeof value === "string" && value.trim() !== "" && !/\s/.test(value);
 function parseOptions(input) {
@@ -10194,32 +10415,32 @@ var isRecord3 = (value) => typeof value === "object" && value !== null && !Array
 var invalid = (what) => {
   throw new NativeError("NATIVE_MANIFEST_INVALID", `the engine pin ${what}`, "Reinstall the plugin from a copy whose manifest/aurum.json is valid.");
 };
-var text2 = (value, field) => {
-  if (typeof value !== "string" || value === "") invalid(`has a bad ${field}`);
+var text2 = (value, field2) => {
+  if (typeof value !== "string" || value === "") invalid(`has a bad ${field2}`);
   return value;
 };
-var plain = (value, field) => {
-  if (typeof value !== "string" || value === "" || value.includes("/") || value.includes("\\") || value === "." || value === "..") invalid(`has a bad file name in ${field}`);
+var plain = (value, field2) => {
+  if (typeof value !== "string" || value === "" || value.includes("/") || value.includes("\\") || value === "." || value === "..") invalid(`has a bad file name in ${field2}`);
   return value;
 };
-var positive = (value, field) => {
-  if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) invalid(`has a bad size in ${field}`);
+var positive = (value, field2) => {
+  if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) invalid(`has a bad size in ${field2}`);
   return value;
 };
-var digest = (value, field) => {
-  if (typeof value !== "string" || !HEX64.test(value)) invalid(`has a bad sha256 in ${field}`);
+var digest = (value, field2) => {
+  if (typeof value !== "string" || !HEX64.test(value)) invalid(`has a bad sha256 in ${field2}`);
   return value;
 };
-var webUrl = (value, field) => {
-  if (typeof value !== "string" || value === "") invalid(`has a bad URL in ${field}`);
+var webUrl = (value, field2) => {
+  if (typeof value !== "string" || value === "") invalid(`has a bad URL in ${field2}`);
   const parsed = (() => {
     try {
       return new URL(value);
     } catch {
-      return invalid(`has a bad URL in ${field}`);
+      return invalid(`has a bad URL in ${field2}`);
     }
   })();
-  if (parsed.protocol !== "https:") invalid(`has a non-HTTPS URL in ${field}`);
+  if (parsed.protocol !== "https:") invalid(`has a non-HTTPS URL in ${field2}`);
   return value;
 };
 function parseNativeManifest(raw) {
@@ -11325,10 +11546,10 @@ function readWav(bytes) {
   let offset = 12;
   while (offset + 8 <= bytes.length) {
     const id = tag(bytes, offset);
-    const declared = view2.getUint32(offset + 4, true);
+    const declared2 = view2.getUint32(offset + 4, true);
     const body = offset + 8;
     if (id === "fmt ") {
-      if (declared < 16 || body + 16 > bytes.length) throw bad("The WAV header is damaged.");
+      if (declared2 < 16 || body + 16 > bytes.length) throw bad("The WAV header is damaged.");
       format = {
         code: view2.getUint16(body, true),
         channels: view2.getUint16(body + 2, true),
@@ -11340,7 +11561,7 @@ function readWav(bytes) {
       if (format.code !== 1 || format.bits !== WIRE_BITS) throw bad("The WAV must be 16-bit PCM.");
       if (format.channels !== WIRE_CHANNELS) throw bad("The WAV must be mono.");
       if (format.rate !== WIRE_RATE) throw bad("The WAV must be 16 kHz.");
-      const length = Math.min(declared, bytes.length - body);
+      const length = Math.min(declared2, bytes.length - body);
       if (length < 2) throw bad("The WAV has no audio data.");
       const samples = Math.floor(length / 2);
       let peak = 0;
@@ -11371,7 +11592,7 @@ function readWav(bytes) {
         voicedMs: voicedFrames * FRAME_MS
       };
     }
-    offset = body + declared + declared % 2;
+    offset = body + declared2 + declared2 % 2;
   }
   throw bad("The WAV has no audio data.");
 }
