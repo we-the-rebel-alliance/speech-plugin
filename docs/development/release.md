@@ -24,7 +24,11 @@ On a tag `v*`, the release workflow:
 1. checks that the tag names the package's version;
 2. runs the gate, including the committed dist check;
 3. writes the conformance report and packs the tarball with `SHA256SUMS`;
-4. creates the GitHub Release with the tarball, `conformance.json` and `SHA256SUMS`.
+4. checks the files against `SHA256SUMS` in the folder that holds them, before the Release is created;
+5. creates the GitHub Release with the tarball, `conformance.json` and `SHA256SUMS`.
+
+Each line of `SHA256SUMS` names its file by bare name, so `sha256sum -c SHA256SUMS` passes in the folder a person
+downloads.
 
 The pinned engine is never re-hosted: the release carries the pin, and the installed plugin downloads the engine from
 its upstream address.

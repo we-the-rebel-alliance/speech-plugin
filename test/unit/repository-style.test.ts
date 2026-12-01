@@ -2,7 +2,10 @@
 // jobs, and no legacy word in prose. `scripts/repository-check` in principles checks the same rules from outside; this
 // test keeps them true between runs, so a pull request that breaks one fails the repository's own gate.
 import { describe, expect, test } from "bun:test"
-import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { execFileSync } from "node:child_process"
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { parse as parseYaml } from "yaml"
 
@@ -165,6 +168,50 @@ describe("the repository style", () => {
     const deploy = workflow.jobs?.["deploy"]?.if ?? ""
     expect(deploy).toMatch(/github\.event_name == 'push'/)
     expect(deploy).toMatch(/github\.ref == 'refs\/heads\/master'/)
+  })
+
+  test("the Release's SHA256SUMS names bare files, so sha256sum -c passes on a download", () => {
+    const workflow = parseYaml(read(".github/workflows/release.yml")) as {
+      readonly jobs?: Record<string, { readonly steps?: readonly { readonly name?: string; readonly run?: string }[] }>
+    }
+    const steps = workflow.jobs?.["release"]?.steps ?? []
+    const pack = steps.findIndex((step) => step.name === "Pack the release files")
+    const check = steps.findIndex((step) => step.name === "Check the files against SHA256SUMS")
+    const create = steps.findIndex((step) => step.name === "Create the GitHub Release")
+    expect(pack).toBeGreaterThanOrEqual(0)
+    expect(check).toBeGreaterThan(pack)
+    expect(create).toBeGreaterThan(check)
+    const packScript = steps[pack]?.run ?? ""
+    const write = "sha256sum ./*.tgz ./conformance.json > SHA256SUMS"
+    expect(packScript).toContain(write)
+    expect(packScript.indexOf(write)).toBeGreaterThan(packScript.indexOf('cd "$RUNNER_TEMP/release"'))
+    const checkScript = steps[check]?.run ?? ""
+    expect(checkScript).toContain('cd "$RUNNER_TEMP/release"')
+    expect(checkScript).toContain("sha256sum -c SHA256SUMS")
+
+    const runner = mkdtempSync(join(tmpdir(), "release-runner-"))
+    const download = mkdtempSync(join(tmpdir(), "release-download-"))
+    try {
+      const folder = join(runner, "release")
+      mkdirSync(folder)
+      writeFileSync(join(folder, "voice-plugin-0.0.0.tgz"), "the tarball")
+      writeFileSync(join(folder, "conformance.json"), "{}\n")
+      // The write runs where its step's `cd` left it, so each line names a file beside the sums.
+      execFileSync("bash", ["-c", `set -euo pipefail\n${write}`], { cwd: folder, stdio: "pipe" })
+      const sums = readFileSync(join(folder, "SHA256SUMS"), "utf8").trim().split("\n")
+      expect(sums.length).toBe(2)
+      for (const line of sums) {
+        const name = line.split(/\s+/).slice(1).join(" ")
+        expect(name).toMatch(/^\.\/[^/]+$/)
+      }
+      // The check step runs in that folder, and the same command passes in the folder a person downloads.
+      execFileSync("bash", ["-c", checkScript], { cwd: runner, env: { ...process.env, RUNNER_TEMP: runner }, stdio: "pipe" })
+      for (const file of ["voice-plugin-0.0.0.tgz", "conformance.json", "SHA256SUMS"]) copyFileSync(join(folder, file), join(download, file))
+      execFileSync("sha256sum", ["-c", "SHA256SUMS"], { cwd: download, stdio: "pipe" })
+    } finally {
+      rmSync(runner, { recursive: true, force: true })
+      rmSync(download, { recursive: true, force: true })
+    }
   })
 
   test("no legacy word appears in the README, the docs or the metadata files", () => {
