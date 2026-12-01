@@ -6,7 +6,9 @@ import type { Manifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
 
 const root = fileURLToPath(new URL("../../", import.meta.url))
 const read = (path: string) => readFileSync(`${root}${path}`, "utf8")
-const manifest = (JSON.parse(read("package.json")) as { capabilities: Manifest }).capabilities
+const pkg = JSON.parse(read("package.json")) as { version: string; capabilities: Manifest }
+const manifest = pkg.capabilities
+const version = pkg.version
 
 const FILES = [
   "README.md",
@@ -62,11 +64,12 @@ describe("the documentation set", () => {
     expect(normalise(block("docs/configuration.md", "configuration"))).toBe(normalise(rendered.configuration))
   })
 
-  test("the CHANGELOG carries the one section the release reads", () => {
+  test("the package version is the newest CHANGELOG release, above 0.0.0", () => {
     const changelog = read("CHANGELOG.md")
     expect(changelog).toMatch(/^# Changelog/m)
-    expect(changelog).toContain("## 0.0.0 (2026-11-25)")
-    expect(changelog.match(/^## /gm)?.length).toBe(1)
+    const headings = [...changelog.matchAll(/^## (\S+)/gm)].map((match) => match[1])
+    expect(headings[0]).toBe(version)
+    expect(headings).toContain("0.0.0")
   })
 
   test("no doc claims an engine or model ships in the package", () => {
@@ -86,7 +89,19 @@ describe("the documentation set", () => {
   })
 
   test("the README names the release install line", () => {
-    expect(read("README.md")).toContain("github:we-the-rebel-alliance/voice-plugin#v0.0.0")
+    expect(read("README.md")).toContain(`github:we-the-rebel-alliance/voice-plugin#v${version}`)
+  })
+
+  test("the installation page names the latest release it installs", () => {
+    const page = read("docs/getting-started/installation.md")
+    expect(page).toContain(`opencode plugin add github:we-the-rebel-alliance/voice-plugin#v${version}`)
+    expect(page).toContain(`\`v${version}\` is the latest release`)
+  })
+
+  test("the release page describes the version line without a number", () => {
+    const page = read("docs/development/release.md")
+    expect(page).not.toMatch(/package version stays/i)
+    expect(page).toContain("The package version moves only in the pull request that prepares a release, and the tag names it.")
   })
 
   test("the docs describe the one status shape and the doctor method", () => {

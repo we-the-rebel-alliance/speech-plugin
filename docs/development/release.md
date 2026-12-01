@@ -3,7 +3,7 @@
 Releases are tags, not npm packages. A consumer pins the tag:
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/voice-plugin#v0.0.0
+opencode plugin add github:we-the-rebel-alliance/voice-plugin#v0.0.1
 ```
 
 ## Cutting a release
@@ -31,8 +31,8 @@ its upstream address.
 
 ## The version line
 
-The package version stays `0.0.0` until a release. While the plugin is `0.x`, a minor release may break; only the latest
-release is supported, and the security policy says so.
+The package version moves only in the pull request that prepares a release, and the tag names it. While the plugin is
+`0.x`, a minor release may break; only the latest release is supported, and the security policy says so.
 
 ## Next
 
