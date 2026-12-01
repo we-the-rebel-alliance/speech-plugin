@@ -14,11 +14,11 @@ runs `/voice-install` or the dialog's install.
 ## Add the plugin
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/voice-plugin#v0.0.1
+opencode plugin add github:we-the-rebel-alliance/voice-plugin#v0.0.2
 opencode reload
 ```
 
-The tag is the release you install, and `v0.0.1` is the latest release. The built entries are committed, so the
+The tag is the release you install, and `v0.0.2` is the latest release. The built entries are committed, so the
 install needs no build step.
 
 ## Download the engine and models

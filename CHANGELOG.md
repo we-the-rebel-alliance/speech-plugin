@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.2 (2026-12-01)
+
+### Changed
+
+- The plugin runs on plugin-contract 0.1.1, whose one envelope records every call: a `plugin.read` for a read, and a
+  `plugin.refused` for a call that did not return. Voice declares no event of its own, so nothing else is emitted.
+- The dependency tree is past GHSA-ghv9-86vm-4v8m: `overrides` takes `cross-spawn` to `^7.1.2`, and every path to it is
+  a development dependency, so the plugin's own code is unchanged.
+
 ## 0.0.1 (2026-12-01)
 
 ### Changed
