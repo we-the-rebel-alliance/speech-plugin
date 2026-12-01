@@ -63,6 +63,11 @@ jobs:
           cd "$RUNNER_TEMP/release"
           sha256sum ./*.tgz ./conformance.json > SHA256SUMS
           cat SHA256SUMS
+      - name: Check the files against SHA256SUMS
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/release"
+          sha256sum -c SHA256SUMS
       - name: Create the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
