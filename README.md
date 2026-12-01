@@ -59,7 +59,7 @@ Voice is a plugin for [plugin-contract](https://github.com/we-the-rebel-alliance
 
 ```sh
 # 1. add the plugin, then reload OpenCode
-opencode plugin add github:we-the-rebel-alliance/voice-plugin#v0.0.1
+opencode plugin add github:we-the-rebel-alliance/voice-plugin#v0.0.2
 opencode reload
 
 # 2. in OpenCode, run /voice-install once to download the pinned engine and models

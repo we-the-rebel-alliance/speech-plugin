@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { existsSync, readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { renderGeneratedDocs } from "@we-the-rebel-alliance/plugin-contract/conformance"
 import type { Manifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
@@ -51,6 +51,13 @@ function block(file: string, section: string): string {
   return text.slice(from + start.length, to)
 }
 
+/** Every Markdown page below a directory, so a new page cannot keep an older pin. */
+function markdownPages(directory: string): string[] {
+  return readdirSync(`${root}${directory}`, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? markdownPages(`${directory}/${entry.name}`) : entry.name.endsWith(".md") ? [`${directory}/${entry.name}`] : [],
+  )
+}
+
 describe("the documentation set", () => {
   test("has every file the standard requires", () => {
     for (const file of FILES) expect({ file, exists: existsSync(`${root}${file}`) }).toEqual({ file, exists: true })
@@ -96,6 +103,17 @@ describe("the documentation set", () => {
     const page = read("docs/getting-started/installation.md")
     expect(page).toContain(`opencode plugin add github:we-the-rebel-alliance/voice-plugin#v${version}`)
     expect(page).toContain(`\`v${version}\` is the latest release`)
+  })
+
+  test("every install line in the README and the docs pins the package version", () => {
+    const pins = [read("README.md"), ...markdownPages("docs").map(read)].flatMap((text) => [...text.matchAll(/voice-plugin#v\d+\.\d+\.\d+/g)].map((match) => match[0]))
+    expect(pins.length).toBeGreaterThan(0)
+    expect([...new Set(pins)]).toEqual([`voice-plugin#v${version}`])
+  })
+
+  test("the lock file names the package version", () => {
+    const lock = JSON.parse(read("package-lock.json")) as { version: string; packages: Record<string, { version?: string }> }
+    expect({ root: lock.version, workspace: lock.packages[""]?.version }).toEqual({ root: version, workspace: version })
   })
 
   test("the release page describes the version line without a number", () => {
