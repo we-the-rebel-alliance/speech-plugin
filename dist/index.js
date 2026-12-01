@@ -1002,14 +1002,14 @@ var require_foldFlowLines = __commonJS({
     var FOLD_FLOW = "flow";
     var FOLD_BLOCK = "block";
     var FOLD_QUOTED = "quoted";
-    function foldFlowLines(text3, indent, mode = "flow", { indentAtStart, lineWidth = 80, minContentWidth = 20, onFold, onOverflow } = {}) {
+    function foldFlowLines(text4, indent, mode = "flow", { indentAtStart, lineWidth = 80, minContentWidth = 20, onFold, onOverflow } = {}) {
       if (!lineWidth || lineWidth < 0)
-        return text3;
+        return text4;
       if (lineWidth < minContentWidth)
         minContentWidth = 0;
       const endStep = Math.max(1 + minContentWidth, 1 + lineWidth - indent.length);
-      if (text3.length <= endStep)
-        return text3;
+      if (text4.length <= endStep)
+        return text4;
       const folds = [];
       const escapedFolds = {};
       let end = lineWidth - indent.length;
@@ -1026,14 +1026,14 @@ var require_foldFlowLines = __commonJS({
       let escStart = -1;
       let escEnd = -1;
       if (mode === FOLD_BLOCK) {
-        i = consumeMoreIndentedLines(text3, i, indent.length);
+        i = consumeMoreIndentedLines(text4, i, indent.length);
         if (i !== -1)
           end = i + endStep;
       }
-      for (let ch; ch = text3[i += 1]; ) {
+      for (let ch; ch = text4[i += 1]; ) {
         if (mode === FOLD_QUOTED && ch === "\\") {
           escStart = i;
-          switch (text3[i + 1]) {
+          switch (text4[i + 1]) {
             case "x":
               i += 3;
               break;
@@ -1050,12 +1050,12 @@ var require_foldFlowLines = __commonJS({
         }
         if (ch === "\n") {
           if (mode === FOLD_BLOCK)
-            i = consumeMoreIndentedLines(text3, i, indent.length);
+            i = consumeMoreIndentedLines(text4, i, indent.length);
           end = i + indent.length + endStep;
           split = void 0;
         } else {
           if (ch === " " && prev && prev !== " " && prev !== "\n" && prev !== "	") {
-            const next = text3[i + 1];
+            const next = text4[i + 1];
             if (next && next !== " " && next !== "\n" && next !== "	")
               split = i;
           }
@@ -1067,12 +1067,12 @@ var require_foldFlowLines = __commonJS({
             } else if (mode === FOLD_QUOTED) {
               while (prev === " " || prev === "	") {
                 prev = ch;
-                ch = text3[i += 1];
+                ch = text4[i += 1];
                 overflow = true;
               }
               const j = i > escEnd + 1 ? i - 2 : escStart - 1;
               if (escapedFolds[j])
-                return text3;
+                return text4;
               folds.push(j);
               escapedFolds[j] = true;
               end = j + endStep;
@@ -1087,39 +1087,39 @@ var require_foldFlowLines = __commonJS({
       if (overflow && onOverflow)
         onOverflow();
       if (folds.length === 0)
-        return text3;
+        return text4;
       if (onFold)
         onFold();
-      let res = text3.slice(0, folds[0]);
+      let res = text4.slice(0, folds[0]);
       for (let i2 = 0; i2 < folds.length; ++i2) {
         const fold = folds[i2];
-        const end2 = folds[i2 + 1] || text3.length;
+        const end2 = folds[i2 + 1] || text4.length;
         if (fold === 0)
           res = `
-${indent}${text3.slice(0, end2)}`;
+${indent}${text4.slice(0, end2)}`;
         else {
           if (mode === FOLD_QUOTED && escapedFolds[fold])
-            res += `${text3[fold]}\\`;
+            res += `${text4[fold]}\\`;
           res += `
-${indent}${text3.slice(fold + 1, end2)}`;
+${indent}${text4.slice(fold + 1, end2)}`;
         }
       }
       return res;
     }
-    function consumeMoreIndentedLines(text3, i, indent) {
+    function consumeMoreIndentedLines(text4, i, indent) {
       let end = i;
       let start = i + 1;
-      let ch = text3[start];
+      let ch = text4[start];
       while (ch === " " || ch === "	") {
         if (i < start + indent) {
-          ch = text3[++i];
+          ch = text4[++i];
         } else {
           do {
-            ch = text3[++i];
+            ch = text4[++i];
           } while (ch && ch !== "\n");
           end = i;
           start = i + 1;
-          ch = text3[start];
+          ch = text4[start];
         }
       }
       return end;
@@ -5575,8 +5575,8 @@ var require_cst_visit = __commonJS({
     visit.REMOVE = REMOVE;
     visit.itemAtPath = (cst, path) => {
       let item2 = cst;
-      for (const [field, index] of path) {
-        const tok = item2?.[field];
+      for (const [field2, index] of path) {
+        const tok = item2?.[field2];
         if (tok && "items" in tok) {
           item2 = tok.items[index];
         } else
@@ -5586,8 +5586,8 @@ var require_cst_visit = __commonJS({
     };
     visit.parentCollection = (cst, path) => {
       const parent = visit.itemAtPath(cst, path.slice(0, -1));
-      const field = path[path.length - 1][0];
-      const coll = parent?.[field];
+      const field2 = path[path.length - 1][0];
+      const coll = parent?.[field2];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
@@ -5596,11 +5596,11 @@ var require_cst_visit = __commonJS({
       let ctrl = visitor(item2, path);
       if (typeof ctrl === "symbol")
         return ctrl;
-      for (const field of ["key", "value"]) {
-        const token = item2[field];
+      for (const field2 of ["key", "value"]) {
+        const token = item2[field2];
         if (token && "items" in token) {
           for (let i = 0; i < token.items.length; ++i) {
-            const ci = _visit(Object.freeze(path.concat([[field, i]])), token.items[i], visitor);
+            const ci = _visit(Object.freeze(path.concat([[field2, i]])), token.items[i], visitor);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -5610,7 +5610,7 @@ var require_cst_visit = __commonJS({
               i -= 1;
             }
           }
-          if (typeof ctrl === "function" && field === "key")
+          if (typeof ctrl === "function" && field2 === "key")
             ctrl = ctrl(item2, path);
         }
       }
@@ -7369,7 +7369,7 @@ var require_dist = __commonJS({
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 import { Plugin } from "@opencode/plugin";
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-L3NVT2DE.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-277ZEV32.js
 var PRIVATE_KEY_BLOCK = /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----|$)/g;
 var SHAPED = Object.freeze([
   // At a word start, with a key-like tail: 20 or more key characters, letters and digits.
@@ -7443,19 +7443,23 @@ function credentialValue(value, quoted, key, query) {
   if (v.length < (loose ? 8 : 6)) return false;
   return /\d/.test(v) || /[^A-Za-z0-9]/.test(v) || /.[A-Z]/.test(v);
 }
-function secretKinds(text3) {
-  const value = String(text3 ?? "");
-  const kinds = /* @__PURE__ */ new Set();
-  if (new RegExp(PRIVATE_KEY_BLOCK.source).test(value)) kinds.add("private key");
+function secretFindings(text4) {
+  const value = String(text4 ?? "");
+  const findings = [];
+  const add = (kind, index, assignment) => {
+    findings.push(assignment === void 0 ? { kind, index } : { kind, index, assignment });
+  };
+  const privateKey = new RegExp(PRIVATE_KEY_BLOCK.source).exec(value);
+  if (privateKey) add("private key", privateKey.index);
   for (const [kind, pattern, valid] of SHAPED) {
-    for (const match of value.matchAll(pattern)) if (!documentation(match[0]) && (!valid || valid(match[0]))) kinds.add(kind);
+    for (const match of value.matchAll(pattern)) if (!documentation(match[0]) && (!valid || valid(match[0]))) add(kind, match.index);
   }
-  for (const match of value.matchAll(BEARER)) if (tokenShaped(match[1])) kinds.add("token");
+  for (const match of value.matchAll(BEARER)) if (tokenShaped(match[1])) add("token", match.index);
   for (const match of value.matchAll(AUTH_HEADER)) {
     const v = String(match[1] ?? match[2] ?? match[3] ?? "").trim().replace(/^(?:Bearer|Basic|Token|Bot)\s+/i, "");
-    if (tokenShaped(v)) kinds.add("token");
+    if (tokenShaped(v)) add("token", match.index);
   }
-  for (const match of value.matchAll(CONNECTION)) if (match[2].length >= 3 && !documentation(match[2])) kinds.add("connection string");
+  for (const match of value.matchAll(CONNECTION)) if (match[2].length >= 3 && !documentation(match[2])) add("connection string", match.index);
   for (const match of value.matchAll(ASSIGNMENT)) {
     const key = match[2];
     const quoted = match[4] ?? match[5] ?? match[6];
@@ -7464,18 +7468,25 @@ function secretKinds(text3) {
     if (crossed && bare !== void 0 && /^[A-Za-z_][\w.-]*[:=]/.test(bare)) continue;
     const query = /[?&]/.test(value[match.index - 1] ?? "");
     const password = /pass|pwd/i.test(key);
-    let found = credentialValue(quoted ?? bare, quoted !== void 0, key, query);
-    if (!found && password && quoted === void 0 && !query) {
+    let credential = credentialValue(quoted ?? bare, quoted !== void 0, key, query);
+    if (!credential && password && quoted === void 0 && !query) {
       const start = match.index + match[0].length - (bare ?? "").length;
       const end = value.indexOf("\n", start);
-      found = passphrase(value.slice(start, end === -1 ? value.length : end));
+      credential = passphrase(value.slice(start, end === -1 ? value.length : end));
     }
-    if (found) kinds.add(password ? "password" : /token/i.test(key) ? "token" : "api key");
+    if (!credential) continue;
+    const written = quoted ?? bare ?? "";
+    const quote = quoted === void 0 ? void 0 : match[4] !== void 0 ? '"' : match[5] !== void 0 ? "'" : "`";
+    const valueIndex = match.index + match[0].length - written.length - (quote === void 0 ? 0 : 1);
+    add(password ? "password" : /token/i.test(key) ? "token" : "api key", match.index, { separator: match[3], quote, valueIndex, value: written });
   }
-  return [...kinds];
+  return findings;
+}
+function secretKinds(text4) {
+  return [...new Set(secretFindings(text4).map((finding) => finding.kind))];
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-CQOJNZW4.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-44LATTWD.js
 var MANIFEST_VERSION = 1;
 var OPENCODE_RANGE = ">=2.4.1 <2.5.0";
 var TESTED_OPENCODE = "2.4.1";
@@ -7485,7 +7496,7 @@ function hostInRange(version2) {
   const [major, minor, patch] = [Number(match[1]), Number(match[2]), Number(match[3])];
   return major === 2 && minor === 4 && patch >= 1;
 }
-var PLUGIN_NAME = /^[a-z0-9]{2,31}$/;
+var PLUGIN_NAME = /^[a-z0-9]{1,31}$/;
 var METHOD_CLASSES = ["read", "write", "send", "share", "delete", "export", "admin"];
 var METHOD_ACCOUNTS = ["optional", "none"];
 var METHOD_EFFECTS = ["ask", "deny"];
@@ -7493,6 +7504,7 @@ var ACCOUNT_MECHANISMS = ["integration", "mcp", "local"];
 var SOURCE_SIGNALS = ["bus", "mcp-events", "webhook"];
 var COST_CLASSES = ["free", "metered", "billed"];
 var ACTION_EFFECTS = ["local", "notify", "spend", "irreversible"];
+var ERROR_SURFACES = ["status"];
 var MAX_BYTES_LIMIT = 1048576;
 var MAX_BYTES_DEFAULT = 65536;
 var SERVICE_ID_MAX = 128;
@@ -7540,14 +7552,14 @@ function errorCodeOf(code) {
   return ERROR_CODES.includes(code) ? code : void 0;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WLRWVIVP.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-R7H6FIK6.js
 var __defProp2 = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
     __defProp2(target, name, { get: all[name], enumerable: true });
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4YITQAYJ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-3AAQSBQM.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -10588,14 +10600,14 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
     const shape = zod.def.shape;
     const propValues = {};
     for (const key in shape) {
-      const field = shape[key]._zod;
-      if (field.values) {
+      const field2 = shape[key]._zod;
+      if (field2.values) {
         if (!Object.prototype.hasOwnProperty.call(propValues, key)) {
           assignProp(propValues, key, /* @__PURE__ */ new Set());
         }
-        for (const v of field.values)
+        for (const v of field2.values)
           propValues[key].add(v);
-        if (field.optin !== void 0)
+        if (field2.optin !== void 0)
           propValues[key].add(void 0);
       }
     }
@@ -12092,7 +12104,7 @@ var recursive = /* @__PURE__ */ new WeakMap();
 var NONE = 0;
 var ASSUMED = 1;
 var PROVEN = 2;
-function isRecursive(inst, stack, resolve2) {
+function isRecursive(inst, stack, resolve3) {
   const cached2 = recursive.get(inst);
   if (cached2 !== void 0)
     return cached2 ? PROVEN : NONE;
@@ -12102,7 +12114,7 @@ function isRecursive(inst, stack, resolve2) {
   let result = NONE;
   const check2 = (child) => {
     if (result !== PROVEN && child?._zod) {
-      const answer = isRecursive(child, stack, resolve2);
+      const answer = isRecursive(child, stack, resolve3);
       if (answer > result)
         result = answer;
     }
@@ -12113,7 +12125,7 @@ function isRecursive(inst, stack, resolve2) {
       const desc = Object.getOwnPropertyDescriptor(sh, key);
       if (spread && !desc.enumerable)
         continue;
-      const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve2) : NONE;
+      const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve3) : NONE;
       if (child > answer)
         answer = child;
     }
@@ -12177,7 +12189,7 @@ function isRecursive(inst, stack, resolve2) {
       break;
     // `$ZodLazy` caches its inner on the def, so a resolved edge is followed exactly
     case "lazy": {
-      const inner = def._cachedInner ?? (resolve2 ? inst._zod.innerType : void 0);
+      const inner = def._cachedInner ?? (resolve3 ? inst._zod.innerType : void 0);
       merge2(inner ? isRecursive(inner, stack, false) : ASSUMED);
       break;
     }
@@ -14226,8 +14238,8 @@ var objectProcessor = (schema, ctx, _json, params) => {
   }
   const requiredKeys = [];
   for (const key of Object.keys(shape)) {
-    const field = def.shape[key];
-    if (ctx.io === "input" ? inputOptin(field) === void 0 : field._zod.optout === void 0) {
+    const field2 = def.shape[key];
+    if (ctx.io === "input" ? inputOptin(field2) === void 0 : field2._zod.optout === void 0) {
       requiredKeys.push(key);
     }
   }
@@ -16926,7 +16938,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-FTEX4OOT.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LZMWZMTJ.js
 function pathText(path) {
   if (path.length === 0) return "the value";
   return path.map((part, index) => typeof part === "number" ? `[${part}]` : index === 0 ? String(part) : `.${String(part)}`).join("");
@@ -16956,7 +16968,7 @@ function validator(name, schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-SWSUBLXW.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ZYFH5Y74.js
 var text = (max) => string2().max(max);
 var httpsUrl = string2().max(2048).refine((value) => {
   try {
@@ -17098,7 +17110,7 @@ function isExtensionOutput(name) {
   return typeof name === "string" && EXTENSION_NAME.test(name);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-QO4BENAJ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-AWBKLLW6.js
 import { createHash } from "node:crypto";
 function canonicalJson(value) {
   return write(value, /* @__PURE__ */ new Set());
@@ -17141,7 +17153,7 @@ function manifestHash(value) {
   return `sha256:${createHash("sha256").update(canonicalJson(value)).digest("hex")}`;
 }
 var METHOD_NAME = /^[a-z][a-z0-9_]*$/;
-var MCP_METHOD_NAME = /^mcp:(?:[a-z0-9][a-z0-9_.-]{0,99}|\*)$/;
+var MCP_METHOD_NAME = /^mcp:(?:[A-Za-z0-9][A-Za-z0-9_.-]{0,99}|\*)$/;
 var SOURCE_ID = /^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+$/;
 var SCOPE_KEY = /^[a-z][a-z0-9_]{0,31}$/;
 var OPERATION = /^[A-Za-z][A-Za-z0-9._-]{0,199}$/;
@@ -17152,6 +17164,7 @@ var DOMAIN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9]
 var ICON_TYPE = /^image\/[a-z0-9][a-z0-9.+-]*$/;
 var FILE_PATH = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*\.md$/;
 var PRICE_PER = /^[a-z][a-z0-9-]{0,31}$/;
+var ERROR_CODE = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/;
 var PROFILE_REF = "#/options/properties/accounts/additionalProperties";
 var nonEmpty = (max) => string2().min(1).max(max);
 var vendor = strictObject({
@@ -17171,7 +17184,7 @@ var host = strictObject({
   if (new Set(value.tested).size !== value.tested.length) context.addIssue({ code: "custom", path: ["tested"], message: "must not repeat a release" });
 }).describe("The OpenCode range, and the releases the plugin was tested on.");
 var plugin = strictObject({
-  name: string2().regex(PLUGIN_NAME, { error: "must be 2 to 31 lowercase letters or digits, with no hyphen" }),
+  name: string2().regex(PLUGIN_NAME, { error: "must be 1 to 31 lowercase letters or digits, with no hyphen" }),
   title: nonEmpty(80),
   summary: nonEmpty(300),
   vendor,
@@ -17188,6 +17201,8 @@ var methodName = string2().refine((value) => METHOD_NAME.test(value) || MCP_METH
 });
 var methodItem = strictObject({
   class: _enum(METHOD_CLASSES),
+  description: string2().min(1).optional().describe("The tool's description. Not on mcp:*, which has no one tool."),
+  input: record(string2(), unknown()).optional().describe("The tool's input, as JSON Schema 2020-12. Not on mcp:*, which has no one tool."),
   accounts: _enum(METHOD_ACCOUNTS).optional().describe("optional when the method takes an account, none when it does not. Defaults to none."),
   operations: array(string2().regex(OPERATION, { error: "must be a provider operation of letters, digits, dots, underscores or hyphens" })).min(1).optional(),
   plans: literal(true).optional().describe("The method dry-runs a change and answers { planId, method }."),
@@ -17261,10 +17276,17 @@ var eventsSource = strictObject({
   if (value.signals !== void 0 && new Set(value.signals).size !== value.signals.length) context.addIssue({ code: "custom", path: ["signals"], message: "must not repeat a signal" });
   if (value.details !== void 0 && new Set(value.details.map((entry) => entry.id)).size !== value.details.length) context.addIssue({ code: "custom", path: ["details"], message: "must not repeat a detail id" });
 }).describe("An events source: append-only items read with a cursor.");
+var paramSpec = looseObject({
+  relative: boolean2().optional().describe("The param resolves a relative time or a window at read time."),
+  me: boolean2().optional().describe("The param may be $me, the signed-in account."),
+  required: union([boolean2(), array(string2())]).optional().describe("True when every read must supply it; a JSON Schema required list is part of the schema."),
+  describe: string2().min(1).max(200).optional().describe("The sentence a person reads for this param.")
+}).describe("One param: a JSON Schema 2020-12 with optional annotations beside it.");
 var snapshotSource = strictObject({
   ...sourceBase,
   kind: literal("snapshot"),
-  output: string2().describe("A registry output name such as agenda, or x-<namespace>/<name>.")
+  output: string2().describe("A registry output name such as agenda, or x-<namespace>/<name>."),
+  params: record(string2().min(1), paramSpec).optional().describe("The params a consumer supplies at read time, each with a JSON Schema. Absent: the source takes none.")
 }).superRefine((value, context) => {
   const output = value.output;
   if (!isOutputName(output) && !isExtensionOutput(output)) context.addIssue({ code: "custom", path: ["output"], message: `"${output}" is not a registered output and not an x-<namespace>/<name>` });
@@ -17285,10 +17307,30 @@ var events = strictObject({
   status: strictObject({}).optional().describe("The plugin's state changed."),
   account: strictObject({}).optional().describe("An account signed in, out, or needs sign-in.")
 }).describe("The bus events the plugin emits. Each is declared with an empty object.");
+var errorItem = strictObject({
+  surface: _enum(ERROR_SURFACES),
+  meaning: string2().min(1).max(200).refine((value) => !/[\u0000-\u001f\u007f]/.test(value), { error: "must be one line of plain text" })
+}).describe("One error code the plugin declares beyond the contract's table.");
+var errorsField = record(string2(), errorItem).superRefine((codes, context) => {
+  for (const name of Object.keys(codes)) {
+    if (!ERROR_CODE.test(name) || name.length > 40) context.addIssue({ code: "custom", path: [name], message: "must be an upper-case code of at most 40 characters, such as SKILLS_INVALID" });
+    else if (ERROR_CODES.includes(name)) context.addIssue({ code: "custom", path: [name], message: "is in the contract's error table already, so the plugin does not declare it" });
+  }
+}).describe("The plugin's own error codes, beyond the contract's table (\xA712). Absent: the plugin uses only the contract's.");
 var versionField = literal(MANIFEST_VERSION);
 var optionsField = record(string2(), unknown()).describe("JSON Schema 2020-12 of the plugin's options. It must include access.");
-var normalizedMCPTool = (tool) => tool.replace(/[^A-Za-z0-9_-]/g, "_");
+var normalizedMCPTool = (tool) => tool.replace(/[^A-Za-z0-9_-]/g, "_").toLowerCase();
+var guestToolsField = array(string2().regex(METHOD_NAME, { error: "must be a tool name such as done" })).max(64).describe("Tools a plugin's helper adds on another machine, such as the guest's done tool. They are names for T0, not methods this plugin registers.");
 var methodsField = record(methodName, methodItem).superRefine((methods, context) => {
+  const wildcard2 = methods["mcp:*"];
+  for (const field2 of ["description", "input"]) {
+    if (wildcard2?.[field2] === void 0) continue;
+    context.addIssue({
+      code: "custom",
+      path: ["mcp:*", field2],
+      message: `mcp:* is a wildcard and has no one tool, so it cannot carry a ${field2 === "description" ? "description" : "input schema"}; put it on an mcp:<tool> row`
+    });
+  }
   const groups = /* @__PURE__ */ new Map();
   for (const name of Object.keys(methods)) {
     if (!name.startsWith("mcp:") || name === "mcp:*") continue;
@@ -17304,7 +17346,7 @@ var methodsField = record(methodName, methodItem).superRefine((methods, context)
       context.addIssue({
         code: "custom",
         path: [name],
-        message: `collides with ${names.filter((other) => other !== name).join(", ")} after OpenCode rewrites both MCP tool names to ${effective}`
+        message: `collides with ${names.filter((other) => other !== name).join(", ")}: OpenCode's tool action is ${effective} (punctuation becomes _, and Windows matches case-insensitively)`
       });
     }
   }
@@ -17318,13 +17360,493 @@ var top = looseObject({
   accounts: accountsInfo.optional(),
   options: optionsField,
   methods: methodsField,
+  guestTools: guestToolsField.optional(),
   sources: sourcesField,
   actions: actionsField,
-  events: eventsField
+  events: eventsField,
+  errors: errorsField.optional()
 });
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-OJKZGBMB.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KCJCSVUC.js
+import { randomUUID } from "node:crypto";
+import { closeSync, existsSync, fchmodSync, fstatSync, fsyncSync, ftruncateSync, mkdirSync, openSync, readFileSync, readSync, writeSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+var TELEMETRY_FIELD_CLASSES = ["metadata", "personal", "content"];
+var TELEMETRY_EVENT_CLASSES = ["event", "audit"];
+function eventType(name, version2) {
+  return `${name}.v${version2}`;
+}
+function catalogueEvents(catalogue) {
+  if ("events" in catalogue) return catalogue.events;
+  return catalogue;
+}
+function catalogueEvent(catalogue, type, version2) {
+  return catalogueEvents(catalogue).find((event) => event.type === type && event.version === version2);
+}
+function declared(event) {
+  return Object.freeze({ ...event, fields: Object.freeze({ ...event.fields }) });
+}
+var CALL_FIELDS = {
+  method: { class: "metadata" },
+  method_class: { class: "metadata" },
+  effect: { class: "metadata" },
+  account: { class: "metadata" },
+  consumer: { class: "metadata" },
+  allowed_by: { class: "metadata" },
+  outcome: { class: "metadata" },
+  duration_ms: { class: "metadata" }
+};
+var ACCOUNT_FIELDS = {
+  account: { class: "metadata" },
+  state: { class: "metadata" },
+  reason: { class: "metadata", optional: true }
+};
+var TELEMETRY_CATALOGUE = Object.freeze([
+  declared({
+    type: "plugin.read",
+    version: 1,
+    class: "audit",
+    note: "A read through a door returned, with the count of events and the provider's cost.",
+    fields: {
+      ...CALL_FIELDS,
+      count: { class: "metadata" },
+      cost_usd: { class: "metadata", optional: true }
+    }
+  }),
+  declared({
+    type: "plugin.plan",
+    version: 1,
+    class: "audit",
+    note: "A planning call returned a plan, without writing anything.",
+    fields: CALL_FIELDS
+  }),
+  declared({
+    type: "plugin.commit",
+    version: 1,
+    class: "audit",
+    note: "A commit ran the plan it was given.",
+    fields: CALL_FIELDS
+  }),
+  declared({
+    type: "plugin.refused",
+    version: 1,
+    class: "audit",
+    note: "A call was refused before it reached the provider; `outcome` is the contract's error-table code that explains why.",
+    fields: CALL_FIELDS
+  }),
+  declared({
+    type: "account.signed_in",
+    version: 1,
+    class: "audit",
+    note: "An account signed in and became ready.",
+    fields: ACCOUNT_FIELDS
+  }),
+  declared({
+    type: "account.signed_out",
+    version: 1,
+    class: "audit",
+    note: "An account signed out.",
+    fields: ACCOUNT_FIELDS
+  }),
+  declared({
+    type: "account.needs_sign_in",
+    version: 1,
+    class: "audit",
+    note: "An account needs a person to sign in again.",
+    fields: ACCOUNT_FIELDS
+  })
+]);
+var SUBJECT_KEYS = ["person", "agent", "session", "trace"];
+var TRACEPARENT = /^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/;
+var ZERO = /^0+$/;
+var TRACE_ID = /^[0-9a-f]{32}$/;
+function text2(value, where) {
+  if (typeof value !== "string" || value.trim() === "") throw new TypeError(`${where} is not a non-empty string`);
+  if (/[\u0000-\u001f\u007f]/.test(value)) throw new TypeError(`${where} carries a control character`);
+  return value;
+}
+function isTraceparent(value) {
+  if (typeof value !== "string") return false;
+  const match = TRACEPARENT.exec(value);
+  if (match === null) return false;
+  const [, version2, traceId, spanId] = match;
+  return version2 !== "ff" && !ZERO.test(traceId) && !ZERO.test(spanId);
+}
+function traceIdOf(traceparent) {
+  return isTraceparent(traceparent) ? TRACEPARENT.exec(traceparent)?.[2] : void 0;
+}
+function subjectString(subject) {
+  if (subject === void 0) return void 0;
+  for (const key of Object.keys(subject)) {
+    if (!SUBJECT_KEYS.includes(key)) {
+      throw new TypeError(`subject.${key} is not person, agent, session or trace`);
+    }
+  }
+  const parts2 = [];
+  for (const key of SUBJECT_KEYS) {
+    const value = subject[key];
+    if (value === void 0) continue;
+    parts2.push(`${key}=${encodeURIComponent(text2(value, `subject.${key}`))}`);
+  }
+  return parts2.length === 0 ? void 0 : parts2.join(";");
+}
+function parseSubject(subject) {
+  if (subject === void 0) return { ok: true, value: {} };
+  const value = {};
+  const problems = [];
+  for (const part of subject.split(";")) {
+    const at = part.indexOf("=");
+    if (at <= 0) {
+      problems.push(`subject: "${part}" is not key=value`);
+      continue;
+    }
+    const key = part.slice(0, at);
+    const raw = part.slice(at + 1);
+    if (!SUBJECT_KEYS.includes(key)) {
+      problems.push(`subject.${key}: is not person, agent, session or trace`);
+      continue;
+    }
+    if (Object.hasOwn(value, key)) {
+      problems.push(`subject.${key}: is named more than once`);
+      continue;
+    }
+    let decoded;
+    try {
+      decoded = decodeURIComponent(raw);
+    } catch {
+      problems.push(`subject.${key}: is not percent-encoded text`);
+      continue;
+    }
+    if (decoded === "" || /[\u0000-\u001f\u007f]/.test(decoded)) {
+      problems.push(`subject.${key}: is not a non-empty id`);
+      continue;
+    }
+    if (key !== "trace" && !new RegExp(`^${key}_[A-Za-z0-9_-]{8,128}$`).test(decoded)) {
+      problems.push(`subject.${key}: is not a pseudonym starting with ${key}_`);
+      continue;
+    }
+    value[key] = decoded;
+  }
+  if (problems.length > 0) return { ok: false, problems };
+  const trace = value["trace"];
+  if (trace !== void 0 && (!TRACE_ID.test(trace) || ZERO.test(trace))) {
+    return { ok: false, problems: ["subject.trace: is not a W3C trace id"] };
+  }
+  return { ok: true, value };
+}
+var EVENT_NAME = "[a-z][a-z0-9]*(?:[._-][a-z0-9]+)+";
+var EVENT_TYPE = new RegExp(`^${EVENT_NAME}\\.v[1-9][0-9]*$`);
+var SOURCE = /^plugin:\/\/[^/\s?#]+\/[^/\s?#]+\/[^/\s?#]+$/;
+var FIELD_NAME = /^[a-z][a-z0-9_]*$/;
+var TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+var TRACEPARENT2 = /^[\da-f]{2}-[\da-f]{32}-[\da-f]{16}-[\da-f]{2}$/;
+var SUBJECT_PART = "(?:person|agent|session|trace)=[^;=\\s]+";
+var SUBJECT = new RegExp(`^${SUBJECT_PART}(?:;${SUBJECT_PART})*$`);
+var field = strictObject({
+  class: _enum([...TELEMETRY_FIELD_CLASSES]),
+  value: json()
+});
+var envelope = strictObject({
+  specversion: literal("1.0"),
+  id: string2().min(1).max(200).refine((value) => !/[\u0000-\u001f\u007f]/.test(value), { error: "must not carry a control character" }),
+  time: string2().regex(TIME, { error: "must be an ISO 8601 UTC time, such as 2026-11-28T10:00:00.000Z" }),
+  type: string2().regex(EVENT_TYPE, { error: "must be an event name and version, such as plugin.read.v1" }),
+  source: string2().regex(SOURCE, { error: "must be plugin://<component>/<version>/<deployment>" }),
+  subject: string2().regex(SUBJECT, { error: "must be person=\u2026;agent=\u2026;session=\u2026;trace=\u2026" }).optional(),
+  traceparent: string2().regex(TRACEPARENT2, { error: "must be a W3C traceparent" }).refine(isTraceparent, { error: "must name a real trace and span" }).optional(),
+  datacontenttype: literal("application/json"),
+  data: record(string2().regex(FIELD_NAME, { error: "must be a lowercase field name" }), field)
+});
+var TELEMETRY_EVENT_SCHEMA = validator("telemetry.event", envelope);
+var SECRET_NAME = /^(?:(?:api|access|secret|private|signing|session)[_-]?key|apikey|secret|client[_-]?secret|password|passwd|passphrase|access[_-]?token|refresh[_-]?token|auth[_-]?token|bearer|authorization|cookie|set[_-]?cookie|credentials?|private[_-]?key)$/i;
+function secretProblems(event) {
+  const problems = [];
+  const check2 = (value, where) => {
+    let text32;
+    try {
+      text32 = JSON.stringify(value);
+    } catch {
+      problems.push(`${where}: is not JSON`);
+      return;
+    }
+    const kind = secretKinds(text32)[0];
+    if (kind !== void 0) problems.push(`${where}: holds a ${kind}, and a secret is never captured`);
+  };
+  for (const [name, entry] of Object.entries(event.data)) {
+    if (SECRET_NAME.test(name)) problems.push(`data.${name}: the field name is secret-shaped`);
+    check2(entry.value, `data.${name}`);
+  }
+  check2(event.id, "id");
+  check2(event.source, "source");
+  if (event.subject !== void 0) check2(event.subject, "subject");
+  return problems;
+}
+function validateEvent(event, catalogue = TELEMETRY_CATALOGUE) {
+  const envelope2 = TELEMETRY_EVENT_SCHEMA.check(event);
+  if (!envelope2.ok) return envelope2;
+  const parsed = envelope2.value;
+  const problems = [];
+  const declared2 = catalogueEvents(catalogue).find((candidate) => `${candidate.type}.v${candidate.version}` === parsed.type);
+  if (declared2 === void 0) {
+    return { ok: false, problems: [`type: "${parsed.type}" is not in the catalogue`] };
+  }
+  if (!TELEMETRY_EVENT_CLASSES.includes(declared2.class)) {
+    problems.push(`catalogue.${declared2.type}: "${String(declared2.class)}" is not an event class`);
+  }
+  const fieldNames = new Set(Object.keys(declared2.fields));
+  for (const [name, field2] of Object.entries(declared2.fields)) {
+    if (!TELEMETRY_FIELD_CLASSES.includes(field2.class)) {
+      problems.push(`catalogue.${declared2.type}.${name}: "${String(field2.class)}" is not a field class`);
+    }
+    if (!Object.hasOwn(parsed.data, name) && field2.optional !== true) {
+      problems.push(`data.${name}: is missing, and ${parsed.type} declares it`);
+    }
+  }
+  for (const [name, entry] of Object.entries(parsed.data)) {
+    const field2 = declared2.fields[name];
+    if (field2 === void 0 || !fieldNames.has(name)) {
+      problems.push(`data.${name}: is not declared in ${parsed.type}, so it has no class`);
+      continue;
+    }
+    if (entry.class !== field2.class) {
+      problems.push(`data.${name}: has class ${entry.class}, not ${field2.class}`);
+    }
+  }
+  const subject = parseSubject(parsed.subject);
+  if (!subject.ok) {
+    problems.push(...subject.problems);
+  } else if (subject.value.trace !== void 0 && parsed.traceparent !== void 0 && subject.value.trace !== traceIdOf(parsed.traceparent)) {
+    problems.push("subject.trace: names a different trace from traceparent");
+  }
+  problems.push(...secretProblems(parsed));
+  return problems.length === 0 ? { ok: true, value: parsed } : { ok: false, problems };
+}
+function text22(value, where) {
+  if (typeof value !== "string" || value.trim() === "") throw new TypeError(`telemetry: ${where} is not a non-empty string`);
+  if (/[\u0000-\u001f\u007f]/.test(value)) throw new TypeError(`telemetry: ${where} carries a control character`);
+  return value;
+}
+function sourceString(source2) {
+  if (typeof source2 !== "object" || source2 === null) throw new TypeError("telemetry: source names the component, version and deployment");
+  const component = encodeURIComponent(text22(source2.component, "source.component"));
+  const version2 = encodeURIComponent(text22(source2.version, "source.version"));
+  const deployment = encodeURIComponent(text22(source2.deployment, "source.deployment"));
+  return `plugin://${component}/${version2}/${deployment}`;
+}
+function eventTime(value) {
+  if (value === void 0) return (/* @__PURE__ */ new Date()).toISOString();
+  const date5 = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date5.getTime())) throw new TypeError("telemetry: time is not a date");
+  return date5.toISOString();
+}
+function createEvent(input) {
+  const catalogue = input.catalogue ?? TELEMETRY_CATALOGUE;
+  const version2 = input.version ?? 1;
+  const declared2 = catalogueEvent(catalogue, input.type, version2);
+  if (declared2 === void 0) throw new TypeError(`telemetry: ${eventType(input.type, version2)} is not in the catalogue`);
+  if (typeof input.fields !== "object" || input.fields === null || Array.isArray(input.fields)) {
+    throw new TypeError(`telemetry: ${eventType(input.type, version2)} fields is not an object`);
+  }
+  const fields = input.fields;
+  for (const [name, field2] of Object.entries(declared2.fields)) {
+    if (!Object.hasOwn(fields, name) && field2.optional !== true) {
+      throw new TypeError(`telemetry: ${eventType(input.type, version2)} declares ${name} and the event leaves it out`);
+    }
+    if (Object.hasOwn(fields, name) && fields[name] === void 0 && field2.optional !== true) {
+      throw new TypeError(`telemetry: ${eventType(input.type, version2)}.${name} has no value`);
+    }
+  }
+  for (const name of Object.keys(fields)) {
+    if (!Object.hasOwn(declared2.fields, name)) {
+      throw new TypeError(`telemetry: ${eventType(input.type, version2)} does not declare ${name}`);
+    }
+  }
+  const data = {};
+  for (const [name, field2] of Object.entries(declared2.fields)) {
+    if (!Object.hasOwn(fields, name)) continue;
+    const value = fields[name];
+    if (value === void 0 && field2.optional === true) continue;
+    data[name] = { class: field2.class, value };
+  }
+  let subject = input.subject;
+  if (input.traceparent !== void 0) {
+    if (!isTraceparent(input.traceparent)) throw new TypeError("telemetry: traceparent is not a W3C traceparent");
+    const trace = traceIdOf(input.traceparent);
+    if (subject?.trace === void 0 && trace !== void 0) subject = { ...subject, trace };
+  }
+  const subjectText = subjectString(subject);
+  const event = {
+    specversion: "1.0",
+    id: input.id === void 0 ? randomUUID() : text22(input.id, "id"),
+    time: eventTime(input.time),
+    type: eventType(declared2.type, declared2.version),
+    source: sourceString(input.source),
+    ...subjectText === void 0 ? {} : { subject: subjectText },
+    ...input.traceparent === void 0 ? {} : { traceparent: input.traceparent },
+    datacontenttype: "application/json",
+    data
+  };
+  const checked = validateEvent(event, catalogue);
+  if (!checked.ok) throw new TypeError(`telemetry: ${eventType(declared2.type, declared2.version)} is not valid:
+- ${checked.problems.join("\n- ")}`);
+  return checked.value;
+}
+function syncDirectory(directory) {
+  let fd;
+  try {
+    fd = openSync(directory, "r");
+    fsyncSync(fd);
+  } catch {
+  } finally {
+    if (fd !== void 0) {
+      try {
+        closeSync(fd);
+      } catch {
+      }
+    }
+  }
+}
+function repairTornTail(path) {
+  let fd;
+  try {
+    fd = openSync(path, "r+");
+  } catch {
+    return;
+  }
+  try {
+    const size = fstatSync(fd).size;
+    if (size === 0) return;
+    const last = Buffer.alloc(1);
+    readSync(fd, last, 0, 1, size - 1);
+    if (last[0] === 10) return;
+    let end = size;
+    let truncate = 0;
+    while (end > 0) {
+      const start = Math.max(0, end - 64 * 1024);
+      const chunk = Buffer.alloc(end - start);
+      readSync(fd, chunk, 0, chunk.length, start);
+      const found = chunk.lastIndexOf(10);
+      if (found !== -1) {
+        truncate = start + found + 1;
+        break;
+      }
+      end = start;
+    }
+    ftruncateSync(fd, truncate);
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+function createEventLog(options) {
+  if (typeof options?.path !== "string" || options.path.trim() === "") throw new TypeError("telemetry: the event log needs a path");
+  const path = resolve(options.path);
+  const catalogue = options.catalogue ?? TELEMETRY_CATALOGUE;
+  return {
+    path,
+    append(event) {
+      let checked;
+      try {
+        checked = validateEvent(event, catalogue);
+      } catch {
+        return { ok: false, reason: "invalid", problems: ["the event could not be read"] };
+      }
+      if (!checked.ok) return { ok: false, reason: "invalid", problems: checked.problems };
+      let line;
+      try {
+        line = `${JSON.stringify(checked.value)}
+`;
+      } catch {
+        return { ok: false, reason: "invalid", problems: ["the event is not JSON"] };
+      }
+      try {
+        mkdirSync(dirname(path), { recursive: true, mode: 448 });
+        repairTornTail(path);
+        const created = !existsSync(path);
+        const fd = openSync(path, "a", 384);
+        try {
+          try {
+            fchmodSync(fd, 384);
+          } catch {
+          }
+          const bytes = Buffer.from(line);
+          let offset = 0;
+          while (offset < bytes.length) offset += writeSync(fd, bytes, offset, bytes.length - offset);
+          fsyncSync(fd);
+        } finally {
+          closeSync(fd);
+        }
+        if (created) syncDirectory(dirname(path));
+        return { ok: true, id: checked.value.id };
+      } catch {
+        return { ok: false, reason: "unavailable" };
+      }
+    },
+    read() {
+      try {
+        const text32 = readFileSync(path, "utf8");
+        const lines = text32.split("\n");
+        if (lines.at(-1) === "") lines.pop();
+        const events2 = [];
+        for (const line of lines) {
+          if (line === "") continue;
+          try {
+            const value = JSON.parse(line);
+            const checked = validateEvent(value, catalogue);
+            if (checked.ok) events2.push(checked.value);
+          } catch {
+          }
+        }
+        return events2;
+      } catch {
+        return [];
+      }
+    }
+  };
+}
+
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-XQXN2DMO.js
 import { hostname as hostname3, userInfo } from "node:os";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { createHash as createHash2 } from "node:crypto";
+var TOQAN_BRAND = Object.freeze({
+  name: "toqan",
+  markLight: `<svg width="677" height="167" viewBox="0 0 677 167" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g>
+<g>
+<g>
+<path d="M0 71.2373L24.4406 24.3855C46.8143 8.03559 69.9957 3.10318 100.57 0L143.686 50.3413L127.389 103.084C105.446 121.638 88.0581 126.883 57.4088 136.608C29.6789 113.217 16.416 99.1845 0 71.2373Z" fill="#FF4D4D"/>
+<path d="M116.516 73.128C101.029 91.0842 84.5566 101.809 62.7337 104.537C46.5882 95.3604 30.8943 62.8018 30.8943 62.8018C42.1187 39.5911 58.3983 33.0644 85.1073 24.5084C85.1073 24.5084 121.249 64.9531 116.516 73.128Z" fill="#C20000"/>
+</g>
+<g>
+<path d="M226.257 130.923C211.457 130.923 200.857 122.523 200.857 104.123V34.1231H181.657V26.9231C199.057 25.5231 205.257 21.9231 207.057 0.723145H215.257V25.1231L242.657 23.9231L243.257 34.1231H215.257V104.723C215.257 116.523 221.657 120.923 229.657 120.923C233.857 120.923 237.857 120.323 241.457 117.723L242.257 125.123C239.257 127.923 233.657 130.923 226.257 130.923Z" fill="#211D1D"/>
+<path d="M297.423 130.923C268.423 130.923 247.423 108.123 247.423 76.9231C247.423 45.9231 268.423 23.1231 297.423 23.1231C326.623 23.1231 347.623 45.9231 347.623 76.9231C347.623 108.123 326.623 130.923 297.423 130.923ZM297.423 121.923C317.423 121.923 332.223 103.123 332.223 76.9231C332.223 50.5231 317.423 31.9231 297.423 31.9231C277.623 31.9231 262.823 50.7231 262.823 76.9231C262.823 103.323 277.623 121.923 297.423 121.923Z" fill="#211D1D"/>
+<path d="M441.909 166.323V107.723C435.709 122.523 421.509 130.923 406.909 130.923C379.509 130.923 360.509 108.523 360.509 76.9231C360.509 45.7232 381.709 23.1231 409.909 23.1231C423.109 23.1231 436.109 28.7231 443.109 37.7231L449.109 24.1231H456.309V155.323L463.309 164.723V166.323H441.909ZM409.509 120.123C426.109 120.123 439.709 107.523 441.909 87.9231V57.1231C439.109 41.9231 426.509 31.9231 410.909 31.9231C390.109 31.9231 376.109 51.1231 376.109 76.7232C376.109 101.723 389.109 120.123 409.509 120.123Z" fill="#211D1D"/>
+<path d="M507.743 130.923C488.343 130.923 475.343 119.923 475.343 103.123C475.343 85.7231 488.143 75.7232 510.743 71.1232L543.143 64.9231V57.5231C543.143 40.5231 532.943 31.7231 518.743 31.7231C503.943 31.7231 492.543 41.1231 492.143 58.3231L477.743 54.3231C479.943 36.7231 495.343 23.1231 518.943 23.1231C542.343 23.1231 557.343 36.1231 557.343 58.9231V118.123L564.343 127.323V128.923H543.143V107.723C536.343 122.323 524.143 130.923 507.743 130.923ZM543.143 92.7232V73.1231L515.143 78.7231C499.143 82.3231 490.543 89.7232 490.543 102.123C490.543 113.323 498.543 120.523 511.343 120.523C528.543 120.523 539.543 107.923 543.143 92.7232Z" fill="#211D1D"/>
+<path d="M578.715 128.923V127.323L585.715 118.323V39.1231L578.715 29.3231V27.7231L599.915 24.1231V46.3231C606.115 32.1231 618.715 23.1231 634.115 23.1231C654.515 23.1231 669.115 35.7231 669.115 58.3231V118.323L676.115 127.323V128.923H647.715V127.323L654.715 118.323V60.1231C654.715 42.7231 645.115 34.3231 631.115 34.3231C616.315 34.3231 603.515 45.9231 599.915 64.1231V118.323L606.915 127.323V128.923H578.715Z" fill="#211D1D"/>
+</g>
+</g>
+</g>
+</svg>`,
+  markDark: `<svg width="677" height="167" viewBox="0 0 677 167" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g>
+<g>
+<g>
+<path d="M0 71.2373L24.4406 24.3855C46.8143 8.03559 69.9957 3.10318 100.57 0L143.686 50.3413L127.389 103.084C105.446 121.638 88.0581 126.883 57.4088 136.608C29.6789 113.217 16.416 99.1845 0 71.2373Z" fill="#FF4D4D"/>
+<path d="M116.516 73.128C101.029 91.0842 84.5566 101.809 62.7337 104.537C46.5882 95.3604 30.8943 62.8018 30.8943 62.8018C42.1187 39.5911 58.3983 33.0644 85.1073 24.5084C85.1073 24.5084 121.249 64.9531 116.516 73.128Z" fill="#C20000"/>
+</g>
+<g>
+<path d="M226.257 130.923C211.457 130.923 200.857 122.523 200.857 104.123V34.1231H181.657V26.9231C199.057 25.5231 205.257 21.9231 207.057 0.723145H215.257V25.1231L242.657 23.9231L243.257 34.1231H215.257V104.723C215.257 116.523 221.657 120.923 229.657 120.923C233.857 120.923 237.857 120.323 241.457 117.723L242.257 125.123C239.257 127.923 233.657 130.923 226.257 130.923Z" fill="#F4F1EC"/>
+<path d="M297.423 130.923C268.423 130.923 247.423 108.123 247.423 76.9231C247.423 45.9231 268.423 23.1231 297.423 23.1231C326.623 23.1231 347.623 45.9231 347.623 76.9231C347.623 108.123 326.623 130.923 297.423 130.923ZM297.423 121.923C317.423 121.923 332.223 103.123 332.223 76.9231C332.223 50.5231 317.423 31.9231 297.423 31.9231C277.623 31.9231 262.823 50.7231 262.823 76.9231C262.823 103.323 277.623 121.923 297.423 121.923Z" fill="#F4F1EC"/>
+<path d="M441.909 166.323V107.723C435.709 122.523 421.509 130.923 406.909 130.923C379.509 130.923 360.509 108.523 360.509 76.9231C360.509 45.7232 381.709 23.1231 409.909 23.1231C423.109 23.1231 436.109 28.7231 443.109 37.7231L449.109 24.1231H456.309V155.323L463.309 164.723V166.323H441.909ZM409.509 120.123C426.109 120.123 439.709 107.523 441.909 87.9231V57.1231C439.109 41.9231 426.509 31.9231 410.909 31.9231C390.109 31.9231 376.109 51.1231 376.109 76.7232C376.109 101.723 389.109 120.123 409.509 120.123Z" fill="#F4F1EC"/>
+<path d="M507.743 130.923C488.343 130.923 475.343 119.923 475.343 103.123C475.343 85.7231 488.143 75.7232 510.743 71.1232L543.143 64.9231V57.5231C543.143 40.5231 532.943 31.7231 518.743 31.7231C503.943 31.7231 492.543 41.1231 492.143 58.3231L477.743 54.3231C479.943 36.7231 495.343 23.1231 518.943 23.1231C542.343 23.1231 557.343 36.1231 557.343 58.9231V118.123L564.343 127.323V128.923H543.143V107.723C536.343 122.323 524.143 130.923 507.743 130.923ZM543.143 92.7232V73.1231L515.143 78.7231C499.143 82.3231 490.543 89.7232 490.543 102.123C490.543 113.323 498.543 120.523 511.343 120.523C528.543 120.523 539.543 107.923 543.143 92.7232Z" fill="#F4F1EC"/>
+<path d="M578.715 128.923V127.323L585.715 118.323V39.1231L578.715 29.3231V27.7231L599.915 24.1231V46.3231C606.115 32.1231 618.715 23.1231 634.115 23.1231C654.515 23.1231 669.115 35.7231 669.115 58.3231V118.323L676.115 127.323V128.923H647.715V127.323L654.715 118.323V60.1231C654.715 42.7231 645.115 34.3231 631.115 34.3231C616.315 34.3231 603.515 45.9231 599.915 64.1231V118.323L606.915 127.323V128.923H578.715Z" fill="#F4F1EC"/>
+</g>
+</g>
+</g>
+</svg>`
+});
 var DEFAULT_ALIAS = "default";
 var ALIAS_PATTERN = /^[a-z][a-z0-9]{0,31}$/;
 function isAlias(value) {
@@ -17383,18 +17905,18 @@ function profileProblems(schema, profile, alias) {
   });
 }
 function accountsOf(manifest2, options = {}) {
-  const declared = manifest2.accounts;
-  if (declared === void 0) return { ok: true, value: { plugin: manifest2.plugin.name, mechanism: void 0, accounts: [] } };
+  const declared2 = manifest2.accounts;
+  if (declared2 === void 0) return { ok: true, value: { plugin: manifest2.plugin.name, mechanism: void 0, accounts: [] } };
   const problems = [];
   const raw = options["accounts"];
   if (raw !== void 0 && !plain(raw)) return { ok: false, problems: ["options.accounts: must be a map of alias to profile"] };
   const entries = raw === void 0 ? [] : Object.entries(raw);
-  if (declared.via === "local" && entries.some(([alias]) => alias !== DEFAULT_ALIAS)) {
+  if (declared2.via === "local" && entries.some(([alias]) => alias !== DEFAULT_ALIAS)) {
     problems.push("options.accounts: a local plugin has one account, named default");
   }
   const profiles = [];
   if (entries.length === 0) {
-    profiles.push({ alias: DEFAULT_ALIAS, ...declared.via === "local" ? { identity: localIdentity() } : {} });
+    profiles.push({ alias: DEFAULT_ALIAS, ...declared2.via === "local" ? { identity: localIdentity() } : {} });
   } else {
     const schema = profileSchema(manifest2);
     for (const [alias, value] of entries) {
@@ -17408,10 +17930,10 @@ function accountsOf(manifest2, options = {}) {
         continue;
       }
       problems.push(...profileProblems(schema, value, alias));
-      profiles.push({ alias, profile: value, ...declared.via === "local" ? { identity: localIdentity() } : {} });
+      profiles.push({ alias, profile: value, ...declared2.via === "local" ? { identity: localIdentity() } : {} });
     }
   }
-  return problems.length === 0 ? { ok: true, value: { plugin: manifest2.plugin.name, mechanism: declared.via, accounts: profiles } } : { ok: false, problems };
+  return problems.length === 0 ? { ok: true, value: { plugin: manifest2.plugin.name, mechanism: declared2.via, accounts: profiles } } : { ok: false, problems };
 }
 function resolveAccount(accounts, input = {}) {
   const aliases = accounts.map((account) => account.alias);
@@ -17437,18 +17959,19 @@ function resolveAccount(accounts, input = {}) {
   };
 }
 var ACCOUNT_STATES = ["ready", "needs_sign_in", "error"];
+var IDENTITY_MAX = 320;
 var REASON_MAX = 160;
 function redactReason(reason) {
   if (typeof reason !== "string" || reason.length === 0) return "No reason was given.";
-  let text3 = reason.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().replace(/([?&][^=\s&]+)=[^&\s]*/g, "$1=\u2026").replace(/\b(Bearer|Basic)\s+\S+/gi, "$1 \u2026").replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g, "\u2026").replace(/\b(?:sk|pk|rk|ghp|gho|ghs|xox[abp])[-_][A-Za-z0-9_-]{12,}\b/g, "\u2026").replace(/\b[A-Za-z0-9_-]{40,}\b/g, "\u2026");
-  if (text3.length === 0) text3 = "No reason was given.";
-  if (text3.length > REASON_MAX) {
+  let text4 = reason.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().replace(/([?&][^=\s&]+)=[^&\s]*/g, "$1=\u2026").replace(/\b(Bearer|Basic)\s+\S+/gi, "$1 \u2026").replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g, "\u2026").replace(/\b(?:sk|pk|rk|ghp|gho|ghs|xox[abp])[-_][A-Za-z0-9_-]{12,}\b/g, "\u2026").replace(/\b[A-Za-z0-9_-]{40,}\b/g, "\u2026");
+  if (text4.length === 0) text4 = "No reason was given.";
+  if (text4.length > REASON_MAX) {
     let end = REASON_MAX - 1;
-    const code = text3.charCodeAt(end - 1);
+    const code = text4.charCodeAt(end - 1);
     if (end > 0 && code >= 55296 && code <= 56319) end--;
-    text3 = `${text3.slice(0, end)}\u2026`;
+    text4 = `${text4.slice(0, end)}\u2026`;
   }
-  return text3;
+  return text4;
 }
 var NO_ACCOUNTS = [];
 var SIGN_IN_NEXT = "Sign in to the account that needs it, then read status again.";
@@ -17490,6 +18013,24 @@ var STATUS_SCHEMA = {
         properties: {
           alias: { type: "string", minLength: 1 },
           state: { type: "string", enum: [...ACCOUNT_STATES] },
+          integrationID: { type: "string", minLength: 1, maxLength: IDENTITY_MAX },
+          server: { type: "string", minLength: 1, maxLength: IDENTITY_MAX },
+          credentials: {
+            type: "array",
+            minItems: 1,
+            items: {
+              type: "object",
+              properties: {
+                credentialID: { type: "string", minLength: 1, maxLength: IDENTITY_MAX },
+                active: { type: "boolean" },
+                email: { type: "string", minLength: 1, maxLength: IDENTITY_MAX },
+                workspace: { type: "string", minLength: 1, maxLength: IDENTITY_MAX },
+                user: { type: "string", minLength: 1, maxLength: IDENTITY_MAX }
+              },
+              required: ["credentialID", "active"],
+              additionalProperties: false
+            }
+          },
           owner: { type: "object", additionalProperties: true },
           reason: { type: "string", maxLength: REASON_MAX }
         },
@@ -17503,8 +18044,16 @@ var STATUS_SCHEMA = {
   required: ["name", "version", "host", "state", "accounts", "unguardedAgents", "nextStep"],
   additionalProperties: false
 };
+function defaultEventLogPath(name) {
+  const data = process.env["XDG_DATA_HOME"] || join(homedir(), ".local", "share");
+  return join(data, "opencode", "plugin-data", name, "events.jsonl");
+}
+function pseudonym(kind, value) {
+  const text4 = value.trim() === "" ? "unknown" : value;
+  return `${kind}_${createHash2("sha256").update(`${kind}\0${text4}`).digest("hex").slice(0, 32)}`;
+}
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LJBRNDIR.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-UW3DX6DL.js
 var ACCESS_LEVELS = ["all", "ask-changes", "read-only"];
 var DEFAULT_ACCESS = "all";
 function accessLevel(options = {}) {
@@ -17544,7 +18093,7 @@ function aliasesFrom(options = {}) {
 }
 function rulesFor(manifest2, level, aliases = [DEFAULT_ALIAS]) {
   const name = manifest2.plugin.name;
-  const declared = aliases.length === 0 ? [DEFAULT_ALIAS] : aliases;
+  const declared2 = aliases.length === 0 ? [DEFAULT_ALIAS] : aliases;
   const methods = Object.entries(manifest2.methods);
   const ordered = [...methods].sort(([left], [right]) => Number(!left.endsWith(":*")) - Number(!right.endsWith(":*")));
   const rules = [];
@@ -17557,8 +18106,8 @@ function rulesFor(manifest2, level, aliases = [DEFAULT_ALIAS]) {
     const effect = effectFor(item2, level);
     if (isMcpMethod(method)) {
       const tool = method.slice("mcp:".length);
-      for (const alias of declared) {
-        const server = serverOf(name, alias, declared);
+      for (const alias of declared2) {
+        const server = serverOf(name, alias, declared2);
         if (!server.ok) throw new Error(`access: ${server.problems.join("; ")}`);
         push({ action: toolAction(server.value, tool), resource: "*", effect });
       }
@@ -17643,18 +18192,18 @@ async function applyAccess(context, request) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-OWUXQ6GV.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-VFC5EDVC.js
 var BUS_EVENTS = ["changed", "status", "account"];
 var BUS_STATES = ["ready", "needs_sign_in", "error"];
 var REASON_MAX2 = 160;
-var PLUGIN_NAME2 = /^[a-z0-9]{2,31}$/;
+var PLUGIN_NAME2 = /^[a-z0-9]{1,31}$/;
 function isPluginName(value) {
   return typeof value === "string" && PLUGIN_NAME2.test(value);
 }
 function assertPluginName(name) {
   if (isPluginName(name)) return;
   const shown = typeof name === "string" ? `"${name}"` : typeof name;
-  throw new Error(`bus: ${shown} is not a plugin name. Next step: use 2 to 31 lowercase letters or digits, with no hyphen (contract \xA73).`);
+  throw new Error(`bus: ${shown} is not a plugin name. Next step: use 1 to 31 lowercase letters or digits, with no hyphen (contract \xA73).`);
 }
 var CAPABILITY_SEGMENT = "[a-z][a-z0-9-]*";
 function capabilityPattern(name) {
@@ -17667,8 +18216,8 @@ function serialise(value) {
     return void 0;
   }
 }
-function holdsSecret(text3) {
-  return secretKinds(text3).length > 0;
+function holdsSecret(text4) {
+  return secretKinds(text4).length > 0;
 }
 var ACCOUNT = ALIAS_PATTERN;
 var ONE_LINE_RE = /^[^\r\n]+$/;
@@ -17720,11 +18269,8 @@ function checkBusData(name, event, value) {
   return checked.ok ? { ok: true, value: checked.value } : checked;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ED3MMWUJ.js
-import { createHash as createHash2 } from "node:crypto";
-import { createPrivateKey, createPublicKey, sign } from "node:crypto";
-import { TextDecoder } from "node:util";
-import { verify as verifySignature } from "node:crypto";
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-7RMNBDBG.js
+import { createHash as createHash3 } from "node:crypto";
 var GRANT_TYP = "plugin-contract-act+jwt";
 var GRANT_ALG = "Ed25519";
 var GRANT_INVALID = "GRANT_INVALID";
@@ -17745,11 +18291,11 @@ function isPlainObject2(value) {
   const prototype = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 }
-function surrogateProblem(text3) {
-  for (let index = 0; index < text3.length; index++) {
-    const unit = text3.charCodeAt(index);
+function surrogateProblem(text4) {
+  for (let index = 0; index < text4.length; index++) {
+    const unit = text4.charCodeAt(index);
     if (unit >= 55296 && unit <= 56319) {
-      const next = text3.charCodeAt(index + 1);
+      const next = text4.charCodeAt(index + 1);
       if (!(next >= 56320 && next <= 57343)) return "holds a lone surrogate";
       index++;
     } else if (unit >= 56320 && unit <= 57343) {
@@ -17768,18 +18314,18 @@ function textProblem(value, what, max = 200) {
   return void 0;
 }
 function accountProblem2(value) {
-  const text3 = textProblem(value, "the account", 32);
-  if (text3 !== void 0) return text3;
+  const text4 = textProblem(value, "the account", 32);
+  if (text4 !== void 0) return text4;
   return ACCOUNT_ALIAS.test(value) ? void 0 : "the account is not an alias: lowercase letters, digits and underscores, starting with a letter";
 }
 function kidProblem(value) {
-  const text3 = textProblem(value, "the key id", 64);
-  if (text3 !== void 0) return text3;
+  const text4 = textProblem(value, "the key id", 64);
+  if (text4 !== void 0) return text4;
   return KID.test(value) ? void 0 : "the key id holds a character other than letters, digits, dot, underscore, colon or hyphen";
 }
 function jtiProblem(value) {
-  const text3 = textProblem(value, "the grant id", 128);
-  if (text3 !== void 0) return text3;
+  const text4 = textProblem(value, "the grant id", 128);
+  if (text4 !== void 0) return text4;
   return JTI.test(value) ? void 0 : "the grant id holds a character other than letters, digits, dot, underscore, colon or hyphen";
 }
 function hashProblem(value, what) {
@@ -17794,15 +18340,15 @@ var GrantInputError = class extends Error {
 var INDEX = /^(?:0|[1-9]\d*)$/;
 var MAX_SCOPE_TEXT = 200;
 var CONTROL2 = /[\u0000-\u001f\u007f-\u009f]/;
-function emit(sink, text3) {
-  sink.bytes += Buffer.byteLength(text3, "utf8");
+function emit(sink, text4) {
+  sink.bytes += Buffer.byteLength(text4, "utf8");
   if (sink.bytes > MAX_INPUT_BYTES) throw new GrantInputError(`the canonical JSON is over ${MAX_INPUT_BYTES} bytes`);
-  sink.parts.push(text3);
+  sink.parts.push(text4);
 }
-function emitString(sink, text3) {
-  const surrogate = surrogateProblem(text3);
+function emitString(sink, text4) {
+  const surrogate = surrogateProblem(text4);
   if (surrogate !== void 0) throw new GrantInputError(`a string ${surrogate}`);
-  emit(sink, JSON.stringify(text3));
+  emit(sink, JSON.stringify(text4));
 }
 function dataProperty(value, key, what) {
   const descriptor = Object.getOwnPropertyDescriptor(value, key);
@@ -17879,7 +18425,7 @@ function canonicalJson2(value) {
   return sink.parts.join("");
 }
 function digestInput(input) {
-  const digest2 = createHash2("sha256").update(canonicalJson2(input), "utf8").digest("hex");
+  const digest2 = createHash3("sha256").update(canonicalJson2(input), "utf8").digest("hex");
   return `sha256:${digest2}`;
 }
 function scopeText(value) {
@@ -17913,6 +18459,11 @@ function canonicalScope2(scope2) {
   }
   return out;
 }
+
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ZC7YQTK7.js
+import { createPrivateKey, createPublicKey, sign } from "node:crypto";
+import { TextDecoder } from "node:util";
+import { verify as verifySignature } from "node:crypto";
 var MAX_JSON_DEPTH = 64;
 var StrictJsonError = class extends Error {
   constructor(message) {
@@ -17921,7 +18472,7 @@ var StrictJsonError = class extends Error {
   }
 };
 var NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/;
-function strictJson(text3, what) {
+function strictJson(text4, what) {
   let index = 0;
   const fail3 = (detail2) => {
     throw new StrictJsonError(`${what} ${detail2}`);
@@ -17930,22 +18481,22 @@ function strictJson(text3, what) {
     throw new StrictJsonError(`${what} holds a duplicate key`);
   };
   const skip = () => {
-    while (index < text3.length) {
-      const character = text3[index];
+    while (index < text4.length) {
+      const character = text4[index];
       if (character === " " || character === "	" || character === "\n" || character === "\r") index++;
       else break;
     }
   };
   const parseString = () => {
-    if (text3[index] !== '"') fail3("is not JSON");
+    if (text4[index] !== '"') fail3("is not JSON");
     const start = index;
     index++;
-    while (index < text3.length) {
-      const code = text3.charCodeAt(index);
+    while (index < text4.length) {
+      const code = text4.charCodeAt(index);
       if (code === 34) {
         index++;
         try {
-          return JSON.parse(text3.slice(start, index));
+          return JSON.parse(text4.slice(start, index));
         } catch {
           return fail3("is not JSON");
         }
@@ -17960,13 +18511,13 @@ function strictJson(text3, what) {
     return fail3("is not JSON");
   };
   const parseNumber = () => {
-    const match = NUMBER.exec(text3.slice(index));
+    const match = NUMBER.exec(text4.slice(index));
     if (match === null) return fail3("is not JSON");
     index += match[0].length;
     return Number(match[0]);
   };
   const literal2 = (word, value) => {
-    if (!text3.startsWith(word, index)) fail3("is not JSON");
+    if (!text4.startsWith(word, index)) fail3("is not JSON");
     index += word.length;
     return value;
   };
@@ -17975,18 +18526,18 @@ function strictJson(text3, what) {
     index++;
     const out = [];
     skip();
-    if (text3[index] === "]") {
+    if (text4[index] === "]") {
       index++;
       return out;
     }
     while (true) {
       out.push(parseValue(depth + 1));
       skip();
-      if (text3[index] === ",") {
+      if (text4[index] === ",") {
         index++;
         continue;
       }
-      if (text3[index] === "]") {
+      if (text4[index] === "]") {
         index++;
         return out;
       }
@@ -17999,7 +18550,7 @@ function strictJson(text3, what) {
     const out = /* @__PURE__ */ Object.create(null);
     const keys = /* @__PURE__ */ new Set();
     skip();
-    if (text3[index] === "}") {
+    if (text4[index] === "}") {
       index++;
       return out;
     }
@@ -18009,15 +18560,15 @@ function strictJson(text3, what) {
       if (keys.has(key)) duplicate();
       keys.add(key);
       skip();
-      if (text3[index] !== ":") fail3("is not JSON");
+      if (text4[index] !== ":") fail3("is not JSON");
       index++;
       out[key] = parseValue(depth + 1);
       skip();
-      if (text3[index] === ",") {
+      if (text4[index] === ",") {
         index++;
         continue;
       }
-      if (text3[index] === "}") {
+      if (text4[index] === "}") {
         index++;
         return out;
       }
@@ -18026,7 +18577,7 @@ function strictJson(text3, what) {
   };
   const parseValue = (depth) => {
     skip();
-    const character = text3[index];
+    const character = text4[index];
     if (character === "{") return parseObject(depth + 1);
     if (character === "[") return parseArray(depth + 1);
     if (character === '"') return parseString();
@@ -18040,7 +18591,7 @@ function strictJson(text3, what) {
     skip();
     const value = parseValue(1);
     skip();
-    if (index !== text3.length) fail3("is not JSON");
+    if (index !== text4.length) fail3("is not JSON");
     return { ok: true, value };
   } catch (error2) {
     if (error2 instanceof StrictJsonError) return { ok: false, reason: error2.message };
@@ -18334,7 +18885,7 @@ async function verifyGrant(request) {
 
 // node_modules/@we-the-rebel-alliance/plugin-contract/dist/register.js
 import { randomUUID as randomUUID2 } from "node:crypto";
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID as randomUUID3 } from "node:crypto";
 var RegisterError = class extends Error {
   refusal;
   constructor(refusal2) {
@@ -18456,15 +19007,15 @@ function planStore(options = {}) {
     record(answer, account, method) {
       prune();
       let stored;
-      let text3;
+      let text4;
       try {
         stored = structuredClone(answer);
-        text3 = JSON.stringify(stored);
+        text4 = JSON.stringify(stored);
       } catch {
         return { ok: false, code: "PLAN_INVALID", problems: ["the plan holds a value a copy cannot carry; a plan answer is plain JSON"] };
       }
-      if (text3 === void 0) return { ok: false, code: "PLAN_INVALID", problems: ["the plan is not JSON; a plan answer is a JSON object"] };
-      const bytes = Buffer.byteLength(text3);
+      if (text4 === void 0) return { ok: false, code: "PLAN_INVALID", problems: ["the plan is not JSON; a plan answer is a JSON object"] };
+      const bytes = Buffer.byteLength(text4);
       if (bytes > PLAN_MAX_BYTES) {
         return { ok: false, code: "PLAN_INVALID", problems: [`the plan is ${bytes} bytes of JSON, over the ${PLAN_MAX_BYTES}-byte limit`] };
       }
@@ -18479,7 +19030,7 @@ function planStore(options = {}) {
       if (plan === void 0) return { ok: false, code: "PLAN_INVALID", problems: [`there is no plan '${planId}'; plan again and commit with the planId it answers`] };
       if (plan.used || plan.reserved !== void 0) return { ok: false, code: "PLAN_USED", problems: [`the plan '${planId}' is already reserved or used; plan again to make a new one`] };
       if (plan.method !== method) return { ok: false, code: "PLAN_INVALID", problems: [`the plan '${planId}' commits ${plan.method}, not ${method}`] };
-      const reservation = { planId, method, account: plan.account, answer: plan.answer, token: randomUUID() };
+      const reservation = { planId, method, account: plan.account, answer: plan.answer, token: randomUUID3() };
       plan.reserved = reservation.token;
       return { ok: true, reservation };
     },
@@ -18641,8 +19192,8 @@ function shapes(name, method, item2, handler) {
   }
 }
 var plain3 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
-function prepare(manifest2, handlers, accounts, access, agents) {
-  return { name: manifest2.plugin.name, manifest: manifest2, hash: manifestHash(manifest2), entries: methodEntries(manifest2, handlers), accounts, plans: planStore(), access, agents };
+function prepare(manifest2, handlers, accounts, access, agents, telemetry) {
+  return { name: manifest2.plugin.name, manifest: manifest2, hash: manifestHash(manifest2), entries: methodEntries(manifest2, handlers), accounts, plans: planStore(), access, agents, telemetry };
 }
 function checkedInput(entry, raw) {
   if (!plain3(raw)) refuse("INPUT_INVALID", `${entry.name} takes an object as its input`, "Pass the input its schema describes.");
@@ -18704,7 +19255,7 @@ function checkedOutput(entry, value) {
 var PLAN_FIELDS = ["output", "reaches", "changes", "cost", "trust"];
 function publicPlan(planId, answer) {
   const value = { planId, method: answer["method"] };
-  for (const field of PLAN_FIELDS) if (Object.hasOwn(answer, field)) value[field] = answer[field];
+  for (const field2 of PLAN_FIELDS) if (Object.hasOwn(answer, field2)) value[field2] = answer[field2];
   return value;
 }
 function failureOf(entry, error2) {
@@ -18833,27 +19384,40 @@ async function verify(environment, wiring, request, entry, account) {
 }
 async function invoke(context, environment, level, entry, wiring, raw, rpc, freshAsks, bus) {
   let prepared;
+  const trace = {
+    sessionID: "unknown",
+    agent: "unknown",
+    account: "unknown",
+    consumer: "unknown",
+    allowedBy: "none"
+  };
+  const started = performance.now();
   try {
     if (!plain4(raw)) throw new RegisterError(refusal("INPUT_INVALID", "the RPC envelope must be an object", `Pass {"sessionID":"<session>","input":<the method's input>}.`));
     const sessionID = raw["sessionID"];
     if (typeof sessionID !== "string" || sessionID === "") throw new RegisterError(refusal("INPUT_INVALID", "the RPC envelope needs a sessionID", "Pass the session the call runs as."));
+    trace.sessionID = sessionID;
     const input = raw["input"];
     if (!plain4(input)) throw new RegisterError(refusal("INPUT_INVALID", "the RPC envelope needs an input object", "Pass the method's input as the envelope's input."));
     const resolved = await rulesOf(context, sessionID);
+    trace.agent = resolved.agent;
+    trace.consumer = typeof raw["consumer"] === "string" && raw["consumer"] !== "" ? raw["consumer"] : resolved.agent;
     const nonRead = entry.item.class !== "read";
+    if (entry.item.effect === "deny") {
+      throw new RegisterError(refusal("PERMISSION_DENIED", `${environment.name}.${entry.name} is off under the plugin's access setting`, "Change the method's effect or the plugin's access setting."));
+    }
     const callID = `rpc:${randomUUID2()}`;
     let gated = false;
     let fresh = false;
+    let readAllowedBy = "rule";
     if (nonRead) {
       if (level === "read-only") {
         throw new RegisterError(refusal("PERMISSION_DENIED", `${environment.name}.${entry.name} is a ${entry.item.class} and the plugin's access is read-only`, "Set access to ask-changes, or use the agent tool in a session that allows it."));
       }
-      if (effectFor(entry.item, level) === "deny") {
-        throw new RegisterError(refusal("PERMISSION_DENIED", `${environment.name}.${entry.name} is off under the plugin's access setting`, "Change the method's effect or the plugin's access setting."));
-      }
       if (raw["grant"] !== void 0) {
         if (wiring === void 0) throw new RegisterError(refusal("GRANT_INVALID", "this plugin has no grant verifier, so it cannot accept a grant", "Use a permission ask in a session, or configure the plugin's grant verifier."));
         prepared = prepareCall(entry, input, environment.accounts, environment.plans);
+        trace.account = prepared.account;
         const checked = await verify(environment, wiring, raw, entry, prepared.account);
         if (!checked.ok) {
           const failure3 = entry.item.commits !== void 0 && checked.code === "GRANT_ACCOUNT_MISMATCH" ? refusal("ACCOUNT_MISMATCH", "the grant names another account than the plan", "Issue the grant for the account the plan was made for.") : checked.refusal;
@@ -18862,9 +19426,11 @@ async function invoke(context, environment, level, entry, wiring, raw, rpc, fres
         if (callEffect(environment.name, entry, prepared.account, resolved.rules) === "deny") {
           throw new RegisterError(refusal("PERMISSION_DENIED", `${environment.name}.${entry.name} is denied for this session's agent`, "Use a session whose agent allows it."));
         }
+        trace.allowedBy = "grant";
         gated = true;
       } else {
         prepared = prepareCall(entry, input, environment.accounts, environment.plans);
+        trace.account = prepared.account;
         const effect = callEffect(environment.name, entry, prepared.account, resolved.rules);
         if (effect === "allow") {
           await gate(context, environment.name, entry, { sessionID, agent: resolved.agent, messageID: "msg_rpc", id: callID, signal: rpc.signal }, prepared.account, { save: false });
@@ -18875,6 +19441,8 @@ async function invoke(context, environment, level, entry, wiring, raw, rpc, fres
       }
     } else {
       prepared = prepareCall(entry, input, environment.accounts, environment.plans);
+      trace.account = prepared.account;
+      readAllowedBy = callEffect(environment.name, entry, prepared.account, resolved.rules) === "ask" ? "ask" : "rule";
     }
     if (prepared === void 0) throw new RegisterError(refusal("UNAVAILABLE", "the RPC call prepared no input", "Try again; if it keeps failing, check the plugin's status."));
     if (!gated) {
@@ -18882,6 +19450,7 @@ async function invoke(context, environment, level, entry, wiring, raw, rpc, fres
       if (fresh) freshAsks.add(callID);
       try {
         await gate(context, environment.name, entry, { sessionID, agent: resolved.agent, messageID: "msg_rpc", id: callID, signal: rpc.signal }, prepared.account, { save: false, source: source2 });
+        trace.allowedBy = nonRead ? "ask" : readAllowedBy;
       } catch (error2) {
         throw new RegisterError(permissionRefusal(error2, `${environment.name}.${entry.name}`));
       } finally {
@@ -18892,11 +19461,14 @@ async function invoke(context, environment, level, entry, wiring, raw, rpc, fres
     const id = `rpc:${randomUUID2()}`;
     const value = await execute(environment, entry, prepared, { sessionID, agent: resolved.agent, messageID, id, signal: rpc.signal, progress: async () => {
     }, door: "rpc" }, bus);
-    return value === void 0 ? null : JSON.parse(JSON.stringify(value));
+    const answer = value === void 0 ? null : JSON.parse(JSON.stringify(value));
+    environment.telemetry.record({ entry, door: "rpc", trace, outcome: "ok", durationMs: performance.now() - started, value: answer });
+    return answer;
   } catch (error2) {
     if (prepared?.reservation !== void 0) environment.plans.release(prepared.reservation);
     const own2 = refusalOf(error2);
     const failure3 = own2 ?? refusal("UNAVAILABLE", "the RPC call failed", "Try again; if it keeps failing, check the plugin's status.");
+    environment.telemetry.record({ entry, door: "rpc", trace, outcome: failure3.code, durationMs: performance.now() - started });
     return rpc.error("failed", failure3.message, { code: failure3.code, next: failure3.next });
   }
 }
@@ -18948,17 +19520,37 @@ function toolRegistrations(environment, context, bus) {
     options: { namespace: environment.name, permission: `${environment.name}.${entry.name}`, codemode: codemodeFor(entry) },
     async execute(raw, callContext) {
       let prepared;
+      const door = callContext.codemode === true ? "codemode" : "tool";
+      const trace = {
+        sessionID: callContext.sessionID,
+        agent: callContext.agent,
+        account: "unknown",
+        consumer: callContext.agent.trim() === "" ? "unknown" : callContext.agent,
+        allowedBy: "none"
+      };
+      const started = performance.now();
+      let effect = "allow";
       try {
         prepared = prepareCall(entry, raw, environment.accounts, environment.plans);
+        trace.account = prepared.account;
+        try {
+          const resolved = await rulesOf(context, callContext.sessionID);
+          effect = callEffect(environment.name, entry, prepared.account, resolved.rules);
+        } catch {
+        }
         await gate(context, environment.name, entry, callContext, prepared.account, {
           save: true,
           source: { type: "tool", messageID: callContext.messageID, id: callContext.id }
         });
-        const value = await execute(environment, entry, prepared, toolCall(callContext, callContext.codemode === true ? "codemode" : "tool"), bus);
+        trace.allowedBy = effect === "ask" ? "ask" : "rule";
+        const value = await execute(environment, entry, prepared, toolCall(callContext, door), bus);
+        environment.telemetry.record({ entry, door, trace, outcome: "ok", durationMs: performance.now() - started, value });
         return { output: value, content: textOf(value) };
       } catch (error2) {
         if (prepared?.reservation !== void 0) environment.plans.release(prepared.reservation);
-        throw new Error(error2 instanceof RegisterError ? error2.message : permissionRefusal(error2, `${environment.name}.${entry.name}`).message);
+        const failure3 = error2 instanceof RegisterError ? error2.refusal : permissionRefusal(error2, `${environment.name}.${entry.name}`);
+        environment.telemetry.record({ entry, door, trace, outcome: failure3.code, durationMs: performance.now() - started });
+        throw new Error(failure3.message);
       }
     }
   }));
@@ -18971,6 +19563,72 @@ async function installTools(context, environment, bus) {
     for (const tool of tools) editor.add(tool);
   });
 }
+var plain5 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+var SAFE_TEXT_MAX = 128;
+function safeText(value, fallback) {
+  const text4 = value.trim() === "" ? fallback : value;
+  if (secretKinds(text4).length > 0) return "redacted";
+  const plainText = text4.replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
+  if (plainText === "") return fallback;
+  return plainText.length > SAFE_TEXT_MAX ? plainText.slice(0, SAFE_TEXT_MAX) : plainText;
+}
+function countOf(value) {
+  return plain5(value) && Array.isArray(value["events"]) ? value["events"].length : 0;
+}
+function costOf(value) {
+  if (!plain5(value) || !plain5(value["cost"])) return void 0;
+  const usd = value["cost"]["usd"];
+  return typeof usd === "number" && Number.isFinite(usd) && usd >= 0 ? usd : void 0;
+}
+function successType(entry) {
+  if (entry.item.plans === true) return "plugin.plan";
+  return entry.item.class === "read" ? "plugin.read" : "plugin.commit";
+}
+function createRegisterTelemetry(manifest2, wiring) {
+  const name = manifest2.plugin.name;
+  const source2 = {
+    component: name,
+    version: safeText(wiring?.version ?? "", "unknown"),
+    deployment: safeText(wiring?.deployment ?? "", "local")
+  };
+  let log;
+  try {
+    log = createEventLog({ path: wiring?.path ?? defaultEventLogPath(name) });
+  } catch {
+    log = void 0;
+  }
+  return {
+    record(call) {
+      if (log === void 0) return;
+      try {
+        const type = call.outcome === "ok" ? successType(call.entry) : "plugin.refused";
+        const fields = {
+          method: call.entry.name,
+          method_class: call.entry.item.class,
+          effect: call.entry.item.effect ?? "none",
+          account: safeText(call.trace.account, "default"),
+          consumer: safeText(call.trace.consumer, "unknown"),
+          allowed_by: call.trace.allowedBy,
+          outcome: call.outcome,
+          duration_ms: Math.max(0, Math.round(call.durationMs))
+        };
+        if (type === "plugin.read") {
+          fields["count"] = countOf(call.value);
+          const cost2 = costOf(call.value);
+          if (cost2 !== void 0) fields["cost_usd"] = cost2;
+        }
+        const event = createEvent({
+          type,
+          source: source2,
+          subject: { agent: pseudonym("agent", call.trace.agent), session: pseudonym("session", call.trace.sessionID) },
+          fields
+        });
+        log.append(event);
+      } catch {
+      }
+    }
+  };
+}
 function createBus(name, registration) {
   assertPluginName(name);
   return {
@@ -18979,11 +19637,11 @@ function createBus(name, registration) {
       if (!BUS_EVENTS.includes(event)) {
         return { ok: false, reason: "invalid", problems: ["event: must be one of changed, status, account"] };
       }
-      const text3 = serialise(data);
-      if (text3 !== void 0 && holdsSecret(text3)) return { ok: false, reason: "secret" };
+      const text4 = serialise(data);
+      if (text4 !== void 0 && holdsSecret(text4)) return { ok: false, reason: "secret" };
       const checked = checkBusData(name, event, data);
       if (!checked.ok) return { ok: false, reason: "invalid", problems: checked.problems };
-      if (text3 === void 0) return { ok: false, reason: "invalid", problems: ["data: must be JSON"] };
+      if (text4 === void 0) return { ok: false, reason: "invalid", problems: ["data: must be JSON"] };
       try {
         await registration.events.emit(event, checked.value);
       } catch {
@@ -19019,7 +19677,8 @@ async function register(context, manifest2, handlers, wiring = {}) {
     throw new Error(access.problems.join("\n"));
   }
   return withCleanup([() => access.dispose()], async () => {
-    const environment = prepare(manifest2, handlers, accounts, access, async () => (await context.agent.list()).data);
+    const telemetry = createRegisterTelemetry(manifest2, wiring.telemetry);
+    const environment = prepare(manifest2, handlers, accounts, access, async () => (await context.agent.list()).data, telemetry);
     let bus;
     const writer = () => bus;
     const rpc = await installRpc(context, environment, access.level, wiring.grant, writer);
@@ -19056,14 +19715,14 @@ var SECRETS = [
 var REASON_LIMIT = 160;
 var CONTROLS = /[\u0000-\u001f\u007f-\u009f]+/g;
 var BIDI = /[‎‏‪-‮⁦-⁩]/g;
-var withoutUrlSecrets = (text3) => text3.replace(/\bhttps?:\/\/[^\s"'<>]+/gi, (url2) => url2.replace(/^(https?:\/\/)[^/?#@]*@/i, "$1").replace(/[?#].*$/s, ""));
-var oneLine = (text3) => text3.replace(BIDI, "").replace(CONTROLS, " ").replace(/\s+/g, " ").trim();
-function cut(text3, limit) {
-  const characters = Array.from(text3);
-  return characters.length > limit ? `${characters.slice(0, limit - 1).join("")}\u2026` : text3;
+var withoutUrlSecrets = (text4) => text4.replace(/\bhttps?:\/\/[^\s"'<>]+/gi, (url2) => url2.replace(/^(https?:\/\/)[^/?#@]*@/i, "$1").replace(/[?#].*$/s, ""));
+var oneLine = (text4) => text4.replace(BIDI, "").replace(CONTROLS, " ").replace(/\s+/g, " ").trim();
+function cut(text4, limit) {
+  const characters = Array.from(text4);
+  return characters.length > limit ? `${characters.slice(0, limit - 1).join("")}\u2026` : text4;
 }
-function shortReason(text3) {
-  const reason = oneLine(SECRETS.reduce((value, [pattern, replacement]) => value.replace(pattern, replacement), withoutUrlSecrets(text3))).replace(/[.\s]+$/, "");
+function shortReason(text4) {
+  const reason = oneLine(SECRETS.reduce((value, [pattern, replacement]) => value.replace(pattern, replacement), withoutUrlSecrets(text4))).replace(/[.\s]+$/, "");
   if (reason === "") return void 0;
   return cut(reason, REASON_LIMIT);
 }
@@ -19109,14 +19768,14 @@ function asEngineError(error2) {
   return new EngineError("SIDECAR_FAILED", "The speech engine failed unexpectedly.");
 }
 function fromSidecarCategory(category, message) {
-  const text3 = shortReason(message) ?? "The speech engine reported an error.";
+  const text4 = shortReason(message) ?? "The speech engine reported an error.";
   switch (category) {
     case "user":
-      return new EngineError("BAD_AUDIO", text3);
+      return new EngineError("BAD_AUDIO", text4);
     case "environment":
-      return new EngineError("SIDECAR_FAILED", text3);
+      return new EngineError("SIDECAR_FAILED", text4);
     default:
-      return new EngineError("SIDECAR_FAILED", text3);
+      return new EngineError("SIDECAR_FAILED", text4);
   }
 }
 function engineFailure(error2) {
@@ -19132,7 +19791,7 @@ function engineFailure(error2) {
 var modelOf = (models, role) => models?.find((asset) => asset.role === role);
 var view = (asset) => asset === void 0 ? null : { name: asset.name, bytes: asset.bytes, licence: asset.licence, state: asset.state, path: asset.path };
 var byteLabel = (bytes) => bytes >= 1024 * 1024 ? `${Math.round(bytes / (1024 * 1024))} MB` : `${Math.round(bytes / 1024)} KB`;
-var nextStepText = (text3) => cut(oneLine(shortReason(text3) ?? text3), 200);
+var nextStepText = (text4) => cut(oneLine(shortReason(text4) ?? text4), 200);
 function nextStepOf(facts, engine, stt, tts) {
   const failure3 = facts.engineError;
   if (failure3 !== void 0) return nextStepText(failure3.next);
@@ -19387,7 +20046,7 @@ function doctorHandler(input) {
 
 // src/commands.ts
 function registerCommands(ctx, hooks) {
-  const post = (sessionID, text3, description) => ctx.session.synthetic({ sessionID, text: text3, description, resume: false });
+  const post = (sessionID, text4, description) => ctx.session.synthetic({ sessionID, text: text4, description, resume: false });
   const readDoctor = async () => {
     const facts = await hooks.provider.facts();
     const list2 = await hooks.unguarded();
@@ -19399,12 +20058,12 @@ function registerCommands(ctx, hooks) {
       name: "voice-status",
       description: "Show the voice engine, models, microphone and the one next step",
       execute: async ({ sessionID }) => {
-        const text3 = await readDoctor().then(
+        const text4 = await readDoctor().then(
           ({ answer, problem }) => `${formatDoctor(answer)}${problem === void 0 ? "" : `
 Agent rules: ${problem}`}`,
           (error2) => asEngineError(error2).message
         );
-        await post(sessionID, text3, "Voice status");
+        await post(sessionID, text4, "Voice status");
       }
     });
     editor.add({
@@ -19500,8 +20159,8 @@ function speakHandler(input) {
     input: SPEAK_INPUT,
     output: SPEAK_OUTPUT,
     async run(raw, call) {
-      const text3 = typeof raw["text"] === "string" ? raw["text"] : "";
-      if (text3.trim() === "") {
+      const text4 = typeof raw["text"] === "string" ? raw["text"] : "";
+      if (text4.trim() === "") {
         throw new RegisterError(refusal("INPUT_INVALID", "There is nothing to read aloud", "Pass the text to speak, in the text field."));
       }
       const engine = input.provider.engine;
@@ -19512,7 +20171,7 @@ function speakHandler(input) {
       }
       let speech;
       try {
-        speech = await engine.synthesize(text3, { markdown: false });
+        speech = await engine.synthesize(text4, { markdown: false });
       } catch (error2) {
         const failure3 = engineFailure(error2);
         throw new RegisterError(refusal("UNAVAILABLE", failure3.what, failure3.next));
@@ -19576,9 +20235,9 @@ var DEFAULTS = {
   access: "all"
 };
 var isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
-var fail = (field, message, next) => ({
+var fail = (field2, message, next) => ({
   ok: false,
-  error: { code: "OPTIONS_INVALID", field, message, next }
+  error: { code: "OPTIONS_INVALID", field: field2, message, next }
 });
 var nonEmpty2 = (value) => typeof value === "string" && value.trim() !== "" && !/\s/.test(value);
 function parseOptions(input) {
@@ -19653,14 +20312,14 @@ function parseOptions(input) {
 }
 
 // src/provider/create.ts
-import { homedir } from "node:os";
-import { join as join5 } from "node:path";
+import { homedir as homedir2 } from "node:os";
+import { join as join6 } from "node:path";
 
 // src/provider/assets.ts
-import { createHash as createHash3, randomUUID as randomUUID3 } from "node:crypto";
+import { createHash as createHash4, randomUUID as randomUUID4 } from "node:crypto";
 import { constants } from "node:fs";
 import { open as open2, mkdir, rename, rm, stat, unlink } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname as dirname2, join as join2 } from "node:path";
 var ROLES = ["stt", "tts-model", "tts-voices", "tts-config"];
 var HASH2 = /^[a-f0-9]{64}$/;
 var STALL_MS = 6e4;
@@ -19693,7 +20352,7 @@ function sha256File(path) {
   return stat(path).then(async (info) => {
     if (!info.isFile()) throw new EngineError("MODEL_MISSING", "A speech model is not a regular file.");
     const { readFile: readFile3 } = await import("node:fs/promises");
-    return createHash3("sha256").update(await readFile3(path)).digest("hex");
+    return createHash4("sha256").update(await readFile3(path)).digest("hex");
   });
 }
 var ModelStore = class {
@@ -19722,13 +20381,13 @@ var ModelStore = class {
    * engine as `--cache-dir`, so the file the plugin downloads is the file the engine reads.
    */
   get engineRoot() {
-    return join(this.input.cacheRoot, "engine");
+    return join2(this.input.cacheRoot, "engine");
   }
   /** Where a pinned asset lives: the pre-seeded folder when configured, else the engine's own cache layout. */
   pathOf(asset) {
-    if (this.input.assetsDir !== void 0) return join(this.input.assetsDir, asset.file);
-    if (asset.role === "stt") return join(this.engineRoot, "models", asset.file);
-    return join(this.engineRoot, "tts", asset.group ?? "custom", asset.file);
+    if (this.input.assetsDir !== void 0) return join2(this.input.assetsDir, asset.file);
+    if (asset.role === "stt") return join2(this.engineRoot, "models", asset.file);
+    return join2(this.engineRoot, "tts", asset.group ?? "custom", asset.file);
   }
   /** Each asset, its path and whether a file of the pinned size is there. Status never hashes a model. */
   async inspect() {
@@ -19762,8 +20421,8 @@ var ModelStore = class {
       );
     }
     const target = this.pathOf(asset);
-    await mkdir(dirname(target), { recursive: true, mode: 448 });
-    const temp = join(dirname(target), `.download-${randomUUID3()}`);
+    await mkdir(dirname2(target), { recursive: true, mode: 448 });
+    const temp = join2(dirname2(target), `.download-${randomUUID4()}`);
     const stall = new AbortController();
     const request = AbortSignal.any([signal, stall.signal]);
     let watchdog = setTimeout(() => stall.abort(), STALL_MS);
@@ -19774,7 +20433,7 @@ var ModelStore = class {
       if (!response.ok || response.body === null) {
         throw new EngineError("MODEL_DOWNLOAD_FAILED", `Downloading ${asset.file} failed with HTTP status ${response.status}.`);
       }
-      const hash2 = createHash3("sha256");
+      const hash2 = createHash4("sha256");
       let received = 0;
       for await (const chunk of response.body) {
         clearTimeout(watchdog);
@@ -19827,7 +20486,7 @@ var ModelStore = class {
   /** One install at a time across processes: a lock file in the cache root, stale after ten minutes. */
   async withInstallLock(signal, work) {
     await mkdir(this.input.cacheRoot, { recursive: true, mode: 448 });
-    const path = join(this.input.cacheRoot, ".install.lock");
+    const path = join2(this.input.cacheRoot, ".install.lock");
     const deadline = Date.now() + LOCK_WAIT_MS;
     for (; ; ) {
       try {
@@ -19847,7 +20506,7 @@ var ModelStore = class {
         }
         if (Date.now() > deadline) throw new EngineError("MODEL_DOWNLOAD_FAILED", "Another install is still running; try again when it finishes.");
         if (signal.aborted) throw new EngineError("CANCELLED", "The download was cancelled.");
-        await new Promise((resolve2) => setTimeout(resolve2, 100));
+        await new Promise((resolve3) => setTimeout(resolve3, 100));
       }
     }
     try {
@@ -19874,14 +20533,14 @@ var ModelStore = class {
   }
 };
 function defaultCacheRoot(home, platform = process.platform, env = process.env) {
-  if (platform === "darwin") return join(home, "Library", "Caches", "voice-plugin");
-  return join(env.XDG_CACHE_HOME ?? join(home, ".cache"), "voice-plugin");
+  if (platform === "darwin") return join2(home, "Library", "Caches", "voice-plugin");
+  return join2(env.XDG_CACHE_HOME ?? join2(home, ".cache"), "voice-plugin");
 }
 
 // src/provider/binary.ts
 import { spawn } from "node:child_process";
-import { existsSync as existsSync2 } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync as existsSync3 } from "node:fs";
+import { resolve as resolve2 } from "node:path";
 
 // src/provider/platform.ts
 var MINIMUM_ENGINE = "0.0.24";
@@ -19896,15 +20555,15 @@ function platformKey(platform = process.platform, arch = process.arch) {
 var platformLabel = (platform = process.platform, arch = process.arch) => `${platform}-${arch}`;
 
 // src/provider/release.ts
-import { createHash as createHash5 } from "node:crypto";
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { join as join3 } from "node:path";
+import { createHash as createHash6 } from "node:crypto";
+import { existsSync as existsSync2, readFileSync as readFileSync2, statSync } from "node:fs";
+import { join as join4 } from "node:path";
 
 // src/provider/native.ts
-import { createHash as createHash4, randomUUID as randomUUID4 } from "node:crypto";
+import { createHash as createHash5, randomUUID as randomUUID5 } from "node:crypto";
 import { constants as constants2, createReadStream } from "node:fs";
 import { chmod, mkdir as mkdir2, open as open3, readFile, rename as rename2, rm as rm2, stat as stat2 } from "node:fs/promises";
-import { dirname as dirname2, join as join2 } from "node:path";
+import { dirname as dirname3, join as join3 } from "node:path";
 var NativeError = class extends Error {
   code;
   next;
@@ -19923,47 +20582,47 @@ var isRecord3 = (value) => typeof value === "object" && value !== null && !Array
 var invalid = (what) => {
   throw new NativeError("NATIVE_MANIFEST_INVALID", `the engine pin ${what}`, "Reinstall the plugin from a copy whose manifest/aurum.json is valid.");
 };
-var text2 = (value, field) => {
-  if (typeof value !== "string" || value === "") invalid(`has a bad ${field}`);
+var text3 = (value, field2) => {
+  if (typeof value !== "string" || value === "") invalid(`has a bad ${field2}`);
   return value;
 };
-var plain5 = (value, field) => {
-  if (typeof value !== "string" || value === "" || value.includes("/") || value.includes("\\") || value === "." || value === "..") invalid(`has a bad file name in ${field}`);
+var plain6 = (value, field2) => {
+  if (typeof value !== "string" || value === "" || value.includes("/") || value.includes("\\") || value === "." || value === "..") invalid(`has a bad file name in ${field2}`);
   return value;
 };
-var positive = (value, field) => {
-  if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) invalid(`has a bad size in ${field}`);
+var positive = (value, field2) => {
+  if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) invalid(`has a bad size in ${field2}`);
   return value;
 };
-var digest = (value, field) => {
-  if (typeof value !== "string" || !HEX64.test(value)) invalid(`has a bad sha256 in ${field}`);
+var digest = (value, field2) => {
+  if (typeof value !== "string" || !HEX64.test(value)) invalid(`has a bad sha256 in ${field2}`);
   return value;
 };
-var webUrl = (value, field) => {
-  if (typeof value !== "string" || value === "") invalid(`has a bad URL in ${field}`);
+var webUrl = (value, field2) => {
+  if (typeof value !== "string" || value === "") invalid(`has a bad URL in ${field2}`);
   const parsed = (() => {
     try {
       return new URL(value);
     } catch {
-      return invalid(`has a bad URL in ${field}`);
+      return invalid(`has a bad URL in ${field2}`);
     }
   })();
-  if (parsed.protocol !== "https:") invalid(`has a non-HTTPS URL in ${field}`);
+  if (parsed.protocol !== "https:") invalid(`has a non-HTTPS URL in ${field2}`);
   return value;
 };
 function parseNativeManifest(raw) {
   if (!isRecord3(raw)) return invalid("is not an object");
-  const version2 = text2(raw.version, "version");
-  const tag2 = text2(raw.tag, "tag");
-  const commit2 = text2(raw.commit, "commit");
+  const version2 = text3(raw.version, "version");
+  const tag2 = text3(raw.tag, "tag");
+  const commit2 = text3(raw.commit, "commit");
   if (!HEX40.test(commit2)) invalid("has a bad commit");
   const source2 = webUrl(raw.source, "source");
-  const licence = text2(raw.licence, "licence");
+  const licence = text3(raw.licence, "licence");
   if (!isRecord3(raw.assets)) invalid("has no assets");
   const assets = {};
   for (const [key, value] of Object.entries(raw.assets)) {
     if (!PLATFORM_KEY.test(key) || !isRecord3(value)) return invalid(`has a bad entry for ${key}`);
-    const name = plain5(value.name, key);
+    const name = plain6(value.name, key);
     const url2 = webUrl(value.url, key);
     if (!url2.endsWith(`/${name}`)) invalid(`names a URL that is not the ${key} asset`);
     assets[key] = { name, url: url2, bytes: positive(value.bytes, key), sha256: digest(value.sha256, key) };
@@ -19982,10 +20641,10 @@ function entryFor(options) {
   return entry;
 }
 function cachePath(options) {
-  return join2(options.cacheRoot, "native", options.manifest.tag, MODULE, options.key, BINARY_NAME);
+  return join3(options.cacheRoot, "native", options.manifest.tag, MODULE, options.key, BINARY_NAME);
 }
 async function sha256File2(path) {
-  const hash2 = createHash4("sha256");
+  const hash2 = createHash5("sha256");
   let bytes = 0;
   for await (const chunk of createReadStream(path)) {
     bytes += chunk.byteLength;
@@ -20023,13 +20682,13 @@ async function installNative(options) {
   const target = cachePath(options);
   if (await verifiedFile(target, { bytes: entry.bytes, sha256: entry.sha256 })) return { path: target, downloaded: false };
   if (options.signal?.aborted) fail2("NATIVE_CANCELLED", `the download of ${entry.name} was cancelled before it started`, options);
-  const dir = dirname2(target);
+  const dir = dirname3(target);
   try {
     await mkdir2(dir, { recursive: true, mode: 448 });
   } catch {
     fail2("NATIVE_WRITE_FAILED", `the cache folder ${dir} cannot be created`, options);
   }
-  const partial2 = `${target}.${randomUUID4()}.part`;
+  const partial2 = `${target}.${randomUUID5()}.part`;
   try {
     await download(options, entry, partial2);
     await chmod(partial2, 493);
@@ -20061,7 +20720,7 @@ async function download(options, entry, path) {
     if (response.status === 404) fail2("NATIVE_NOT_FOUND", `${entry.name} is not at the pinned upstream address`, options);
     if (!response.ok || response.body === null) fail2("NATIVE_NETWORK", `the download of ${entry.name} returned HTTP ${response.status}`, options);
     handle = await open3(path, constants2.O_WRONLY | constants2.O_CREAT | constants2.O_EXCL | constants2.O_NOFOLLOW, 384);
-    const hash2 = createHash4("sha256");
+    const hash2 = createHash5("sha256");
     let received = 0;
     for await (const chunk of response.body) {
       reset();
@@ -20102,27 +20761,27 @@ function toEngineError(error2) {
 }
 function digestMatches(path, expected) {
   try {
-    return createHash5("sha256").update(readFileSync(path)).digest("hex") === expected;
+    return createHash6("sha256").update(readFileSync2(path)).digest("hex") === expected;
   } catch {
     return false;
   }
 }
 function readRelease(packageRoot) {
-  let text3;
+  let text4;
   try {
-    text3 = readFileSync(join3(packageRoot, "manifest", "aurum.json"), "utf8");
+    text4 = readFileSync2(join4(packageRoot, "manifest", "aurum.json"), "utf8");
   } catch {
     return void 0;
   }
   try {
-    return parseNativeManifest(JSON.parse(text3));
+    return parseNativeManifest(JSON.parse(text4));
   } catch {
     throw new EngineError("ENGINE_MISSING", "The engine pin in this copy of Voice is invalid.", "Reinstall the plugin from a copy whose manifest/aurum.json is valid.", "manifest");
   }
 }
 function pinnedVersion(packageRoot) {
   try {
-    const version2 = JSON.parse(readFileSync(join3(packageRoot, "manifest", "aurum.json"), "utf8")).version;
+    const version2 = JSON.parse(readFileSync2(join4(packageRoot, "manifest", "aurum.json"), "utf8")).version;
     return typeof version2 === "string" ? version2 : null;
   } catch {
     return null;
@@ -20150,7 +20809,7 @@ function engineOptions(cacheRoot, pinned) {
 }
 function cachedEngine(cacheRoot, pinned) {
   const path = cachePath(engineOptions(cacheRoot, pinned));
-  if (!existsSync(path)) return void 0;
+  if (!existsSync2(path)) return void 0;
   const current = statSync(path);
   if (!current.isFile() || current.size !== pinned.entry.bytes || !digestMatches(path, pinned.entry.sha256)) {
     throw new EngineError("ENGINE_UNVERIFIED", "The downloaded speech engine does not match its pinned SHA-256 hash, so it was not run.");
@@ -20192,8 +20851,8 @@ function resolveEngine(input) {
     supported: true
   });
   if (input.optionPath !== void 0) {
-    const path = resolve(input.optionPath);
-    if (!existsSync2(path)) {
+    const path = resolve2(input.optionPath);
+    if (!existsSync3(path)) {
       throw new EngineError(
         "ENGINE_MISSING",
         "The aurumPath option points at a file that does not exist.",
@@ -20205,8 +20864,8 @@ function resolveEngine(input) {
   }
   const fromEnv = env.VOICE_AURUM_PATH;
   if (fromEnv !== void 0 && fromEnv !== "") {
-    const path = resolve(fromEnv);
-    if (!existsSync2(path)) {
+    const path = resolve2(fromEnv);
+    if (!existsSync3(path)) {
       throw new EngineError(
         "ENGINE_MISSING",
         "VOICE_AURUM_PATH points at a file that does not exist.",
@@ -20300,7 +20959,7 @@ var TIMEOUT_MS = 2e4;
 var KILL_MS = 1e3;
 var isRecord4 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function runDoctor(bin, options = {}) {
-  return new Promise((resolve2, reject) => {
+  return new Promise((resolve3, reject) => {
     let child;
     const args = ["doctor", "--json", ...options.cacheDir === void 0 ? [] : ["--cache-dir", options.cacheDir]];
     try {
@@ -20336,7 +20995,7 @@ function runDoctor(bin, options = {}) {
         reject(new EngineError("SIDECAR_FAILED", stderr.trim() === "" ? "The speech engine's doctor returned no checks." : "The speech engine's doctor failed."));
         return;
       }
-      resolve2(parsed);
+      resolve3(parsed);
     });
   });
 }
@@ -20377,11 +21036,11 @@ function parseDoctor(stdout) {
 function microphonePermission(checks) {
   const check2 = checks.find((entry) => entry.id === "microphone" || entry.id === "mic");
   if (check2 === void 0) return "unknown";
-  const text3 = `${check2.detail} ${check2.next ?? ""}`.toLowerCase();
-  if (/not determined|notdetermined|not yet/.test(text3)) return "not_determined";
-  if (/denied/.test(text3)) return "denied";
-  if (/restricted/.test(text3)) return "restricted";
-  if (check2.ok || /authorized|granted/.test(text3)) return "authorized";
+  const text4 = `${check2.detail} ${check2.next ?? ""}`.toLowerCase();
+  if (/not determined|notdetermined|not yet/.test(text4)) return "not_determined";
+  if (/denied/.test(text4)) return "denied";
+  if (/restricted/.test(text4)) return "restricted";
+  if (check2.ok || /authorized|granted/.test(text4)) return "authorized";
   return "unknown";
 }
 function deviceName(checks, id) {
@@ -20392,9 +21051,9 @@ function deviceName(checks, id) {
 }
 
 // src/provider/index.ts
-import { randomUUID as randomUUID5 } from "node:crypto";
+import { randomUUID as randomUUID6 } from "node:crypto";
 import { mkdir as mkdir3, readFile as readFile2, rm as rm3 } from "node:fs/promises";
-import { join as join4 } from "node:path";
+import { join as join5 } from "node:path";
 
 // src/provider/play.ts
 import { spawn as spawn3 } from "node:child_process";
@@ -20421,7 +21080,7 @@ var Player = class {
     } catch (error2) {
       return Promise.reject(new EngineError("ENGINE_MISSING", `The speech engine could not start: ${String(error2)}`));
     }
-    return new Promise((resolve2, reject) => {
+    return new Promise((resolve3, reject) => {
       let settled = false;
       let released = false;
       let escalation;
@@ -20439,7 +21098,7 @@ var Player = class {
         settled = true;
         signal?.removeEventListener("abort", abort);
         child.stderr?.removeListener("data", onData);
-        if (error2 === void 0) resolve2();
+        if (error2 === void 0) resolve3();
         else reject(error2);
       };
       const release = () => {
@@ -20514,11 +21173,11 @@ import { chmod as chmod2, stat as stat3 } from "node:fs/promises";
 import { createInterface } from "node:readline";
 var STOP_MS = 3e3;
 var KILL_MS2 = 1e3;
-function captureFailure(text3) {
-  if (/permission denied|not authorized|TCC/i.test(text3)) {
+function captureFailure(text4) {
+  if (/permission denied|not authorized|TCC/i.test(text4)) {
     return new EngineError("MIC_DENIED", "The operating system refused microphone access.");
   }
-  if (/no (?:default )?(?:input|microphone)|device not found|no such device/i.test(text3)) {
+  if (/no (?:default )?(?:input|microphone)|device not found|no such device/i.test(text4)) {
     return new EngineError("MIC_UNAVAILABLE", "No input device is available.");
   }
   return new EngineError("SIDECAR_FAILED", "The microphone could not be opened.");
@@ -20577,19 +21236,19 @@ var Recorder = class {
       });
     }
     if (child.stderr !== null) child.stderr.on("data", (chunk) => this.stderr.push(chunk.toString("utf8")));
-    this.exited = new Promise((resolve2) => {
+    this.exited = new Promise((resolve3) => {
       child.on("error", (error2) => {
         this.options.log?.("warn", `recorder error: ${error2.message}`);
         handlers.onExit?.(new EngineError("ENGINE_MISSING", "The speech engine could not start."));
-        resolve2(null);
+        resolve3(null);
       });
       child.on("exit", (code) => {
         this.started = false;
         this.options.onEnd?.();
-        if (this.stopped) return resolve2(code);
+        if (this.stopped) return resolve3(code);
         const error2 = code === 0 ? void 0 : captureFailure(this.stderr.join(" "));
         handlers.onExit?.(error2);
-        resolve2(code);
+        resolve3(code);
       });
     });
   }
@@ -20606,7 +21265,7 @@ var Recorder = class {
       const kill = setTimeout(() => {
         if (child.exitCode === null) child.kill("SIGKILL");
       }, grace + KILL_MS2);
-      await Promise.race([this.exited, new Promise((resolve2) => setTimeout(resolve2, grace + KILL_MS2 + 500))]);
+      await Promise.race([this.exited, new Promise((resolve3) => setTimeout(resolve3, grace + KILL_MS2 + 500))]);
       clearTimeout(terminate);
       clearTimeout(kill);
     }
@@ -20712,7 +21371,7 @@ var AurumSidecar = class {
     if (this.closed) return Promise.reject(new EngineError("CANCELLED", "The engine has been shut down."));
     if (this.quarantined) return Promise.reject(new EngineError("CANCELLED", "The cancelled request's engine is being replaced."));
     if (this.ready !== void 0) return Promise.resolve(this.ready);
-    if (this.state === "starting") return new Promise((resolve2, reject) => this.waiters.push({ resolve: resolve2, reject }));
+    if (this.state === "starting") return new Promise((resolve3, reject) => this.waiters.push({ resolve: resolve3, reject }));
     if (this.state === "failed") return Promise.reject(this.failure ?? new EngineError("SIDECAR_FAILED", "The speech engine failed to start."));
     return this.launch();
   }
@@ -20740,8 +21399,8 @@ var AurumSidecar = class {
     this.child = child;
     let complete;
     let completed = false;
-    const done = new Promise((resolve2) => {
-      complete = resolve2;
+    const done = new Promise((resolve3) => {
+      complete = resolve3;
     });
     const finish = () => {
       if (completed) return;
@@ -20778,7 +21437,7 @@ var AurumSidecar = class {
       if (this.child !== child || this.closed || this.stopping) return;
       this.fail(new EngineError("ENGINE_EXITED", `The speech engine exited with code ${code ?? "unknown"}.`));
     });
-    const promise2 = new Promise((resolve2, reject) => this.waiters.push({ resolve: resolve2, reject }));
+    const promise2 = new Promise((resolve3, reject) => this.waiters.push({ resolve: resolve3, reject }));
     this.readyTimer = setTimeout(() => this.fail(new EngineError("TIMEOUT", "The speech engine did not become ready in time.")), this.options.readyMs ?? READY_TIMEOUT);
     return promise2;
   }
@@ -20882,12 +21541,12 @@ var AurumSidecar = class {
     if (this.quarantined) return Promise.reject(new EngineError("CANCELLED", "The cancelled request's engine is being replaced."));
     const epoch = this.cancelEpoch;
     const task = this.chain.then(
-      () => new Promise((resolve2, reject) => {
+      () => new Promise((resolve3, reject) => {
         if (epoch !== this.cancelEpoch) {
           reject(new EngineError("CANCELLED", "The request was cancelled."));
           return;
         }
-        const entry = { ...pending, resolve: resolve2, reject };
+        const entry = { ...pending, resolve: resolve3, reject };
         this.pending = entry;
         entry.timer = setTimeout(() => {
           this.quarantined = true;
@@ -20938,7 +21597,7 @@ var AurumSidecar = class {
    * Writes a WAV to an absolute path. It does not play it. A speaking rate is sent only when Aurum advertises the
    * capability; otherwise a rate other than 1 is refused with UNSUPPORTED rather than silently ignored.
    */
-  async synthesize(text3, path, options = {}) {
+  async synthesize(text4, path, options = {}) {
     const rate = options.rate;
     if (rate !== void 0 && rate !== 1) {
       await this.start();
@@ -20959,7 +21618,7 @@ var AurumSidecar = class {
           voice: typeof event.voice === "string" ? event.voice : ""
         })
       },
-      { type: "synthesize", text: text3, path, ...rate === void 0 || rate === 1 ? {} : { speaking_rate: rate } }
+      { type: "synthesize", text: text4, path, ...rate === void 0 || rate === 1 ? {} : { speaking_rate: rate } }
     );
   }
   /** Aborts the in-flight request, and any queued request issued before now, then tells the engine. */
@@ -21054,10 +21713,10 @@ function readWav(bytes) {
   let offset = 12;
   while (offset + 8 <= bytes.length) {
     const id = tag(bytes, offset);
-    const declared = view2.getUint32(offset + 4, true);
+    const declared2 = view2.getUint32(offset + 4, true);
     const body = offset + 8;
     if (id === "fmt ") {
-      if (declared < 16 || body + 16 > bytes.length) throw bad("The WAV header is damaged.");
+      if (declared2 < 16 || body + 16 > bytes.length) throw bad("The WAV header is damaged.");
       format = {
         code: view2.getUint16(body, true),
         channels: view2.getUint16(body + 2, true),
@@ -21069,7 +21728,7 @@ function readWav(bytes) {
       if (format.code !== 1 || format.bits !== WIRE_BITS) throw bad("The WAV must be 16-bit PCM.");
       if (format.channels !== WIRE_CHANNELS) throw bad("The WAV must be mono.");
       if (format.rate !== WIRE_RATE) throw bad("The WAV must be 16 kHz.");
-      const length = Math.min(declared, bytes.length - body);
+      const length = Math.min(declared2, bytes.length - body);
       if (length < 2) throw bad("The WAV has no audio data.");
       const samples = Math.floor(length / 2);
       let peak = 0;
@@ -21100,7 +21759,7 @@ function readWav(bytes) {
         voicedMs: voicedFrames * FRAME_MS
       };
     }
-    offset = body + declared + declared % 2;
+    offset = body + declared2 + declared2 % 2;
   }
   throw bad("The WAV has no audio data.");
 }
@@ -21108,20 +21767,20 @@ var isSilent = (info) => info.peakDbfs < SILENCE_PEAK_DBFS || info.voicedMs < MI
 
 // src/provider/speakable.ts
 var DEFAULT_LIMIT = 4e3;
-var stripFences = (text3) => text3.replace(/```[\s\S]*?```/g, " code block ");
-var stripInline = (text3) => text3.replace(/`([^`]+)`/g, "$1");
-var stripImages = (text3) => text3.replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1");
-var stripLinks = (text3) => text3.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
-var stripHtml = (text3) => text3.replace(/<[^>]+>/g, " ");
-var stripHeadings = (text3) => text3.replace(/^#{1,6}\s+/gm, "");
-var stripEmphasis = (text3) => text3.replace(/(\*\*|__)(.*?)\1/g, "$2").replace(/(\*|_)(.*?)\1/g, "$2");
-var stripRules = (text3) => text3.replace(/^\s*([-*_])\1{2,}\s*$/gm, " ");
-var stripQuotes = (text3) => text3.replace(/^\s*>\s?/gm, "");
-var stripBullets = (text3) => text3.replace(/^\s*[-*+]\s+/gm, "");
-var stripNumbers = (text3) => text3.replace(/^\s*\d+[.)]\s+/gm, "");
-var stripTable = (text3) => text3.split("\n").filter((line) => !/^\s*\|?[\s:-]+\|[\s|:-]*$/.test(line)).map((line) => line.includes("|") ? line.replace(/\s*\|\s*/g, ", ").replace(/^,\s*|,\s*$/g, "") : line).join("\n");
-function speakable(text3, limit = DEFAULT_LIMIT) {
-  let value = text3;
+var stripFences = (text4) => text4.replace(/```[\s\S]*?```/g, " code block ");
+var stripInline = (text4) => text4.replace(/`([^`]+)`/g, "$1");
+var stripImages = (text4) => text4.replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1");
+var stripLinks = (text4) => text4.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
+var stripHtml = (text4) => text4.replace(/<[^>]+>/g, " ");
+var stripHeadings = (text4) => text4.replace(/^#{1,6}\s+/gm, "");
+var stripEmphasis = (text4) => text4.replace(/(\*\*|__)(.*?)\1/g, "$2").replace(/(\*|_)(.*?)\1/g, "$2");
+var stripRules = (text4) => text4.replace(/^\s*([-*_])\1{2,}\s*$/gm, " ");
+var stripQuotes = (text4) => text4.replace(/^\s*>\s?/gm, "");
+var stripBullets = (text4) => text4.replace(/^\s*[-*+]\s+/gm, "");
+var stripNumbers = (text4) => text4.replace(/^\s*\d+[.)]\s+/gm, "");
+var stripTable = (text4) => text4.split("\n").filter((line) => !/^\s*\|?[\s:-]+\|[\s|:-]*$/.test(line)).map((line) => line.includes("|") ? line.replace(/\s*\|\s*/g, ", ").replace(/^,\s*|,\s*$/g, "") : line).join("\n");
+function speakable(text4, limit = DEFAULT_LIMIT) {
+  let value = text4;
   value = stripFences(value);
   value = stripImages(value);
   value = stripLinks(value);
@@ -21158,12 +21817,12 @@ var SpeechEngine = class {
   disposed = false;
   constructor(options) {
     this.options = options;
-    this.temp = join4(options.cacheRoot, "tmp", `${process.pid}-${randomUUID5()}`);
+    this.temp = join5(options.cacheRoot, "tmp", `${process.pid}-${randomUUID6()}`);
     this.player = new Player({ bin: options.bin, ...options.env === void 0 ? {} : { env: options.env }, ...options.log === void 0 ? {} : { log: options.log } });
   }
   /** The engine cache passed to Aurum as `--cache-dir`; it holds the models the plugin downloaded. */
   get cacheDir() {
-    return join4(this.options.cacheRoot, "engine");
+    return join5(this.options.cacheRoot, "engine");
   }
   get state() {
     return this.sidecar?.current ?? "idle";
@@ -21246,7 +21905,7 @@ var SpeechEngine = class {
   }
   async newPath(extension) {
     await mkdir3(this.temp, { recursive: true, mode: 448 });
-    return join4(this.temp, `voice-${randomUUID5()}.${extension}`);
+    return join5(this.temp, `voice-${randomUUID6()}.${extension}`);
   }
   /** A recorder for one utterance. The engine owns it: dispose cancels it, and the caller releases the path. */
   async recorder(signal) {
@@ -21302,10 +21961,10 @@ var SpeechEngine = class {
     }
   }
   /** Synthesizes text to a temp WAV and returns its path; the caller plays it and calls `release`. */
-  async synthesize(text3, options = {}) {
+  async synthesize(text4, options = {}) {
     if (this.disposed) throw new EngineError("CANCELLED", "The engine has been shut down.");
     const epoch = this.renderEpoch;
-    const spoken = options.markdown === true ? speakable(text3) : text3.trim();
+    const spoken = options.markdown === true ? speakable(text4) : text4.trim();
     if (spoken === "") throw new EngineError("BAD_AUDIO", "There is nothing to read aloud.");
     const path = await this.newPath("wav");
     let sidecar;
@@ -21435,8 +22094,8 @@ function createProvider(input) {
   const platform = input.platform ?? process.platform;
   const arch = input.arch ?? process.arch;
   const env = input.env ?? process.env;
-  const cacheRoot = input.cacheRoot ?? defaultCacheRoot(input.home ?? homedir(), platform, env);
-  const engineCacheDir = join5(cacheRoot, "engine");
+  const cacheRoot = input.cacheRoot ?? defaultCacheRoot(input.home ?? homedir2(), platform, env);
+  const engineCacheDir = join6(cacheRoot, "engine");
   const options = input.options;
   let engineInfo;
   let engineError;
@@ -21454,7 +22113,7 @@ function createProvider(input) {
   }
   const store = new ModelStore({
     cacheRoot,
-    manifestPath: env.VOICE_MODELS_MANIFEST ?? join5(input.packageRoot, "manifest", "models.json"),
+    manifestPath: env.VOICE_MODELS_MANIFEST ?? join6(input.packageRoot, "manifest", "models.json"),
     ...options.assetsDir === void 0 ? {} : { assetsDir: options.assetsDir },
     ...input.fetchImpl === void 0 ? {} : { fetchImpl: input.fetchImpl }
   });
@@ -21525,16 +22184,16 @@ function createProvider(input) {
 
 // src/skills.ts
 var import_yaml = __toESM(require_dist(), 1);
-import { readdirSync, readFileSync as readFileSync2 } from "node:fs";
-import { join as join6 } from "node:path";
+import { readdirSync, readFileSync as readFileSync3 } from "node:fs";
+import { join as join7 } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Skill } from "@opencode/plugin";
 var SKILLS = fileURLToPath(new URL("../skills/", import.meta.url));
 function invalid2(file2, what) {
   return new Error(`SCHEMA_VIOLATION: ${file2} ${what}. Next step: fix the skill file, then reload the plugin.`);
 }
-function frontmatter(text3, file2) {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text3);
+function frontmatter(text4, file2) {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text4);
   if (match === null) throw invalid2(file2, "has no frontmatter");
   let data;
   try {
@@ -21550,7 +22209,7 @@ function frontmatter(text3, file2) {
   return {
     name: fields.name,
     description: fields.description,
-    content: text3.slice(match[0].length).trim()
+    content: text4.slice(match[0].length).trim()
   };
 }
 function readSkills(directory = SKILLS) {
@@ -21564,13 +22223,13 @@ function readSkills(directory = SKILLS) {
   if (names.length === 0) throw invalid2("skills/", "holds no <name>/SKILL.md");
   return names.map((name) => {
     const file2 = `skills/${name}/SKILL.md`;
-    let text3;
+    let text4;
     try {
-      text3 = readFileSync2(join6(directory, name, "SKILL.md"), "utf8");
+      text4 = readFileSync3(join7(directory, name, "SKILL.md"), "utf8");
     } catch {
       throw invalid2(file2, "is missing");
     }
-    const parsed = frontmatter(text3, file2);
+    const parsed = frontmatter(text4, file2);
     if (parsed.name === void 0 || parsed.name === "") throw invalid2(file2, "has no frontmatter name");
     if (parsed.name !== name) throw invalid2(file2, `names "${parsed.name}", not its directory "${name}"`);
     if (parsed.description === void 0 || parsed.description.trim() === "") throw invalid2(file2, "has no frontmatter description");
@@ -21578,7 +22237,7 @@ function readSkills(directory = SKILLS) {
       throw invalid2(file2, `has the frontmatter description "${parsed.description.trim()}", which is only a block marker; indent the text below it`);
     }
     if (parsed.content === "") throw invalid2(file2, "has no content below its frontmatter");
-    return { id: name, name: parsed.name, description: parsed.description, path: join6(directory, name, "SKILL.md"), content: parsed.content };
+    return { id: name, name: parsed.name, description: parsed.description, path: join7(directory, name, "SKILL.md"), content: parsed.content };
   });
 }
 async function registerSkills(context, skills = readSkills()) {

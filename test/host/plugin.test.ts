@@ -1,10 +1,15 @@
 // One real host: the built bundle loads through OpenCode's own resolver in the embedded @opencode/sdk 2.4.1, registers
-// its three tools, its one RPC id and its generated rules, answers a read, and refuses a write over RPC without a
-// confirmation. The engine is absent, so nothing spawns and nothing reaches the network.
-import { manifest } from "../../src/manifest.js"
+// its three tools, its one RPC id and its generated rules, answers a read, refuses a write over RPC without a
+// confirmation, and writes every call's event in the contract's one envelope. The engine is absent, so nothing spawns
+// and nothing reaches the network.
+import "./isolate.js"
 import { afterAll, describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { validateEvent } from "@we-the-rebel-alliance/plugin-contract/telemetry"
 import { createHost, type HostRun } from "@we-the-rebel-alliance/plugin-contract/kit"
+import { manifest } from "../../src/manifest.js"
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url))
 const ALLOW = [{ action: "*", resource: "*", effect: "allow" as const }]
@@ -50,5 +55,31 @@ describe("voice in the embedded 2.4.1 host", () => {
     expect(answer.ok).toBe(false)
     if (answer.ok) return
     expect(answer.code).toBe("PERMISSION_DENIED")
+  }, 120_000)
+
+  test("every call writes its event in the contract's one envelope", async () => {
+    expect(run).toBeDefined()
+    expect((await run!.call("status", {}, { rules: ALLOW })).ok).toBe(true)
+    expect((await run!.call("speak", { text: "hello" }, { rules: ALLOW })).ok).toBe(false)
+    const data = process.env["XDG_DATA_HOME"] ?? ""
+    const log = readFileSync(join(data, "opencode", "plugin-data", manifest.plugin.name, "events.jsonl"), "utf8")
+    const events = log
+      .split("\n")
+      .filter((line) => line.trim() !== "")
+      .map((line) => {
+        const checked = validateEvent(JSON.parse(line))
+        expect({ line, problems: checked.ok ? [] : checked.problems }).toEqual({ line, problems: [] })
+        if (!checked.ok) throw new Error(checked.problems.join("; "))
+        return checked.value
+      })
+    const typeOf = new Map(events.flatMap((event) => {
+      const method = event.data["method"]?.value
+      return typeof method === "string" ? [[method, event.type] as const] : []
+    }))
+    expect(typeOf.get("status")).toBe("plugin.read.v1")
+    expect(typeOf.get("speak")).toBe("plugin.refused.v1")
+    expect(events.filter((event) => !event.source.startsWith(`plugin://${manifest.plugin.name}/`))).toEqual([])
+    const refused = events.find((event) => event.type === "plugin.refused.v1")
+    expect(refused?.data["outcome"]?.value).toBe("PERMISSION_DENIED")
   }, 120_000)
 })

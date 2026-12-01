@@ -41,8 +41,8 @@ its pin in `manifest/`.
 
 ## Consumes
 
-- **`plugin-contract` v0.0.0**, the contract and the kit: tag `v0.0.0`, resolved to commit
-  `f7f0e011f6c036766e721ead9d4d902587e04c44` in `package-lock.json`. It is a devDependency that the build bundles into
+- **`plugin-contract` v0.1.1**, the contract and the kit: tag `v0.1.1`, resolved to commit
+  `a6d5e94509995a05c24724564a5beebfc176fad0` in `package-lock.json`. It is a devDependency that the build bundles into
   the committed `dist/`, so an install has no runtime dependency.
 - **OpenCode's plugin API 2.4.1**, tested within `>=2.4.1 <2.5.0`, through `@opencode/plugin` 2.4.1 from npm, pinned
   by its SHA-512 integrity in `package-lock.json`.
