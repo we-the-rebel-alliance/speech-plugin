@@ -1,8 +1,9 @@
 {
   "name": "@we-the-rebel-alliance/voice-plugin",
   "version": "0.0.2",
+  "private": true,
   "type": "module",
-  "description": "Local voice for OpenCode: report the speech engine, models and microphone, and speak text aloud on the machine.",
+  "description": "Local voice for OpenCode: report the speech engine, models and microphone, and speak text aloud on the machine",
   "keywords": [
     "opencode",
     "opencode-plugin",
@@ -37,7 +38,7 @@
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "bun test ./test/unit",
+    "test": "vitest run test/unit",
     "test:host": "bun test ./test/host",
     "test:pack": "bun --conditions=browser test ./test/pack",
     "conformance": "bun test ./test/conformance",
@@ -202,11 +203,12 @@
     "@opentui/solid": "0.8.0",
     "@types/bun": "1.4.4",
     "@types/node": "24.19.2",
-    "@we-the-rebel-alliance/plugin-contract": "github:we-the-rebel-alliance/plugin-contract#v0.1.1",
+    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.1.1",
     "babel-preset-solid": "1.9.9",
     "esbuild": "0.28.2",
     "solid-js": "1.9.17",
     "typescript": "5.9.3",
+    "vitest": "5.1.2",
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },

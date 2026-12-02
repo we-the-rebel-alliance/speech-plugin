@@ -1,8 +1,8 @@
 # AGENTS.md: Voice plugin (`voice`)
 
 For agents working in this repository. Read it fully before changing anything. The plugin follows
-[the plugin standard](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/plugin-standard.md) and
-[the contract](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/contract.md); where this file is
+[the plugin standard](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/reference/plugin-standard.md) and
+[the contract](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/reference/contract.md); where this file is
 silent, they decide.
 
 ## What this plugin is
@@ -124,7 +124,7 @@ python3 -m venv .venv
 .venv/bin/mkdocs build --strict
 ```
 
-CI's `docs` job runs the same build on `boxd-public` and the required `ci` check needs it, so a site that does not
+The reusable CI builds the same site on `boxd-public`, and the required `ci` check needs it, so a site that does not
 build cannot merge. `test/unit/repository-style.test.ts` holds the README's sections, the site's pages and jobs, and
 the absence of a legacy word.
 

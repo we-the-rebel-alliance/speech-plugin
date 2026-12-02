@@ -1,7 +1,7 @@
 // The lockfile resolves cross-spawn past GHSA-ghv9-86vm-4v8m: 7.1.0 or later, from every parent. `@opencode/util`
 // pins 7.0.6 exactly and no release of it carries 7.1, so package.json overrides it; this keeps the override and the
 // lockfile honest until the parent moves.
-import { describe, expect, test } from "bun:test"
+import { describe, expect, test } from "vitest"
 import { readFileSync } from "node:fs"
 
 const root = new URL("../../", import.meta.url)

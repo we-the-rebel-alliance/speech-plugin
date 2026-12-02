@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test"
+import { describe, expect, test } from "vitest"
 import { Endpointer } from "../../src/provider/endpoint.js"
 import { isSilent, makeWav, readWav, tone } from "../../src/provider/wav.js"
 import { speakable } from "../../src/provider/speakable.js"

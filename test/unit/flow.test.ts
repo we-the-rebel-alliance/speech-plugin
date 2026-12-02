@@ -1,5 +1,5 @@
 // The dictation flow's guarantees: a cancel wins at every phase, and every recording is released on every path.
-import { describe, expect, test } from "bun:test"
+import { describe, expect, test } from "vitest"
 import { DictationFlow } from "../../src/dictation/flow.js"
 import type { SpeechEngine } from "../../src/provider/index.js"
 

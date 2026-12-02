@@ -1,6 +1,6 @@
 # Testing
 
-You need Node 24 and Bun 1.4.x.
+You need Node 24; the host, conformance and pack suites also need Bun 1.4.x.
 
 ```sh
 npm ci --ignore-scripts
@@ -14,7 +14,7 @@ npm run check
 | `npm run bundle` | `dist/index.js` and `dist/tui.js` are built from the source |
 | `npm run lint` | Biome's recommended rules pass |
 | `npm run typecheck` | the sources and the tests typecheck under strict settings |
-| `npm test` | the unit tests |
+| `npm test` | the unit tests, on Node through `vitest` |
 | `npm run test:host` | the built bundle in the real embedded OpenCode 2.4.1 host |
 | `npm run conformance` | the conformance recording replays from the handler table |
 | `npx plugin-kit check` | conformance T0 and T1, the unsupported-host refusal, docs drift, forbidden text and no bundled kit |

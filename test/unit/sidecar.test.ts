@@ -1,7 +1,8 @@
-import { describe, expect, test } from "bun:test"
+import { describe, expect, test } from "vitest"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
+import { setTimeout as sleep } from "node:timers/promises"
 import { AurumSidecar } from "../../src/provider/sidecar.js"
 import { tone } from "../../src/provider/wav.js"
 
@@ -14,7 +15,7 @@ const waitFor = async (what: string, check: () => boolean, ms = 5_000) => {
   const deadline = Date.now() + ms
   while (!check()) {
     if (Date.now() > deadline) throw new Error(`timed out waiting until ${what}`)
-    await Bun.sleep(10)
+    await sleep(10)
   }
 }
 

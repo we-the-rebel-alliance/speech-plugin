@@ -1,9 +1,10 @@
 // A Stop during playback is a cancellation, not a completed reply. The fake Aurum fixture holds its `play` child open
 // until the abort, so no speaker and no real engine are involved.
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, describe, expect, test } from "vitest"
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
+import { setTimeout as sleep } from "node:timers/promises"
 import { SpeechEngine } from "../../src/provider/index.js"
 import { EngineError } from "../../src/provider/errors.js"
 
@@ -15,7 +16,7 @@ const waitFor = async (what: string, check: () => boolean, ms = 5_000) => {
   const deadline = Date.now() + ms
   while (!check()) {
     if (Date.now() > deadline) throw new Error(`timed out waiting until ${what}`)
-    await Bun.sleep(10)
+    await sleep(10)
   }
 }
 
@@ -43,7 +44,7 @@ describe("playback cancellation", () => {
           () => "resolved",
           (error: unknown) => error,
         ),
-        Bun.sleep(2_000).then(() => "timed out"),
+        sleep(2_000).then(() => "timed out"),
       ])
       expect(outcome).toBeInstanceOf(EngineError)
       expect((outcome as EngineError).code).toBe("CANCELLED")

@@ -1,9 +1,10 @@
 // Disposal fences a held render: the tool call cannot reach play, and the engine refuses playback after shutdown. The
 // fake Aurum sidecar writes a WAV to a temp path; no speaker and no real engine are used.
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, describe, expect, test } from "vitest"
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
+import { setTimeout as sleep } from "node:timers/promises"
 import { SpeechEngine } from "../../src/provider/index.js"
 import { EngineError } from "../../src/provider/errors.js"
 import { speakHandler } from "../../src/handlers/speak.js"
@@ -17,7 +18,7 @@ const waitFor = async (what: string, check: () => boolean, ms = 5_000) => {
   const deadline = Date.now() + ms
   while (!check()) {
     if (Date.now() > deadline) throw new Error(`timed out waiting until ${what}`)
-    await Bun.sleep(10)
+    await sleep(10)
   }
 }
 
@@ -186,7 +187,7 @@ describe("engine disposal during a held render", () => {
       void first.then(() => {
         settled = true
       })
-      await Bun.sleep(0)
+      await sleep(0)
       expect(settled).toBe(false)
       await first
       const playError = await playing

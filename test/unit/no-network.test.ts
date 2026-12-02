@@ -1,7 +1,7 @@
 // Local mode makes no network call: the engine facts, a transcription and a synthesis all run with `fetch` replaced by a
 // counter that fails the test if it is ever used. The only code allowed to call fetch is an install, which nothing here
 // invokes.
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, describe, expect, test } from "vitest"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { tmpdir } from "node:os"

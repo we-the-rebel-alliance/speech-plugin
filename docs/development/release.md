@@ -19,13 +19,13 @@ The owner then runs `npx plugin-kit release X.Y.Z` on a clean `master`, which ru
 
 ## What the workflow publishes
 
-On a tag `v*`, the release workflow:
+On a tag `v*`, `release.yml` calls the organisation's `reusable-plugin-release.yml`, which:
 
-1. checks that the tag names the package's version;
-2. runs the gate, including the committed dist check;
-3. writes the conformance report and packs the tarball with `SHA256SUMS`;
+1. checks that the tag is on the default branch and names the package's version;
+2. writes the conformance report from the committed `dist/`, without changing it;
+3. packs the tarball and writes `SHA256SUMS`;
 4. checks the files against `SHA256SUMS` in the folder that holds them, before the Release is created;
-5. creates the GitHub Release with the tarball, `conformance.json` and `SHA256SUMS`.
+5. creates a non-draft GitHub Release with the tarball, `conformance.json` and `SHA256SUMS`.
 
 Each line of `SHA256SUMS` names its file by bare name, so `sha256sum -c SHA256SUMS` passes in the folder a person
 downloads.

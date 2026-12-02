@@ -1,6 +1,6 @@
 // Stop during render and stale cleanup: the old speak operation may finish later, but it must neither play nor reset a
 // newer dictation's state. The host and engine are fakes; no audio is used.
-import { describe, expect, test } from "bun:test"
+import { describe, expect, test } from "vitest"
 import { DictationFlow } from "../../src/dictation/flow.js"
 
 interface Speech {
