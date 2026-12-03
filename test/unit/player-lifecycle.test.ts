@@ -1,10 +1,11 @@
 // Each playback owns its child, settlement and abort listener. A failed, completed or stopped playback's old signal
 // must not stop or settle the next playback on the same Player. The fake Aurum fixture reports readiness with a log
 // event, never a fixed sleep.
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, describe, expect, test } from "vitest"
 import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
+import { setTimeout as sleep } from "node:timers/promises"
 import { Player } from "../../src/provider/play.js"
 import { EngineError } from "../../src/provider/errors.js"
 
@@ -16,7 +17,7 @@ const waitFor = async (what: string, check: () => boolean, ms = 5_000) => {
   const deadline = Date.now() + ms
   while (!check()) {
     if (Date.now() > deadline) throw new Error(`timed out waiting until ${what}`)
-    await Bun.sleep(10)
+    await sleep(10)
   }
 }
 
@@ -59,7 +60,7 @@ async function assertStaleSignalIgnored(player: Player, old: AbortController, ta
     expect(player.playing).toBe(true)
     old.abort()
     // Flush microtasks and a macrotask: a stale listener would have rejected the second playback by now.
-    await Bun.sleep(0)
+    await sleep(0)
     expect(settled).toBe(false)
     expect(player.playing).toBe(true)
     controller.abort()

@@ -1,7 +1,7 @@
 // The release tarball ships NOTICE next to bundles that inline third-party code. This test builds the server entry with
 // the same options as scripts/bundle.mjs, collects the packages that actually end up in the bundle (including packages
 // inlined by a bundled dist, such as zod inside plugin-contract), and requires the exact heading and verbatim licence.
-import { describe, expect, test } from "bun:test"
+import { describe, expect, test } from "vitest"
 import { build } from "esbuild"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"

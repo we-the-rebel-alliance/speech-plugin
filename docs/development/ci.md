@@ -1,27 +1,46 @@
 # CI
 
 Every check runs on the organisation's own runners, the `boxd-public` scale set, because this repository is public. No
-job uses a GitHub-hosted runner, and every action is pinned by commit.
+job uses a GitHub-hosted runner, and the reusable workflows pin every action by commit.
+
+## The reusable workflows
+
+The plugins' CI, docs and release live once, in
+[we-the-rebel-alliance/.github](https://github.com/we-the-rebel-alliance/.github), and this repository calls them at the
+commit it reviewed, `494b0603415be54b4028b4c33e4f64b1a3d98266`. They are documented in that repository's
+[reusable workflows reference](https://github.com/we-the-rebel-alliance/.github/blob/master/docs/reference/reusable-workflows.md).
+
+A called workflow reports its checks as `<caller> / <callee>`. The organisation's ruleset requires a check named exactly
+`ci`, so the job that calls the plugin CI is `plugin` (`plugin / check`, `plugin / docs`, and so on), and a top-level
+job named `ci` needs it.
 
 ## The required check
 
-`ci` is the one required check, and it fails closed. The `docs` job builds the site and the `check` job runs the code
-gate; `ci` needs both, runs with `if: always()`, and fails unless each one succeeded. A failed or skipped job therefore
+`ci` is the one required check, and it fails closed. It needs `plugin`, the reusable plugin CI, and `bun`, this
+repository's own job; `ci` runs with `if: always()` and fails unless both succeeded. A failed or skipped job therefore
 fails `ci`, instead of skipping it green.
 
 | Job | Runs |
 | --- | --- |
-| `docs` | `mkdocs build --strict` with the pinned requirements in `docs/requirements.txt` |
-| `check` | the whole gate: the committed dist check, then `npm run check` |
-| `ci` | the aggregate required check; it fails unless both `docs` and `check` succeeded |
+| `plugin` | the organisation's reusable plugin CI: its `check` gate, `docs`, `actionlint`, an OpenCode `install` smoke test, and its own aggregate |
+| `bun` | the three suites that need Bun: `npm run test:host`, `npm run conformance` and `npm run test:pack` |
+| `ci` | the aggregate required check; it fails unless both `plugin` and `bun` succeeded |
+
+The reusable `check` gate runs `npm ci --ignore-scripts`, `npm run lint`, `npm run typecheck`, `npm run bundle` with
+`git diff --exit-code dist/`, `npm test` on Node 24, `npx --no-install plugin-kit check` and
+`npx --no-install plugin-kit docs --check`. The unit tests run on Node through `vitest`; only the host, conformance and
+pack suites need Bun, so they are the job of this repository.
 
 ## The workflows
 
-- `ci.yml` runs on every pull request and on a push to `master`. Its three jobs are above.
-- `docs.yml` runs on a push to `master` and on a manual run. It builds the site strictly and publishes it to GitHub
-  Pages. The deploy job carries the condition, so a manual run from another branch builds and stops.
-- `release.yml` runs on a tag `v*`. It checks that the tag names `package.json`'s version, runs the gate, and publishes
-  the GitHub Release. See [Release](release.md).
+- `ci.yml` runs on every pull request, on a push to `master` and in the merge queue (`merge_group`). Its three jobs are
+  above.
+- `docs.yml` runs on a push to `master` and on a manual run, and calls `reusable-docs-publish.yml`, which builds the
+  site strictly, configures Pages and deploys it only from a push to `master`. The deploy job carries the condition, so
+  a manual run from another branch builds and stops.
+- `release.yml` runs on a tag `v*` and calls `reusable-plugin-release.yml`, which checks that the tag is on `master` and
+  names `package.json`'s version, takes the conformance report from the committed `dist/`, writes `SHA256SUMS` by bare
+  filename and creates a non-draft GitHub Release. See [Release](release.md).
 
 ## Pull requests
 

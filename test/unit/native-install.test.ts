@@ -1,6 +1,6 @@
 // The install asks for the pinned engine only when the cache does not hold a verified copy. A copy with no engine pin,
 // and a platform with no build, are refused before anything is asked or fetched.
-import { describe, expect, test } from "bun:test"
+import { describe, expect, test } from "vitest"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"

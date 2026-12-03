@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test"
+import { describe, expect, test } from "vitest"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { renderGeneratedDocs } from "@we-the-rebel-alliance/plugin-contract/conformance"
@@ -14,7 +14,6 @@ const FILES = [
   "README.md",
   "AGENTS.md",
   "CONTRIBUTING.md",
-  "SECURITY.md",
   "CHANGELOG.md",
   "LICENSE",
   "NOTICE",

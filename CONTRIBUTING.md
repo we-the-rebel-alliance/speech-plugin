@@ -1,13 +1,13 @@
 # Contributing
 
 Voice is a plugin for [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) v0 and follows the
-[plugin standard](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/plugin-standard.md). Read
+[plugin standard](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/reference/plugin-standard.md). Read
 `AGENTS.md` before changing anything.
 
 ## Setup
 
-Requires Node 24 and Bun 1.4.x; a real engine run on Linux also needs glibc 2.39 or newer and the ALSA runtime
-(`libasound2t64` on Ubuntu 24.04).
+Requires Node 24 and Bun 1.4.x; the unit tests run on Node, and Bun runs the host, conformance and pack suites. A real
+engine run on Linux also needs glibc 2.39 or newer and the ALSA runtime (`libasound2t64` on Ubuntu 24.04).
 
 ```bash
 npm ci
@@ -26,8 +26,7 @@ full check under the machine's lock when another check may be running:
 flock -w 7200 /tmp/opencode/kit-check.lock -c 'npm run check'
 ```
 
-The docs site builds with the pinned requirements; CI's `docs` job runs the same command, and the required `ci` check
-needs it:
+The docs site builds with the pinned requirements; the reusable CI's `docs` job runs the same command:
 
 ```bash
 python3 -m venv .venv

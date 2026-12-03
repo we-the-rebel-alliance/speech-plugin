@@ -1,8 +1,9 @@
-import { describe, expect, test } from "bun:test"
+import { describe, expect, test } from "vitest"
 import { createHash } from "node:crypto"
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
+import { setTimeout as sleep } from "node:timers/promises"
 import { installModels } from "../../src/provider/install.js"
 import { ModelStore } from "../../src/provider/assets.js"
 import { SpeechEngine } from "../../src/provider/index.js"
@@ -16,7 +17,7 @@ async function waitFor(ready: () => boolean, timeoutMs: number) {
   const deadline = Date.now() + timeoutMs
   while (!ready()) {
     if (Date.now() > deadline) throw new Error("timed out waiting for the fake engine")
-    await Bun.sleep(20)
+    await sleep(20)
   }
 }
 const dir = () => mkdtempSync(join(tmpdir(), "voice-sec-"))

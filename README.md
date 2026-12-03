@@ -155,9 +155,9 @@ python3 -m venv .venv
 .venv/bin/mkdocs build --strict
 ```
 
-CI runs the same gate in the `check` job and the site in the `docs` job, and the required `ci` check needs both, so a
-site that does not build cannot merge. [CONTRIBUTING.md](CONTRIBUTING.md) has the pull request rules, the
-manifest-first order for a new capability and the release steps.
+CI runs the same gate through the organisation's reusable plugin CI, on `boxd-public`, and the required `ci` check
+needs every job, so a site that does not build cannot merge. [CONTRIBUTING.md](CONTRIBUTING.md) has the pull request
+rules, the manifest-first order for a new capability and the release steps.
 
 ## Release
 
