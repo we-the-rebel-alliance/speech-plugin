@@ -5,13 +5,16 @@
  *
  *   node scripts/brand-guard.mjs             check the tree
  *   node scripts/brand-guard.mjs --json      print the findings as JSON
- *   node scripts/brand-guard.mjs --self-test prove the guard catches a planted name and a stale allowlist entry
+ *   node scripts/brand-guard.mjs --self-test prove the guard catches a planted name, a name in a path, a prefixed
+ *                                            identifier and a stale allowlist entry
  *
- * Tests, fixtures, docs, evals, scripts, CI config, history and built output are not runtime code. A name the
- * allowlist does not hold fails, and so does an entry the tree no longer writes, so the allowlist can only fall.
+ * Tests, fixtures, docs, evals, scripts, CI config, history and built output are not runtime code. A name is read
+ * wherever it appears, in the file's path as well as its text, and inside a longer identifier such as `my_<name>_helper`
+ * or `foo<Name>`, because a product's name rides a prefix as easily as a suffix. A name the allowlist does not hold
+ * fails, and so does an entry the tree no longer writes, so the allowlist can only fall.
  */
 import { execFileSync } from "node:child_process"
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 
@@ -22,7 +25,9 @@ const EXCEPT_DIRS = new Set(["test", "tests", "fixtures", "docs", "evals", "scri
 const EXCEPT_FILES = new Set(["CHANGELOG.md", "package-lock.json"])
 /** The words the platform's products own, assembled here so this file writes none of them. */
 export const BRANDS = [["jel", "ly"].join(""), ["to", "qan"].join(""), ["ru", "ne"].join("")]
-const TOKEN = new RegExp(`(?<![\\w-])(?:${BRANDS.join("|")})[-\\w.+]*`, "giu")
+// No lookbehind: a name inside a longer identifier is still the product's name, so `my_<name>_helper` and
+// `foo<Name>` are caught, and so is a name at the start of a word, after an underscore, or in a path.
+const TOKEN = new RegExp(`(?:${BRANDS.join("|")})[-\\w.+]*`, "giu")
 const VERSION = /^\d+\.\d+\.\d+$/u
 
 /** Every tracked runtime file, in sorted order, including a new file not yet committed. */
@@ -36,7 +41,7 @@ export function runtimeFiles(root = ROOT) {
     .sort()
 }
 
-/** The product names a file writes, lower-cased, once each. */
+/** The product names a text writes, lower-cased, once each. A name inside a longer identifier is read too. */
 export function namesIn(text) {
   return new Set([...text.matchAll(TOKEN)].map((match) => match[0].toLowerCase().replace(/\.+$/u, "")))
 }
@@ -59,11 +64,11 @@ export function readAllowlist(file = ALLOWLIST) {
   return allowed
 }
 
-/** Every name a file writes that the allowlist does not name for it, and every entry the tree no longer writes. */
+/** Every name a file writes, in its path or its text, that the allowlist does not name, and every stale entry. */
 export function brandFindings(files, allowed, root = ROOT, read = (file) => readFileSync(path.join(root, file), "utf8")) {
   const findings = []
   for (const file of files) {
-    const actual = namesIn(read(file))
+    const actual = new Set([...namesIn(file), ...namesIn(read(file))])
     const permitted = allowed.get(file) ?? new Set()
     for (const name of actual) {
       if (!permitted.has(name)) findings.push({ file, name, reason: "not in the allowlist" })
@@ -92,7 +97,7 @@ export function removalProblems(document, current = JSON.parse(readFileSync(path
   return problems
 }
 
-/** A temporary tree with one runtime file, and an allowlist beside it, for the self-test. */
+/** A temporary tree with runtime files and an allowlist beside it, for the self-test. */
 function selfTest() {
   const root = mkdtempSync(path.join(tmpdir(), "brand-guard-"))
   try {
@@ -105,11 +110,32 @@ function selfTest() {
       throw new Error("the guard did not catch a planted name")
     }
     if (caught.some((finding) => finding.file === "clean.ts")) throw new Error("the guard reported a clean file")
+
+    // A name in a file's path alone is a name the repository carries.
+    const named = path.join(root, `${BRANDS[2]}-helper.ts`)
+    writeFileSync(named, 'export const value = 1\n')
+    const inPath = brandFindings([`${BRANDS[2]}-helper.ts`], new Map(), root)
+    if (!inPath.some((finding) => finding.file === `${BRANDS[2]}-helper.ts` && finding.reason === "not in the allowlist")) {
+      throw new Error("the guard did not catch a name in a file's path")
+    }
+
+    // A name inside a longer identifier is still that product's name: a snake_case and a camelCase one.
+    const prefixed = path.join(root, "prefixed.ts")
+    writeFileSync(prefixed, `export const my_${BRANDS[0]}_helper = 1\nexport const foo${BRANDS[1]}Value = 2\n`)
+    const inside = brandFindings(["prefixed.ts"], new Map(), root)
+    for (const name of [BRANDS[0], BRANDS[1]]) {
+      if (!inside.some((finding) => finding.file === "prefixed.ts" && finding.name.startsWith(name))) {
+        throw new Error(`the guard did not catch a prefixed identifier holding ${name}`)
+      }
+    }
+
     const allowlist = path.join(root, "brand-allowlist.json")
     writeFileSync(allowlist, JSON.stringify({ removeIn: { test: "1.0.0" }, allowed: { test: { "clean.ts": [BRANDS[1]] } } }))
     const stale = brandFindings(["clean.ts"], readAllowlist(allowlist), root)
     if (!stale.some((finding) => finding.reason.includes("no longer writes"))) throw new Error("the guard did not catch a stale allowlist entry")
-    console.log(`brand-guard: self-test ok (${BRANDS.length} names, a planted one caught, a stale entry caught, a clean file passed)`)
+    console.log(
+      `brand-guard: self-test ok (${BRANDS.length} names, a planted one caught, a name in a path caught, a prefixed identifier caught, a stale entry caught, a clean file passed)`,
+    )
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

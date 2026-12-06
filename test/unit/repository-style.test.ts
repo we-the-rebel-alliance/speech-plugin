@@ -21,8 +21,13 @@ const CONTRACT = ["For", "Not for", "Publishes", "Consumes", "Run by"]
 // file as a word of its own.
 const APP = ["Jel", "ly"].join("")
 const ARTIFACTS = ["to", "qan artifacts"].join("")
+/** The deploy repository's old slug, which the legacy pattern refuses; it is assembled here so this file carries none. */
+const DEPLOY_SLUG = ["hey", APP.toLowerCase(), "-deploy"].join("")
 const LEGACY: readonly { readonly what: string; readonly pattern: RegExp }[] = [
-  { what: "an old repository path", pattern: /(?<!@)\bjoe-broadhead\/(?:opencode-[a-z0-9-]+|messaging|heyjelly-deploy|[a-z0-9-]+-plugin)\b/ },
+  {
+    what: "an old repository path",
+    pattern: new RegExp(`(?<!@)\\bjoe-broadhead/(?:opencode-[a-z0-9-]+|messaging|${DEPLOY_SLUG}|[a-z0-9-]+-plugin)\\b`),
+  },
   { what: "an old package name", pattern: /(?<![\w/@])opencode-mem(?:ory)?\b/ },
   { what: "a package name outside code", pattern: /@joe-broadhead\/[a-z0-9-]+/ },
   { what: "the app's old name", pattern: new RegExp(`\\bhey[\\s-]*${APP}\\b`, "i") },
@@ -264,21 +269,35 @@ describe("the repository style", () => {
   test("the release workflow calls the reusable plugin release with contents: write", () => {
     const workflow = parseYaml(read(".github/workflows/release.yml")) as {
       readonly on?: { readonly push?: { readonly tags?: readonly string[] } }
-      readonly jobs?: Record<string, { readonly uses?: string; readonly with?: Record<string, string>; readonly permissions?: Record<string, string> }>
+      readonly jobs?: Record<string, {
+        readonly uses?: string
+        readonly with?: Record<string, string>
+        readonly permissions?: Record<string, string>
+        readonly steps?: readonly unknown[]
+      }>
     }
     expect(workflow.on?.push?.tags).toEqual(["v*"])
     const release = workflow.jobs?.["release"]
     expect(release?.uses).toBe(`we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@${REUSABLE}`)
     expect(release?.with).toEqual({ runner: "boxd-public" })
     expect(release?.permissions).toEqual({ contents: "write" })
-    // The bare-name SHA256SUMS, the tag on master and `v${version}` checks, and the non-draft Release come from the
-    // reusable workflow: nothing here rebuilds dist/ or writes a checksum or a Release itself. Comment lines are
-    // dropped first, so a note that names the reusable workflow's own step is not read as a step of this one.
-    const text = read(".github/workflows/release.yml")
-      .split(/\r?\n/)
-      .filter((line) => !line.trimStart().startsWith("#"))
-      .join("\n")
-    for (const own of ["sha256sum", "npm pack", "gh release", "npm run bundle"]) expect(text).not.toContain(own)
+    // A job that calls a reusable workflow takes no steps of its own, so nothing here can rebuild dist/, write a
+    // checksum or create a Release. The bare-name SHA256SUMS, the tag on master and `v${version}` checks and the
+    // non-draft Release all come from the reusable workflow.
+    expect(release?.steps).toBeUndefined()
+    // Comment lines are dropped first, so a note that names the reusable workflow's own step is not read as a step of
+    // this one; a real `run:` step that names any of these still fails.
+    const scan = (text: string) =>
+      text
+        .split(/\r?\n/)
+        .filter((line) => !line.trimStart().startsWith("#"))
+        .join("\n")
+    const own = ["sha256sum", "npm pack", "gh release", "npm run bundle"]
+    for (const step of own) {
+      // The scan proves it catches a hand-written step, so a later one cannot slip through the note above.
+      expect(scan(`  release:\n    steps:\n      - run: ${step} -- * > SHA256SUMS\n`)).toContain(step)
+    }
+    for (const step of own) expect(scan(read(".github/workflows/release.yml"))).not.toContain(step)
   })
 
   test("every reusable workflow and every action is pinned by commit", () => {
@@ -392,9 +411,15 @@ describe("the repository style", () => {
   test("no brand word appears in the repository's prose, source, tests or scripts, and no allowance names one", () => {
     // Built from parts so the scan never reads a banned name as a literal, and no name sits in this file as a word.
     const names = [["jel", "ly"].join(""), ["to", "qan"].join(""), ["ru", "ne"].join("")]
-    const pattern = new RegExp(`\\b(?:${names.join("|")})\\b`, "i")
-    // The scan proves itself: a planted name is caught, and a clean line passes.
+    // A substring scan, not a word scan: a name rides a prefix as easily as a suffix, so a snake_case helper or a
+    // screaming-case constant is a name the repository carries. The script's own `scripts/brand-guard.mjs` reads the
+    // same way.
+    const pattern = new RegExp(`${names.join("|")}`, "i")
+    // The scan proves itself: a planted name is caught at the start of a word, after an underscore, and inside a
+    // snake_case identifier or a screaming-case constant, and a clean line passes.
     expect(pattern.test(`a ${names[0]} name`)).toBe(true)
+    expect(pattern.test(`export const my_${names[0]}_helper = 1`)).toBe(true)
+    expect(pattern.test(`const ${names[1].toUpperCase()}_BRAND = 1`)).toBe(true)
     expect(pattern.test("a clean line")).toBe(false)
     const files = [
       "README.md",
