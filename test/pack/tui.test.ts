@@ -145,7 +145,7 @@ describe("the built terminal UI", () => {
     expect(shown).toContain("Voicestatus")
     expect(shown).toContain("Connection:Engine0.0.24(unverified)")
     expect(shown).toContain("Access:Microphoneauthorized·FixtureMic")
-    expect(shown).toContain("Tools:3registered·2readable")
+    expect(shown).toContain("Tools:4registered·3readable")
     expect(shown).toContain("Nextstep:Run/voice-install")
     const modal = layers.filter((layer) => layer.mode === "modal").at(-1)!
     modal.commands.find((command) => command.bind === "r")!.run()

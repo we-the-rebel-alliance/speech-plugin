@@ -7,8 +7,8 @@ name: Release
 #
 # The organisation's reusable plugin release workflow builds and publishes it: it checks that the tag is on the default
 # branch and names the package's version, takes plugin-kit's conformance report from the committed dist/, packs the
-# package, writes SHA256SUMS by bare filename, checks the files against it and creates a non-draft Release. The caller
-# grants `contents: write` for the Release; nothing here rebuilds dist/ or names a file.
+# package, writes SHA256SUMS by bare filename, checks the files with `sha256sum -c SHA256SUMS` and creates a non-draft
+# Release. The caller grants `contents: write` for the Release; nothing here rebuilds dist/ or names a file.
 
 on:
   push:

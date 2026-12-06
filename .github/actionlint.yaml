@@ -1,0 +1,9 @@
+# The organisation's runner labels, so actionlint knows a workflow that asks for one. Every job in this repository runs
+# on `boxd-public`, because the repository is public (decision 0025); the other labels are the org's own labels, kept
+# here so a workflow that names one is read rather than refused.
+self-hosted-runner:
+  labels:
+    - boxd
+    - boxd-public
+    - boxd-windows
+    - boxd-deploy

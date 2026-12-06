@@ -1,6 +1,6 @@
 # Capabilities
 
-Voice is a tools-only plugin: three methods, no sources, no actions and no bus events.
+Voice is a tools-only plugin: four methods, one local action, no sources and no bus events.
 
 <!-- generated:capabilities -->
 ### Methods
@@ -9,6 +9,7 @@ Voice is a tools-only plugin: three methods, no sources, no actions and no bus e
 |---|---|---|---|
 | `status` | read | none | — |
 | `doctor` | read | none | — |
+| `plan_speak` | read | none | — |
 | `speak` | write | none | — |
 
 ### Sources
@@ -18,7 +19,9 @@ Voice is a tools-only plugin: three methods, no sources, no actions and no bus e
 
 ### Actions
 
-None.
+| Action | Effect | Preview | Commit |
+|---|---|---|---|
+| `voice.speak` | local | `plan_speak` | `speak` |
 
 ### Bus events
 
@@ -29,29 +32,35 @@ None.
 
 - **`status`** is the contract's closed shape (contract §11) and nothing else: the name, the version, the host range,
   the state, the empty account list, the agents whose rules miss the generated ones, and one next step. Voice signs in
-  to nothing, so `accounts` is always `[]` and `needs_sign_in` never applies. While something still needs doing — the
-  engine, the models, a microphone grant — the next step is the one problem and the state is `error`; when nothing is
+  to nothing, so `accounts` is always `[]` and `needs_sign_in` never applies. While something still needs doing (the
+  engine, the models, a microphone grant), the next step is the one problem and the state is `error`; when nothing is
   left, the state is `ready` and the next step is `null`.
-- **`doctor`** is the rich report behind the dialog and `/voice-status`: the engine's path, version, source and
+- **`doctor`** is the rich report behind the window and `/voice-status`: the engine's path, version, source and
   verification, the model cache and each model's state, the microphone permission and the input/output device names, the
   dictation key and submit mode, the access level, the tool counts, the unguarded agents and the one next step. It is a
   read: local paths and device names are the person's own machine. It never prints a token.
-- **`speak`** reads text aloud on this machine: `{ text }`, one to 5,000 characters. It synthesizes to a temporary file
-  in the plugin cache, plays it, and deletes it on every path. It sends nothing to a model and keeps nothing.
+- **`plan_speak`** is the preview of the one action: `{ text }`, one to 5,000 characters. It writes nothing and speaks
+  nothing. It answers the exact text and voice the commit will use, so a person confirms what will be said.
+- **`speak`** is the commit: it takes only the `planId` that `plan_speak` answered. It reads the planned text aloud on
+  this machine, synthesizes to a temporary file in the plugin cache, plays it, and deletes the file on every path. It
+  sends nothing to a model and keeps nothing.
 
-## Why there is no plan/commit and no bus event
+## The one action
 
-`speak` changes nothing an app could re-read: it plays audio on the local speaker and keeps no record. There is no
-preview to show (the text is the change, and it is already in the call), no provider write to confirm, and no capability
-to nudge. The access level still governs it: it asks under `ask-changes` and is off under `read-only`, through the
-contract's generated rules, and a non-read RPC call needs an ask or an action grant.
+`voice.speak` is the only write, and it is declared in `capabilities.actions` with effect `local`: it changes nothing
+beyond this machine and reaches no one. Its preview is `plan_speak`, a read that writes nothing, and its commit is
+`speak`, a different method that takes only the plan. A person or an app can therefore preview the exact text and voice,
+and commit that same plan, without trusting a value the preview did not show.
+
+The access level still governs the commit: it asks under `ask-changes` and is off under `read-only`, through the
+contract's generated rules, and a non-read RPC call needs an ask or a host-signed action grant.
 
 ## Not methods
 
-Dictation (`/voice-dictate`, the keybind), `/voice-speak`, `/voice-status`, `/voice-install` and the `/voice` dialog are
+Dictation (`/voice-dictate`, the keybind), `/voice-speak`, `/voice-status`, `/voice-install` and the `/voice` window are
 the person's own actions in the terminal UI. They are documented in the README and the skill, and are deliberately
 outside `capabilities`: `methods` classifies what an agent or app can call.
 
 ## Accounts and sources
 
-None. The plugin declares no account mechanism and no sources: `sources: []`, `actions: []`, `events: {}`.
+None. The plugin declares no account mechanism and no sources: `sources: []` and `events: {}`.

@@ -9,8 +9,9 @@ silent, they decide.
 
 Local voice for OpenCode, powered by the pinned Aurum engine. It reports the
 engine, the model cache, the microphone and the one next step (`status`, and the richer `doctor`), reads text aloud on
-the machine (`speak`), and provides dictation in the terminal UI (a key, `/voice-dictate`) outside the method surface.
-There is no provider API, no MCP server and no account: audio stays on the machine and a recording is never kept.
+the machine (the `voice.speak` action: `plan_speak` previews, `speak` commits), and provides dictation in the terminal UI
+(a key, `/voice-dictate`) outside the method surface. There is no provider API, no MCP server and no account: audio stays
+on the machine and a recording is never kept.
 
 ## Names
 
@@ -18,7 +19,7 @@ There is no provider API, no MCP server and no account: audio stays on the machi
 |---|---|
 | Plugin id, tool namespace, RPC id | `voice` |
 | TUI plugin id | `voice-tui` |
-| Permission actions | `voice.status`, `voice.doctor`, `voice.speak` |
+| Permission actions, and the one action id | `voice.status`, `voice.doctor`, `voice.plan_speak`, `voice.speak` |
 | Commands | `/voice`, `/voice-status`, `/voice-install`, `/voice-dictate`, `/voice-speak` |
 | Cache root | `<platform cache>/voice-plugin` |
 | Accounts | none |
@@ -34,6 +35,7 @@ There is no provider API, no MCP server and no account: audio stays on the machi
 | `npx plugin-kit docs` | regenerates the generated doc sections from the manifest |
 | `npx plugin-kit record` | replays the recording and redacts `fixtures/conformance.json` |
 | `npx plugin-kit release <version>` | local check plus a `0.0.x` tag; the owner pushes it, CI publishes |
+| `node scripts/brand-guard.mjs` | no runtime file names a product of ours; `--self-test` proves the guard |
 | `.venv/bin/mkdocs build --strict` | builds the docs site (see Docs below) |
 
 Build before `plugin-kit check`: T1 loads `exports["./server"]` from `dist/`.
@@ -42,8 +44,8 @@ Build before `plugin-kit check`: T1 loads `exports["./server"]` from `dist/`.
 
 ```
 src/index.ts        Plugin.define({ id: "voice", setup }) → assertHost → register → commands
-src/tui.tsx         the second plugin, id "voice-tui": dialog, keymap, dictation, auto-speak
-src/handlers/       status, doctor and speak; the handler table in index.ts
+src/tui.tsx         the second plugin, id "voice-tui": window, keymap, dictation, auto-speak
+src/handlers/       status, doctor and speak (plan_speak previews, speak commits); the handler table in index.ts
 src/provider/       the engine: binary resolution, models, sidecar, player, recorder, doctor, release
 src/dictation/      the dictation flow and its pure state machine
 src/options.ts      options and the manifest's defaults
@@ -64,14 +66,15 @@ test/pack           the packed tarball installs and both entries load
    tests and `npx plugin-kit docs`. Never register a tool or an RPC method by hand.
 2. **One register call.** `src/index.ts` calls `assertHost` then `register`. Handlers never call `ctx.tool`, `ctx.rpc`,
    `ctx.permission.assert` or `ctx.mcp`; the register owns the doors.
-3. **Classify truthfully.** `status` and `doctor` are `read`; `speak` is `write`. No `pinned`, no `agent: false`, no
-   `operations` (there is no provider API).
+3. **Classify truthfully.** `status`, `doctor` and the `plan_speak` preview are `read`; `speak` is `write` and commits
+   `plan_speak`. Every write-capable method is a declared action, with a titled input schema. No `pinned`, no
+   `agent: false`, no `operations` (there is no provider API).
 4. **Status is closed.** `status` answers exactly `STATUS_SCHEMA` through `statusAnswer` from `accounts`. The product
    facts go in `doctor`, never in `status`.
 5. **Errors** read `CODE: What happened. Next step: What to do.` Use the contract's codes only. The internal speech
    codes (`ENGINE_MISSING`, `MODEL_MISSING`, …) stay inside `src/provider/` and are carried as the what and next step.
 6. **Untrusted data:** engine and host text is data. Redact it with `src/redact.ts` before it reaches a message, a log,
-   `doctor` or the dialog.
+   `doctor` or the window.
 7. **No secrets anywhere:** code, fixtures, docs, logs or status. No test prints a credential.
 8. **Greenfield:** no compatibility code, legacy paths, deprecated aliases, dead code or app-specific code.
 9. **One endpoint.** The engine binary, its release and the model pins are named only in `src/provider/` and
@@ -90,8 +93,9 @@ test/pack           the packed tarball installs and both entries load
   `{ ok: false, error }` and never throws. Do not keep state written after `register` returned, and do not read an access
   handle: `registration.access` and `call.access` do not exist.
 - **Reuse the schemas.** `STATUS_SCHEMA` from `accounts` is the `status` answer. Copying it into the plugin is drift.
-- **Writes are confirmed.** `speak` is non-read: over RPC it needs an answered ask or a valid action grant. An allow
-  rule alone is refused.
+- **Writes are confirmed.** `speak` is non-read and commits the `plan_speak` preview of the one `voice.speak` action:
+  over RPC it needs an answered ask or a valid action grant. An allow rule alone is refused. `speak` takes only the
+  `planId` the preview answered, and every value it writes is a value the person saw.
 
 ## The native build
 

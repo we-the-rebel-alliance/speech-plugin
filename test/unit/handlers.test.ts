@@ -11,7 +11,7 @@ import { DEFAULTS, type Options } from "../../src/options.js"
 const manifest = (JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { capabilities: Manifest }).capabilities
 const options = { ...(DEFAULTS as unknown as Options) }
 
-const call = (agents: readonly string[] = []): MethodCall =>
+const call = (agents: readonly string[] = [], plan?: unknown): MethodCall =>
   ({
     sessionID: "ses",
     agent: "build",
@@ -20,6 +20,7 @@ const call = (agents: readonly string[] = []): MethodCall =>
     signal: new AbortController().signal,
     progress: async () => undefined,
     account: "default",
+    ...(plan === undefined ? {} : { plan }),
     bus: { name: "voice", emit: async () => ({ ok: true }) },
     unguardedAgents: async () => ({ ok: true, agents }),
     door: "tool",
@@ -49,8 +50,36 @@ function provider(engine: Engine | undefined, facts: Awaited<ReturnType<Provider
 const handlers = (engine: Engine | undefined, facts?: Awaited<ReturnType<Provider["facts"]>>) =>
   createHandlers({ provider: provider(engine, facts), manifest, version: "0.0.0", options, keybind: "ctrl+space", hostVersion: "2.4.1" })
 
+const plan = (text = "hello", voice = "Luna") => ({ method: "speak", output: { text, voice }, changes: [], trust: "untrusted" })
+
+describe("plan_speak", () => {
+  test("answers the exact text and voice the commit will use, and speaks nothing", async () => {
+    const answer = await handlers(undefined).plan_speak.run({ text: "hello" }, call())
+    expect(answer).toEqual({
+      method: "speak",
+      output: { text: "hello", voice: "Luna" },
+      changes: ["Read 5 characters aloud on this machine."],
+      trust: "untrusted",
+    })
+  })
+
+  test("whitespace is nothing to read", async () => {
+    const failure = await handlers(undefined).plan_speak.run({ text: "   " }, call()).then(() => undefined, (error: unknown) => error)
+    expect(String(failure)).toContain("INPUT_INVALID")
+  })
+
+  test("the input schema takes one to 5,000 characters and nothing else", () => {
+    const schema = z.fromJSONSchema(handlers(undefined).plan_speak.input as never)
+    expect(schema.safeParse({ text: "hello" }).success).toBe(true)
+    expect(schema.safeParse({ text: "" }).success).toBe(false)
+    expect(schema.safeParse({ text: "x".repeat(5_001) }).success).toBe(false)
+    expect(schema.safeParse({ text: "hello", account: "work" }).success).toBe(false)
+    expect(schema.safeParse({}).success).toBe(false)
+  })
+})
+
 describe("speak", () => {
-  test("synthesizes, plays and releases the temporary file", async () => {
+  test("synthesizes, plays and releases the planned text", async () => {
     const calls: string[] = []
     const engine: Engine = {
       synthesize: async (text) => {
@@ -60,7 +89,7 @@ describe("speak", () => {
       play: async (path) => void calls.push(`play:${path}`),
       release: async (path) => void calls.push(`release:${path}`),
     }
-    const answer = await handlers(engine).speak.run({ text: "hello" }, call())
+    const answer = await handlers(engine).speak.run({ planId: "plan_1" }, call([], plan("hello")))
     expect(answer).toEqual({ played: true, seconds: 1.5, voice: "Luna" })
     expect(calls).toEqual(["synthesize:hello", "play:/tmp/speech.wav", "release:/tmp/speech.wav"])
   })
@@ -74,34 +103,34 @@ describe("speak", () => {
       },
       release: async (path) => void released.push(path),
     }
-    const failure = await handlers(engine).speak.run({ text: "hello" }, call()).then(() => undefined, (error: unknown) => error)
+    const failure = await handlers(engine).speak.run({ planId: "plan_1" }, call([], plan())).then(() => undefined, (error: unknown) => error)
     expect(String(failure)).toContain("UNAVAILABLE")
     expect(released).toEqual(["tmp/speech.wav"].map((path) => `/${path}`))
   })
 
-  test("an absent engine is UNAVAILABLE with the install step", async () => {
-    const failure = await handlers(undefined).speak.run({ text: "hello" }, call()).then(() => undefined, (error: unknown) => error)
-    expect(String(failure)).toContain("UNAVAILABLE")
-    expect(String(failure)).toContain("/voice-install")
-  })
-
-  test("whitespace is nothing to read", async () => {
+  test("a commit without a plan, or with a plan that names no text, is PLAN_INVALID", async () => {
     const engine: Engine = {
       synthesize: async () => ({ path: "/tmp/x.wav", spoken: "x", durationMs: 1, voice: "Luna" }),
       play: async () => undefined,
       release: async () => undefined,
     }
-    const failure = await handlers(engine).speak.run({ text: "   " }, call()).then(() => undefined, (error: unknown) => error)
-    expect(String(failure)).toContain("INPUT_INVALID")
+    const absent = await handlers(engine).speak.run({ planId: "plan_1" }, call()).then(() => undefined, (error: unknown) => error)
+    expect(String(absent)).toContain("PLAN_INVALID")
+    const empty = await handlers(engine).speak.run({ planId: "plan_1" }, call([], plan("   "))).then(() => undefined, (error: unknown) => error)
+    expect(String(empty)).toContain("PLAN_INVALID")
   })
 
-  test("the input schema takes one to 5,000 characters and nothing else", () => {
+  test("an absent engine is UNAVAILABLE with the install step", async () => {
+    const failure = await handlers(undefined).speak.run({ planId: "plan_1" }, call([], plan())).then(() => undefined, (error: unknown) => error)
+    expect(String(failure)).toContain("UNAVAILABLE")
+    expect(String(failure)).toContain("/voice-install")
+  })
+
+  test("the commit takes only the planId plan_speak answered", () => {
     const schema = z.fromJSONSchema(handlers(undefined).speak.input as never)
-    expect(schema.safeParse({ text: "hello" }).success).toBe(true)
-    expect(schema.safeParse({ text: "" }).success).toBe(false)
-    expect(schema.safeParse({ text: "x".repeat(5_001) }).success).toBe(false)
-    expect(schema.safeParse({ text: "hello", account: "work" }).success).toBe(false)
+    expect(schema.safeParse({ planId: "plan_1" }).success).toBe(true)
     expect(schema.safeParse({}).success).toBe(false)
+    expect(schema.safeParse({ planId: "plan_1", text: "hello" }).success).toBe(false)
   })
 })
 

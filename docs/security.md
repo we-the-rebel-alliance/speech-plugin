@@ -1,12 +1,12 @@
 # Security
 
-Voice is local. No account, no API key, no provider URL, and no network call in `status`, `doctor`, `speak` or
-dictation. The only network calls are an install: the pinned engine from its upstream Aurum release, and the pinned
-models from the hosts `manifest/models.json` names.
+Voice is local. No account, no API key, no provider URL, and no network call in `status`, `doctor`, `plan_speak`,
+`speak` or dictation. The only network calls are an install: the pinned engine from its upstream Aurum release, and the
+pinned models from the hosts `manifest/models.json` names.
 
 ## What leaves the machine
 
-Nothing but an install request. `/voice-install` (or the dialog's install) asks once, naming the files, the size and the
+Nothing but an install request. `/voice-install` (or the window's install) asks once, naming the files, the size and the
 hosts, and then downloads:
 
 - the engine from the upstream Aurum release, verified by size and SHA-256 against `manifest/aurum.json`;
@@ -36,13 +36,14 @@ paths are kept in `doctor` because they are the person's own machine; a token is
 
 `options.access` is the ceiling: `all`, `ask-changes` or `read-only`. The contract generates one rule per method after
 each agent's base allow, so a later rule of the person's wins. `speak` asks under `ask-changes` and is off under
-`read-only`; `status` and `doctor` always run. An agent that lacks the generated rules is named in `status` and never
-patched.
+`read-only`; `status`, `doctor` and `plan_speak` always run. An agent that lacks the generated rules is named in
+`status` and never patched.
 
-`speak` is class `write`. Over RPC (door 3) it needs one of the contract's two confirmations: an answered permission ask
-in a session, or a host-signed action grant; an allow rule alone is refused with `PERMISSION_DENIED`. A person's
-`/voice-install` is their own command: it asks through the permission gate, naming the hosts and the size, before
-anything is fetched.
+`voice.speak` is the one declared action, with effect `local`. `plan_speak` is its preview and writes nothing; `speak`
+is class `write` and commits the plan. Over RPC (door 3) the commit needs one of the contract's two confirmations: an
+answered permission ask in a session, or a host-signed action grant; an allow rule alone is refused with
+`PERMISSION_DENIED`. A person's `/voice-install` is their own command: it asks through the permission gate, naming the
+hosts and the size, before anything is fetched.
 
 ## Reporting
 

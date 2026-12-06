@@ -4,8 +4,8 @@ Voice has two plugin definitions and a host-agnostic provider:
 
 ```
 src/index.ts            server part: assertHost → register → /voice-status and /voice-install
-src/tui.tsx             terminal UI part: the dialog, the keymap, dictation and read-aloud
-src/handlers/           status, doctor and speak: input schemas, answers, and the next step
+src/tui.tsx             terminal UI part: the window, the keymap, dictation and read-aloud
+src/handlers/           status, doctor and speak (preview and commit): schemas, answers, and the next step
 src/provider/           Aurum: the sidecar, the recorder, the player, models, the doctor, the pinned release
 src/dictation/          the one dictation flow and its pure state machine
 src/options.ts          the plugin's options, with the manifest's defaults
@@ -22,10 +22,11 @@ the shared code inlined and only the host's modules external.
 
 1. `assertHost(ctx, manifest)` refuses an OpenCode release outside `>=2.4.1 <2.5.0` with `HOST_UNTESTED`, unless
    `allowUntestedHost` is set.
-2. `register(ctx, manifest, handlers)` wires `status`, `doctor` and `speak` through doors 1–3: an agent tool in the
-   `voice` namespace, `tools.voice.<method>` in Code Mode and automations, and `POST /api/rpc/voice/<method>`. The same
-   call generates the access rules from `methods` and `access`, and builds the bus writer (`call.bus`) even though this
-   plugin declares no events.
+2. `register(ctx, manifest, handlers)` wires `status`, `doctor`, `plan_speak` and `speak` through doors 1 to 3: an agent
+   tool in the `voice` namespace, `tools.voice.<method>` in Code Mode and automations, and
+   `POST /api/rpc/voice/<method>`. The same call generates the access rules from `methods` and `access`, and builds the
+   bus writer (`call.bus`) even though this plugin declares no events. `plan_speak` and `speak` are the preview and the
+   commit of the one `voice.speak` action.
 3. The packaged `skills/voice/SKILL.md` is registered in setup through `ctx.skill.transform`: OpenCode 2.4.1 does not
    scan an installed plugin package for skills, so a package that only ships the file lists no skill.
 4. `/voice-status` and `/voice-install` are person-facing commands, registered with `ctx.command`; they are outside
@@ -44,12 +45,12 @@ OpenCode TUI process
 
 OpenCode server process
   voice plugin
-    ├─ tools + RPC: status, doctor, speak
+    ├─ tools + RPC: status, doctor, plan_speak, speak
     └─ commands: /voice-status, /voice-install
 ```
 
 The two parts are separate processes and share no sidecar and no temp folder; each removes only its own. The TUI builds
-the doctor model from the shared module for its dialog (the contract's RPC envelope needs a session, and the dialog can
+the doctor model from the shared module for its window (the contract's RPC envelope needs a session, and the window can
 open with none); the server's `doctor` method answers the same model over door 3 for apps.
 
 ## The engine
@@ -83,7 +84,7 @@ before the engine first reads them. `assetsDir` takes precedence for a pre-seede
 `status` is the contract's closed shape: name, version, host, state, the empty account list, the unguarded agents and
 one next step. `doctor` is the product model: the engine facts (path, version, source, verification, a coded error), the
 model cache, the microphone permission and device names, the dictation key and submit mode, the access level, the tool
-counts and the problems. The dialog, `/voice-status` and the TUI read `doctor`; every app that needs the contract's
+counts and the problems. The window, `/voice-status` and the TUI read `doctor`; every app that needs the contract's
 shape reads `status`.
 
 The status state is `error` while a next step remains (the contract derives `error` from its problems) and `ready` when
@@ -91,8 +92,9 @@ nothing is left. Voice has no accounts, so `needs_sign_in` never applies.
 
 ## Errors
 
-Every handler failure uses the contract's codes: `INPUT_INVALID` for a bad call, `UNAVAILABLE` for an engine, model or
-playback failure, `HOST_UNTESTED` at the host gate, `OPTIONS_INVALID` at setup. The internal speech codes
+Every handler failure uses the contract's codes: `INPUT_INVALID` for a bad call, `PLAN_INVALID` for a commit without its
+preview's plan, `UNAVAILABLE` for an engine, model or playback failure, `HOST_UNTESTED` at the host gate,
+`OPTIONS_INVALID` at setup. The internal speech codes
 (`ENGINE_MISSING`, `MODEL_MISSING`, `SIDECAR_FAILED`, …) never cross a door; their meaning travels in the message's
 what and next step, and `doctor` names them precisely.
 

@@ -422,9 +422,9 @@ describe("engine disposal during a held render", () => {
       env: { FAKE_AURUM_DELAY_MS: "5000", FAKE_AURUM_LOG: log },
     })
     try {
-      const handler = speakHandler({ provider: { engine } as never })
+      const handler = speakHandler({ provider: { engine } as never, options: { voice: "Luna" } })
       const speaking = handler.run(
-        { text: "hello" },
+        { planId: "plan_1" },
         {
           sessionID: "ses_1",
           agent: "build",
@@ -433,6 +433,7 @@ describe("engine disposal during a held render", () => {
           signal: new AbortController().signal,
           progress: async () => undefined,
           account: "default",
+          plan: { method: "speak", output: { text: "hello", voice: "Luna" }, changes: [], trust: "untrusted" },
           bus: { name: "voice", emit: async () => ({ ok: true }) },
           access: { level: "all", aliases: ["default"], rules: [], problems: [], dispose: async () => undefined },
           unguardedAgents: async () => [],

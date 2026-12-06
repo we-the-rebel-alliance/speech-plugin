@@ -2,6 +2,7 @@
 // jobs, and no legacy word in prose. `scripts/repository-check` in principles checks the same rules from outside; this
 // test keeps them true between runs, so a pull request that breaks one fails the repository's own gate.
 import { describe, expect, test } from "vitest"
+import { createHash } from "node:crypto"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { parse as parseYaml } from "yaml"
@@ -48,6 +49,43 @@ function markdownFiles(directory: string): string[] {
     const path = `${directory}/${entry.name}`
     if (entry.isDirectory()) found.push(...markdownFiles(path))
     else if (entry.name.endsWith(".md")) found.push(path)
+  }
+  return found
+}
+
+/** Every file below a directory, relative to the repository root. */
+function treeFiles(directory: string): string[] {
+  const found: string[] = []
+  for (const entry of readdirSync(`${root}${directory}`, { withFileTypes: true })) {
+    const path = `${directory}/${entry.name}`
+    if (entry.isDirectory()) found.push(...treeFiles(path))
+    else found.push(path)
+  }
+  return found
+}
+
+/** The SHA-256 of a file, as its attribution pins it. */
+function sha256(path: string): string {
+  return createHash("sha256").update(readFileSync(`${root}${path}`)).digest("hex")
+}
+
+/** Every property of a JSON Schema, at every depth, that names no title. */
+function untitled(schema: unknown, path = "$"): string[] {
+  if (typeof schema !== "object" || schema === null || Array.isArray(schema)) return []
+  const record = schema as Record<string, unknown>
+  const found: string[] = []
+  const properties = record["properties"]
+  if (typeof properties === "object" && properties !== null && !Array.isArray(properties)) {
+    for (const [name, child] of Object.entries(properties as Record<string, unknown>)) {
+      const property = typeof child === "object" && child !== null ? (child as Record<string, unknown>) : {}
+      if (typeof property["title"] !== "string" || property["title"].trim() === "") found.push(`${path}.properties.${name}`)
+      found.push(...untitled(child, `${path}.properties.${name}`))
+    }
+  }
+  for (const key of ["items", "additionalProperties", "$defs", "definitions"]) found.push(...untitled(record[key], `${path}.${key}`))
+  for (const key of ["oneOf", "anyOf", "allOf"]) {
+    const list = record[key]
+    if (Array.isArray(list)) for (const [index, child] of list.entries()) found.push(...untitled(child, `${path}.${key}[${index}]`))
   }
   return found
 }
@@ -131,7 +169,7 @@ describe("the repository style", () => {
     expect(requirements.filter((line) => !line.includes("=="))).toEqual([])
   })
 
-  test("CI calls the reusable plugin workflow, and the required ci check fails closed over every job", () => {
+  test("CI calls the reusable plugin workflow, builds the site and runs the brand guard, and the required ci check fails closed", () => {
     type Job = {
       readonly uses?: string
       readonly with?: Record<string, string | boolean>
@@ -139,7 +177,7 @@ describe("the repository style", () => {
       readonly if?: string
       readonly "runs-on"?: string
       readonly env?: Record<string, string>
-      readonly steps?: readonly { readonly run?: string; readonly env?: Record<string, string> }[]
+      readonly steps?: readonly { readonly run?: string; readonly uses?: string; readonly env?: Record<string, string> }[]
     }
     const workflow = parseYaml(read(".github/workflows/ci.yml")) as {
       readonly on?: Record<string, unknown>
@@ -157,6 +195,19 @@ describe("the repository style", () => {
     expect(bun?.["runs-on"]).toBe("boxd-public")
     const suites = (bun?.steps ?? []).map((step) => step.run ?? "")
     for (const suite of ["npm run test:host", "npm run conformance", "npm run test:pack"]) expect(suites).toContain(suite)
+    // The site is built here too, for the face proof the standard asks of every repository.
+    const docs = workflow.jobs?.["docs"]
+    expect(docs?.["runs-on"]).toBe("boxd-public")
+    const docsSteps = (docs?.steps ?? []).map((step) => step.run ?? "").join("\n")
+    expect(docsSteps).toContain("mkdocs build --strict")
+    expect(docsSteps).toContain('--md-code-font: "OpenMono"')
+    expect(docsSteps).toContain("site/fonts/openmono/")
+    // The brand guard runs in a job the required check needs, with its self-test.
+    const brand = workflow.jobs?.["brand"]
+    expect(brand?.["runs-on"]).toBe("boxd-public")
+    const brandSteps = (brand?.steps ?? []).map((step) => step.run ?? "").join("\n")
+    expect(brandSteps).toContain("node scripts/brand-guard.mjs --self-test")
+    expect(brandSteps).toContain("node scripts/brand-guard.mjs")
     // A called workflow reports as `<caller> / <callee>`, and the ruleset needs a check named exactly `ci`: the calling
     // job is `plugin`, and the top-level `ci` job is the only one named for the required check.
     const callers = Object.entries(workflow.jobs ?? {})
@@ -167,31 +218,44 @@ describe("the repository style", () => {
     expect(ci?.uses).toBeUndefined()
     expect(ci?.if).toBe("always()")
     const needs = typeof ci?.needs === "string" ? [ci.needs] : [...(ci?.needs ?? [])]
-    expect(needs.sort()).toEqual(["bun", "plugin"])
+    expect(needs.sort()).toEqual(["brand", "bun", "docs", "plugin"])
     const env = Object.assign({}, ci?.env, ...(ci?.steps ?? []).map((step) => step.env ?? {}))
-    expect(env["PLUGIN_RESULT"]).toBe("${{ needs.plugin.result }}")
-    expect(env["BUN_RESULT"]).toBe("${{ needs.bun.result }}")
+    expect(env["RESULTS"]).toBe("${{ join(needs.*.result, ' ') }}")
     const script = ci?.steps?.map((step) => step.run ?? "").join("\n") ?? ""
-    expect(script).toContain('if [ "$PLUGIN_RESULT" != "success" ] || [ "$BUN_RESULT" != "success" ]')
+    expect(script).toContain('for result in $RESULTS')
+    expect(script).toContain('if [ "$result" != "success" ]')
     expect(script).toContain("exit 1")
   })
 
-  test("the docs workflow publishes through the reusable workflow on a push to master only", () => {
+  test("the docs workflow builds the site and deploys to Pages only from a push to master", () => {
     const workflow = parseYaml(read(".github/workflows/docs.yml")) as {
       readonly on?: { readonly push?: { readonly branches?: readonly string[] } }
       readonly permissions?: Record<string, string>
-      readonly jobs?: Record<string, { readonly uses?: string; readonly with?: Record<string, string>; readonly permissions?: Record<string, string> }>
+      readonly jobs?: Record<string, {
+        readonly needs?: string
+        readonly if?: string
+        readonly "runs-on"?: string
+        readonly permissions?: Record<string, string>
+        readonly steps?: readonly { readonly run?: string; readonly uses?: string }[]
+      }>
     }
     expect(workflow.on?.push?.branches).toEqual(["master"])
-    // The job grants Pages and the OIDC token; the reusable workflow holds them.
     expect(workflow.permissions?.["pages"]).toBeUndefined()
-    const pages = workflow.jobs?.["pages"]
-    expect(pages?.uses).toBe(`we-the-rebel-alliance/.github/.github/workflows/reusable-docs-publish.yml@${REUSABLE}`)
-    expect(pages?.with).toEqual({ runner: "boxd-public" })
-    expect(pages?.permissions).toEqual({ pages: "write", "id-token": "write" })
-    // configure-pages, the artefact upload and the deploy come with the reusable workflow, not from a copy here.
-    for (const action of ["actions/configure-pages", "actions/upload-pages-artifact", "actions/deploy-pages"])
-      expect(read(".github/workflows/docs.yml")).not.toContain(action)
+    const build = workflow.jobs?.["build"]
+    expect(build?.["runs-on"]).toBe("boxd-public")
+    const steps = build?.steps ?? []
+    const runs = steps.map((step) => step.run ?? "").join("\n")
+    expect(runs).toContain("mkdocs build --strict")
+    expect(runs).toContain("site/fonts/openmono/")
+    const uses = steps.map((step) => step.uses ?? "")
+    expect(uses).toContain("actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d")
+    expect(uses).toContain("actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9")
+    const deploy = workflow.jobs?.["deploy"]
+    // The deploy job carries the condition, so a manual run on another branch builds and stops.
+    expect(deploy?.needs).toBe("build")
+    expect(deploy?.if).toBe("github.event_name == 'push' && github.ref == 'refs/heads/master'")
+    expect(deploy?.permissions).toEqual({ pages: "write", "id-token": "write" })
+    expect((deploy?.steps ?? []).map((step) => step.uses ?? "")).toContain("actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346")
   })
 
   test("the release workflow calls the reusable plugin release with contents: write", () => {
@@ -207,16 +271,28 @@ describe("the repository style", () => {
     // The bare-name SHA256SUMS, the tag on master and `v${version}` checks, and the non-draft Release come from the
     // reusable workflow: nothing here rebuilds dist/ or writes a checksum or a Release itself.
     const text = read(".github/workflows/release.yml")
-    for (const own of ["sha256sum", "npm pack", "gh release", "npm run bundle"]) expect(text).not.toContain(own)
+    for (const own of ["npm pack", "gh release", "npm run bundle"]) expect(text).not.toContain(own)
   })
 
-  test("every reusable workflow is pinned to the reviewed .github commit", () => {
+  test("every reusable workflow and every action is pinned by commit", () => {
     const names = readdirSync(`${root}.github/workflows`).filter((name) => name.endsWith(".yml"))
     const uses = names.flatMap((name) =>
-      [...read(`.github/workflows/${name}`).matchAll(/^\s*uses:\s*(\S+)$/gm)].map((match) => match[1] ?? ""),
+      [...read(`.github/workflows/${name}`).matchAll(/^\s*uses:\s*(\S+)(?:\s+#.*)?$/gm)].map((match) => match[1] ?? ""),
     )
-    expect(uses.length).toBe(3)
-    for (const use of uses) expect(use).toMatch(new RegExp(`^we-the-rebel-alliance/\\.github/\\.github/workflows/reusable-[a-z-]+\\.yml@${REUSABLE}$`))
+    const reusable = uses.filter((use) => use.startsWith("we-the-rebel-alliance/.github/"))
+    // The plugin CI and the plugin release are the org's; the docs site builds here so the face proof runs here too.
+    expect(reusable.sort()).toEqual([
+      `we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@${REUSABLE}`,
+      `we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@${REUSABLE}`,
+    ])
+    const actions = uses.filter((use) => !use.startsWith("we-the-rebel-alliance/.github/"))
+    expect(actions.length).toBeGreaterThan(0)
+    for (const action of actions) expect(action).toMatch(/^[a-z0-9-]+\/[a-z0-9-]+@[0-9a-f]{40}$/)
+  })
+
+  test("the actionlint config names every runner label", () => {
+    const config = read(".github/actionlint.yaml")
+    for (const label of ["boxd", "boxd-public", "boxd-windows", "boxd-deploy"]) expect(config).toContain(label)
   })
 
   test("the organisation's defaults live once, in .github, and not here", () => {
@@ -259,5 +335,88 @@ describe("the repository style", () => {
   test("the README names no issue, decision or pull request number", () => {
     const lines = prose(read("README.md")).split(/\r?\n/)
     expect(lines.flatMap((line, index) => (/#\d+/.test(line) || /\bD\d{3,4}\b/.test(line) ? [`README.md:${index + 1}`] : []))).toEqual([])
+  })
+
+  test("the site sets code in OpenMono and text in Inter, from its own pinned files", () => {
+    const faces = {
+      openmono: ["OpenMono-Regular.woff2", "OpenMono-Italic.woff2", "OpenMono-SemiBold.woff2", "OpenMono-Bold.woff2"],
+      inter: ["InterVariable.woff2", "InterVariable-Italic.woff2"],
+    }
+    for (const [family, names] of Object.entries(faces)) {
+      for (const face of names) expect({ face, exists: exists(`docs/fonts/${family}/${face}`) }).toEqual({ face, exists: true })
+      expect({ family, licence: exists(`docs/fonts/${family}/OFL.txt`) }).toEqual({ family, licence: true })
+      const attribution = read(`docs/fonts/${family}/ATTRIBUTION.md`)
+      expect({ family, surname: attribution.includes(family === "openmono" ? "anomalyco/openmono" : "rsms/inter") }).toEqual({ family, surname: true })
+      for (const face of names) {
+        // The pin is the file's own digest, so a replaced face fails here before it changes the site's voice.
+        expect({ face, pinned: attribution.includes(`\`${face}\``) && attribution.includes(sha256(`docs/fonts/${family}/${face}`)) }).toEqual({ face, pinned: true })
+      }
+    }
+    const stylesheet = read("docs/stylesheets/extra.css")
+    for (const face of faces.openmono) expect(stylesheet).toContain(`url("../fonts/openmono/${face}")`)
+    for (const face of faces.inter) expect(stylesheet).toContain(`url("../fonts/inter/${face}")`)
+    expect(stylesheet).toContain('--md-code-font: "OpenMono"')
+    expect(stylesheet).toContain('--md-text-font: "Inter"')
+    expect(read("mkdocs.yml")).toMatch(/^\s{2}font: false$/m)
+    // No page, stylesheet or theme asks a font host: a self-hosted site serves every byte it reads.
+    const HOSTS = /fonts\.googleapis\.com|fonts\.gstatic\.com|use\.typekit\.net|fonts\.bunny\.net|fontsource/
+    const pages = ["README.md", "mkdocs.yml", "package.json", ...markdownFiles("docs"), "docs/stylesheets/extra.css"]
+    expect(pages.filter((path) => HOSTS.test(read(path)))).toEqual([])
+  })
+
+  test("every write-capable method is a declared action with a titled input", () => {
+    const manifest = (JSON.parse(read("package.json")) as {
+      capabilities: {
+        methods: Readonly<Record<string, { class: string; plans?: boolean; commits?: string }>>
+        actions: readonly { id: string; effect: string; preview: string; commit: string; input: unknown; output: unknown }[]
+      }
+    }).capabilities
+    const writeMethods = Object.entries(manifest.methods).filter(([, method]) => method.class !== "read").map(([name]) => name)
+    expect(writeMethods.length).toBeGreaterThan(0)
+    expect(writeMethods.filter((method) => manifest.actions.filter((action) => action.commit === method).length !== 1)).toEqual([])
+    for (const action of manifest.actions) {
+      expect({ action: action.id, preview: manifest.methods[action.preview]?.class }).toEqual({ action: action.id, preview: "read" })
+      expect({ action: action.id, plans: manifest.methods[action.preview]?.plans }).toEqual({ action: action.id, plans: true })
+      expect({ action: action.id, commit: manifest.methods[action.commit]?.class !== "read" }).toEqual({ action: action.id, commit: true })
+      expect({ action: action.id, untitled: untitled(action.input) }).toEqual({ action: action.id, untitled: [] })
+    }
+  })
+
+  test("no brand word appears in the repository's prose, source, tests or scripts, and no allowance names one", () => {
+    // Built from parts so the scan never reads a banned name as a literal, and no name sits in this file as a word.
+    const names = [["jel", "ly"].join(""), ["to", "qan"].join(""), ["ru", "ne"].join("")]
+    const pattern = new RegExp(`\\b(?:${names.join("|")})\\b`, "i")
+    // The scan proves itself: a planted name is caught, and a clean line passes.
+    expect(pattern.test(`a ${names[0]} name`)).toBe(true)
+    expect(pattern.test("a clean line")).toBe(false)
+    const files = [
+      "README.md",
+      "AGENTS.md",
+      "CONTRIBUTING.md",
+      "CHANGELOG.md",
+      "NOTICE",
+      "package.json",
+      "mkdocs.yml",
+      ...markdownFiles("docs"),
+      ...treeFiles("skills"),
+      ...treeFiles("src"),
+      ...treeFiles("test"),
+      ...treeFiles("scripts"),
+    ]
+    expect(files.filter((path) => pattern.test(read(path)))).toEqual([])
+    const allowance = ".plugin-kit/forbidden-allow"
+    if (exists(allowance)) {
+      const text = read(allowance).toLowerCase()
+      expect(names.filter((name) => text.includes(name))).toEqual([])
+    }
+  })
+
+  test("the package publishes nothing to npm", () => {
+    const pkg = JSON.parse(read("package.json")) as { private?: boolean; publishConfig?: unknown }
+    expect(pkg.private).toBe(true)
+    expect(pkg.publishConfig).toBeUndefined()
+    expect(exists(".npmrc")).toBe(false)
+    const workflows = treeFiles(".github/workflows").map(read).join("\n")
+    expect(workflows).not.toContain("npm publish")
   })
 })

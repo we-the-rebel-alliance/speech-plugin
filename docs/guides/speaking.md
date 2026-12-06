@@ -1,19 +1,21 @@
 # Speaking aloud
 
-Voice reads text on this machine. The `speak` method is the one agent-facing path, and the terminal UI has
+Voice reads text on this machine. The `voice.speak` action is the one agent-facing path, and the terminal UI has
 `/voice-speak` and `autoSpeak` over the same one.
 
-## The `speak` method
+## The `voice.speak` action
 
-`speak` takes `{ text }`, one to 5,000 characters, and is class `write`. It synthesizes the text to a temporary file in
-the plugin cache, plays it on the machine's speaker, and deletes the file on every path. It sends nothing to a model
-and keeps nothing.
+The action has a preview and a commit. `plan_speak` takes `{ text }`, one to 5,000 characters, and is class `read`: it
+writes nothing and speaks nothing, and answers the exact text and voice the commit will use. `speak` takes only the
+`planId` that `plan_speak` answered: it synthesizes the planned text to a temporary file in the plugin cache, plays it on
+the machine's speaker, and deletes the file on every path. It sends nothing to a model and keeps nothing.
 
 ```js
-await tools.voice.speak({ text: "The build passed." })
+const plan = await tools.voice.plan_speak({ text: "The build passed." })
+await tools.voice.speak({ planId: plan.planId })
 ```
 
-Over RPC the call needs one of the contract's two confirmations, an answered permission ask in a session or a
+Over RPC the commit needs one of the contract's two confirmations, an answered permission ask in a session or a
 host-signed action grant. An allow rule alone is refused with `PERMISSION_DENIED`.
 
 ## In the terminal UI
@@ -26,7 +28,7 @@ host-signed action grant. An allow rule alone is refused with `PERMISSION_DENIED
 
 `options.access` is the person's ceiling. A later rule of their own still wins.
 
-| Level | `status`, `doctor` | `speak` |
+| Level | `status`, `doctor`, `plan_speak` | `speak` |
 | --- | --- | --- |
 | `all` (default) | runs | runs |
 | `ask-changes` | runs | asks first |

@@ -43,7 +43,7 @@ describe("doctor", () => {
     expect(answer.models.tts?.name).toBe("kitten")
     expect(answer.microphone).toEqual({ permission: "authorized", input: "Studio Mic", output: null })
     expect(answer.dictation).toEqual({ keybind: "ctrl+shift+space", submit: "send" })
-    expect(answer.tools).toEqual({ registered: 3, readable: 2 })
+    expect(answer.tools).toEqual({ registered: 4, readable: 3 })
     expect(answer.privacy).toEqual({ audioLeavesMachine: false, keepRecordings: false, transcriptHistory: false })
     expect(answer.nextStep).toBeNull()
   })

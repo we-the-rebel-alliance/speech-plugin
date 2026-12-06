@@ -70,7 +70,7 @@ describe("the documentation set", () => {
     expect(normalise(block("docs/configuration.md", "configuration"))).toBe(normalise(rendered.configuration))
   })
 
-  test("the package version is the newest CHANGELOG release, above 0.0.0", () => {
+  test("the package version is the newest CHANGELOG release", () => {
     const changelog = read("CHANGELOG.md")
     expect(changelog).toMatch(/^# Changelog/m)
     const headings = [...changelog.matchAll(/^## (\S+)/gm)].map((match) => match[1])

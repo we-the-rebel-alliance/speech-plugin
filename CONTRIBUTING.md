@@ -39,7 +39,7 @@ python3 -m venv .venv
 Development and tests use `test/fixtures/fake-aurum.mjs` through `VOICE_AURUM_PATH`; it answers the sidecar protocol,
 the recorder, the player and the doctor. A real engine can be used with `aurumPath` or `VOICE_AURUM_PATH`.
 
-The maintainer's native check — `node scripts/build-native.mjs --ensure` — downloads this computer's pinned Aurum engine
+The maintainer's native check, `node scripts/build-native.mjs --ensure`, downloads this computer's pinned Aurum engine
 from the upstream address in `manifest/aurum.json` and verifies its size and SHA-256. There is no repository variable
 and no mirror; the installed plugin's `/voice-install` reads the same pin and downloads from the same upstream address.
 `.cache/` is git-ignored and never committed.
