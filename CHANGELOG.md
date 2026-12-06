@@ -4,7 +4,7 @@
 
 Voice is a local voice plugin for OpenCode on plugin-contract v0. It signs in to nothing, reads no source and emits no
 bus event: it reports the speech engine, the models and the machine's microphone, and reads text aloud. Dictation and the
-dialog stay in the terminal UI.
+window stay in the terminal UI.
 
 ### Added
 
@@ -22,6 +22,6 @@ dialog stay in the terminal UI.
   deletes the temporary WAV on every path, and answers `UNAVAILABLE` with the engine's next step when it cannot.
 - The pinned Aurum 0.0.24 engine and the speech models are downloaded only by `/voice-install`, verified by size and
   SHA-256, and cached under `voice-plugin`; `status` and `doctor` work without them.
-- The terminal UI keeps the keybind, `/voice-dictate`, `/voice-speak`, the `/voice` dialog, auto-speak and the opt-in
+- The terminal UI keeps the keybind, `/voice-dictate`, `/voice-speak`, the `/voice` window, auto-speak and the opt-in
   transcript history.
 - Docs, the `voice` skill and `AGENTS.md` written for this release; the generated sections come from the manifest.

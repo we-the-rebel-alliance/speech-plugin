@@ -31,8 +31,8 @@ set `access: "ask-changes"` the approval is the yes, so do not ask in chat as we
 to 5,000 characters, and commit the planId the preview answered; never make one up.
 
 A refusal means nothing was spoken: `UNAVAILABLE` names the engine, model or playback problem and its next step,
-`INPUT_INVALID` means the text was empty or over the limit, and `PLAN_INVALID` means the plan is missing or already
-used. Say that, plan the text again, and offer the text instead.
+`INPUT_INVALID` means the text was empty or over the limit, `PLAN_INVALID` means there is no such plan, and `PLAN_USED`
+means it was committed already. Say that, plan the text again, and offer the text instead.
 
 Do not call the action to "test" the voice, to read your own reasoning, or on every reply. Use it when the user asks for
 it, or when `autoSpeak` is on, which the plugin handles itself.
@@ -41,7 +41,7 @@ it, or when `autoSpeak` is on, which the plugin handles itself.
 
 Dictation happens in the terminal UI: a key, `/voice-dictate`, or the palette's **Voice: dictate**. You cannot start a
 microphone turn, and you must not pretend one happened. If the user asks how to dictate, tell them the key from
-`tools.voice.doctor` and that a pause sends the transcript, or opens a review dialog when `submit` is `review`.
+`tools.voice.doctor` and that a pause sends the transcript, or opens a review window when `submit` is `review`.
 
 ## Access levels
 

@@ -20142,12 +20142,6 @@ var PREVIEW_OUTPUT = {
   required: ["method", "output", "changes", "trust"],
   additionalProperties: false
 };
-var COMMIT_INPUT2 = {
-  type: "object",
-  properties: { planId: { type: "string", minLength: 1 } },
-  required: ["planId"],
-  additionalProperties: false
-};
 var SPEAK_OUTPUT = {
   type: "object",
   properties: {
@@ -20197,7 +20191,7 @@ function planSpeakHandler(input) {
 function speakHandler(input) {
   return {
     description: 'Commit a voice.speak plan: read the planned text aloud on this machine with the local voice. It takes only the planId plan_speak answered, sends nothing to a model and keeps nothing. It runs without asking by default; with access "ask-changes" it asks first.',
-    input: COMMIT_INPUT2,
+    input: COMMIT_INPUT,
     output: SPEAK_OUTPUT,
     async run(_raw, call) {
       const plan = plannedSpeech(call.plan);

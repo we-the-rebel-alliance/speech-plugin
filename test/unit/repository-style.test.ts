@@ -243,6 +243,9 @@ describe("the repository style", () => {
     expect(workflow.permissions?.["pages"]).toBeUndefined()
     const build = workflow.jobs?.["build"]
     expect(build?.["runs-on"]).toBe("boxd-public")
+    // `configure-pages` reads the Pages configuration with the token, so the build job names both scopes itself; a
+    // job-level block sets every scope it does not name to `none`.
+    expect(build?.permissions).toEqual({ contents: "read", pages: "write" })
     const steps = build?.steps ?? []
     const runs = steps.map((step) => step.run ?? "").join("\n")
     expect(runs).toContain("mkdocs build --strict")
@@ -269,9 +272,13 @@ describe("the repository style", () => {
     expect(release?.with).toEqual({ runner: "boxd-public" })
     expect(release?.permissions).toEqual({ contents: "write" })
     // The bare-name SHA256SUMS, the tag on master and `v${version}` checks, and the non-draft Release come from the
-    // reusable workflow: nothing here rebuilds dist/ or writes a checksum or a Release itself.
+    // reusable workflow: nothing here rebuilds dist/ or writes a checksum or a Release itself. Comment lines are
+    // dropped first, so a note that names the reusable workflow's own step is not read as a step of this one.
     const text = read(".github/workflows/release.yml")
-    for (const own of ["npm pack", "gh release", "npm run bundle"]) expect(text).not.toContain(own)
+      .split(/\r?\n/)
+      .filter((line) => !line.trimStart().startsWith("#"))
+      .join("\n")
+    for (const own of ["sha256sum", "npm pack", "gh release", "npm run bundle"]) expect(text).not.toContain(own)
   })
 
   test("every reusable workflow and every action is pinned by commit", () => {

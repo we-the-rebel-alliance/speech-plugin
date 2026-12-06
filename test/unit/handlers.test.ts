@@ -120,6 +120,21 @@ describe("speak", () => {
     expect(String(empty)).toContain("PLAN_INVALID")
   })
 
+  test("a commit whose plan names another voice is PLAN_INVALID, and speaks nothing", async () => {
+    const calls: string[] = []
+    const engine: Engine = {
+      synthesize: async (text) => {
+        calls.push(`synthesize:${text}`)
+        return { path: "/tmp/x.wav", spoken: text, durationMs: 1, voice: "Luna" }
+      },
+      play: async (path) => void calls.push(`play:${path}`),
+      release: async (path) => void calls.push(`release:${path}`),
+    }
+    const failure = await handlers(engine).speak.run({ planId: "plan_1" }, call([], plan("hello", "Mia"))).then(() => undefined, (error: unknown) => error)
+    expect(String(failure)).toContain("PLAN_INVALID")
+    expect(calls).toEqual([])
+  })
+
   test("an absent engine is UNAVAILABLE with the install step", async () => {
     const failure = await handlers(undefined).speak.run({ planId: "plan_1" }, call([], plan())).then(() => undefined, (error: unknown) => error)
     expect(String(failure)).toContain("UNAVAILABLE")

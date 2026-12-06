@@ -24,6 +24,11 @@ jobs:
     name: build
     runs-on: boxd-public
     timeout-minutes: 15
+    # `configure-pages` reads the repository's Pages configuration with the token, so the build job names both scopes:
+    # a job-level block sets every scope it does not name to `none`.
+    permissions:
+      contents: read
+      pages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

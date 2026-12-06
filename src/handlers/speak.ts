@@ -1,5 +1,5 @@
 import type { MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
-import { refusal, RegisterError } from "@we-the-rebel-alliance/plugin-contract/register"
+import { COMMIT_INPUT, refusal, RegisterError } from "@we-the-rebel-alliance/plugin-contract/register"
 import type { Options } from "../options.js"
 import type { Provider } from "../provider/create.js"
 import { engineFailure } from "../provider/errors.js"
@@ -43,13 +43,6 @@ const PREVIEW_OUTPUT = {
     trust: { type: "string", enum: ["untrusted"] },
   },
   required: ["method", "output", "changes", "trust"],
-  additionalProperties: false,
-} as const
-
-const COMMIT_INPUT = {
-  type: "object",
-  properties: { planId: { type: "string", minLength: 1 } },
-  required: ["planId"],
   additionalProperties: false,
 } as const
 
