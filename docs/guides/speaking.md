@@ -10,6 +10,10 @@ writes nothing and speaks nothing, and answers the exact text and voice the comm
 `planId` that `plan_speak` answered: it synthesizes the planned text to a temporary file in the plugin cache, plays it on
 the machine's speaker, and deletes the file on every path. It sends nothing to a model and keeps nothing.
 
+Both answers carry the same `output` (the text and the voice), marked `trust: "untrusted"`; the commit adds that it
+played and how many seconds it ran. An app that previews and commits through the contract's `act` sees one shape for
+the action, so a person confirms exactly what is spoken.
+
 ```js
 const plan = await tools.voice.plan_speak({ text: "The build passed." })
 await tools.voice.speak({ planId: plan.planId })

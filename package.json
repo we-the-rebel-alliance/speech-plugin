@@ -220,19 +220,24 @@
         "output": {
           "type": "object",
           "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 5000
+            },
+            "voice": {
+              "type": "string",
+              "minLength": 1
+            },
             "played": {
               "type": "boolean"
             },
             "seconds": {
               "type": "number"
-            },
-            "voice": {
-              "type": "string"
             }
           },
           "required": [
-            "played",
-            "seconds",
+            "text",
             "voice"
           ],
           "additionalProperties": false

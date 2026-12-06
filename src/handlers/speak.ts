@@ -25,20 +25,29 @@ const PREVIEW_INPUT = {
   additionalProperties: false,
 } as const
 
+/**
+ * What the one `voice.speak` action answers, and what its preview and its commit both put in `output`: the text a
+ * person confirmed and the voice it is read in, and, once committed, the receipt that it played and for how long.
+ * `capabilities.actions[0].output` states the same shape, and a test holds the two equal.
+ */
+export const SPEECH_OUTPUT = {
+  type: "object",
+  properties: {
+    text: { type: "string", minLength: 1, maxLength: 5_000 },
+    voice: { type: "string", minLength: 1 },
+    played: { type: "boolean" },
+    seconds: { type: "number" },
+  },
+  required: ["text", "voice"],
+  additionalProperties: false,
+} as const
+
 /** What `plan_speak` answers before the register mints its planId, and what the commit reads from `call.plan`. */
 const PREVIEW_OUTPUT = {
   type: "object",
   properties: {
     method: { type: "string", enum: ["speak"] },
-    output: {
-      type: "object",
-      properties: {
-        text: { type: "string", minLength: 1, maxLength: 5_000 },
-        voice: { type: "string", minLength: 1 },
-      },
-      required: ["text", "voice"],
-      additionalProperties: false,
-    },
+    output: SPEECH_OUTPUT,
     changes: { type: "array", maxItems: 1, items: { type: "string", minLength: 1, maxLength: 500 } },
     trust: { type: "string", enum: ["untrusted"] },
   },
@@ -46,14 +55,14 @@ const PREVIEW_OUTPUT = {
   additionalProperties: false,
 } as const
 
+/** The commit's answer: the action's output and the contract's `trust`, which every answer an app reads carries. */
 const SPEAK_OUTPUT = {
   type: "object",
   properties: {
-    played: { type: "boolean" },
-    seconds: { type: "number" },
-    voice: { type: "string" },
+    output: SPEECH_OUTPUT,
+    trust: { type: "string", enum: ["untrusted"] },
   },
-  required: ["played", "seconds", "voice"],
+  required: ["output", "trust"],
   additionalProperties: false,
 } as const
 
@@ -124,7 +133,7 @@ export function speakHandler(input: SpeakInput): MethodHandler {
           refusal("UNAVAILABLE", "The local speech engine is not installed, so there is nothing to speak with", "Run /voice-install to download the pinned speech engine, then try again."),
         )
       }
-      let speech: { readonly path: string; readonly durationMs: number; readonly voice: string }
+      let speech: { readonly path: string; readonly durationMs: number }
       try {
         speech = await engine.synthesize(plan.text, { markdown: false })
       } catch (error) {
@@ -143,7 +152,10 @@ export function speakHandler(input: SpeakInput): MethodHandler {
       } finally {
         await engine.release(speech.path)
       }
-      return { played: true, seconds: Math.round(speech.durationMs / 100) / 10, voice: speech.voice }
+      return {
+        output: { text: plan.text, voice: plan.voice, played: true, seconds: Math.round(speech.durationMs / 100) / 10 },
+        trust: "untrusted",
+      }
     },
   }
 }

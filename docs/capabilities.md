@@ -43,7 +43,8 @@ None.
   nothing. It answers the exact text and voice the commit will use, so a person confirms what will be said.
 - **`speak`** is the commit: it takes only the `planId` that `plan_speak` answered. It reads the planned text aloud on
   this machine, synthesizes to a temporary file in the plugin cache, plays it, and deletes the file on every path. It
-  sends nothing to a model and keeps nothing.
+  sends nothing to a model and keeps nothing. Both answers carry the action's `output` (the text and the voice), marked
+  `trust: "untrusted"`; the commit adds that it played and how many seconds it ran.
 
 ## The one action
 

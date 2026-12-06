@@ -90,7 +90,7 @@ describe("speak", () => {
       release: async (path) => void calls.push(`release:${path}`),
     }
     const answer = await handlers(engine).speak.run({ planId: "plan_1" }, call([], plan("hello")))
-    expect(answer).toEqual({ played: true, seconds: 1.5, voice: "Luna" })
+    expect(answer).toEqual({ output: { text: "hello", voice: "Luna", played: true, seconds: 1.5 }, trust: "untrusted" })
     expect(calls).toEqual(["synthesize:hello", "play:/tmp/speech.wav", "release:/tmp/speech.wav"])
   })
 
