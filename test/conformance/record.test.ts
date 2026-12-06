@@ -50,11 +50,11 @@ describe("the conformance recording", () => {
     const handlers = createHandlers({ provider, manifest, version: pkg.version, options, keybind: "ctrl+space", hostVersion: "2.4.1" })
     const status = (await handlers.status.run({}, call)) as Record<string, unknown>
     const fixture = {
-      $comment: "Recorded from the plugin's own handler table with the pinned engine and models present: a tools-only plugin with no accounts, no sources and no bus events.",
+      $comment: "Recorded from the plugin's own handler table with the pinned engine and models present: a tools-only plugin with no accounts, no sources, one local action and no bus events.",
       plugin: pkg.name,
       namespace: manifest.plugin.summary,
       events: { emitted: [], status },
-      rpc: { inputs: { speak: { text: "hello" } } },
+      rpc: { inputs: { plan_speak: { text: "hello" } } },
     }
     const text = `${JSON.stringify(fixture, null, 2)}\n`
     const path = `${root}fixtures/conformance.json`

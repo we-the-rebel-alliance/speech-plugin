@@ -20109,6 +20109,132 @@ var DEFAULT_KEYBIND_MAC = "ctrl+shift+space";
 var DEFAULT_KEYBIND_OTHER = "ctrl+space";
 var defaultKeybind = (platform = process.platform) => platform === "darwin" ? DEFAULT_KEYBIND_MAC : DEFAULT_KEYBIND_OTHER;
 
+// src/handlers/speak.ts
+var TEXT = {
+  type: "string",
+  title: "Text",
+  minLength: 1,
+  maxLength: 5e3,
+  description: "The text to read aloud."
+};
+var PREVIEW_INPUT = {
+  type: "object",
+  properties: { text: TEXT },
+  required: ["text"],
+  additionalProperties: false
+};
+var SPEECH_OUTPUT = {
+  type: "object",
+  properties: {
+    text: { type: "string", minLength: 1, maxLength: 5e3 },
+    voice: { type: "string", minLength: 1 },
+    played: { type: "boolean" },
+    seconds: { type: "number" }
+  },
+  required: ["text", "voice"],
+  additionalProperties: false
+};
+var PREVIEW_OUTPUT = {
+  type: "object",
+  properties: {
+    method: { type: "string", enum: ["speak"] },
+    output: SPEECH_OUTPUT,
+    changes: { type: "array", maxItems: 1, items: { type: "string", minLength: 1, maxLength: 500 } },
+    trust: { type: "string", enum: ["untrusted"] }
+  },
+  required: ["method", "output", "changes", "trust"],
+  additionalProperties: false
+};
+var SPEAK_OUTPUT = {
+  type: "object",
+  properties: {
+    output: SPEECH_OUTPUT,
+    trust: { type: "string", enum: ["untrusted"] }
+  },
+  required: ["output", "trust"],
+  additionalProperties: false
+};
+function plannedSpeech(plan) {
+  const output = typeof plan === "object" && plan !== null ? plan["output"] : void 0;
+  const record3 = typeof output === "object" && output !== null ? output : void 0;
+  const text4 = record3?.["text"];
+  const voice = record3?.["voice"];
+  if (typeof text4 !== "string" || text4.trim() === "" || text4.length > 5e3) {
+    throw new RegisterError(
+      refusal("PLAN_INVALID", "The speech plan carries no text to read aloud", "Plan the speech again, then commit the planId it answers.")
+    );
+  }
+  if (typeof voice !== "string" || voice === "") {
+    throw new RegisterError(
+      refusal("PLAN_INVALID", "The speech plan names no voice", "Plan the speech again, then commit the planId it answers.")
+    );
+  }
+  return { text: text4, voice };
+}
+function planSpeakHandler(input) {
+  return {
+    description: "Preview the voice.speak action: it writes nothing and speaks nothing. It answers the exact text and voice the commit will read aloud, so a person confirms what will be said. Then call speak with the planId it answers.",
+    input: PREVIEW_INPUT,
+    output: PREVIEW_OUTPUT,
+    async run(raw) {
+      const text4 = typeof raw["text"] === "string" ? raw["text"] : "";
+      if (text4.trim() === "") {
+        throw new RegisterError(refusal("INPUT_INVALID", "There is nothing to read aloud", "Pass the text to speak, in the text field."));
+      }
+      return {
+        method: "speak",
+        output: { text: text4, voice: input.options.voice },
+        changes: [`Read ${text4.length} characters aloud on this machine.`],
+        trust: "untrusted"
+      };
+    }
+  };
+}
+function speakHandler(input) {
+  return {
+    description: 'Commit a voice.speak plan: read the planned text aloud on this machine with the local voice. It takes only the planId plan_speak answered, sends nothing to a model and keeps nothing. It runs without asking by default; with access "ask-changes" it asks first.',
+    input: COMMIT_INPUT,
+    output: SPEAK_OUTPUT,
+    async run(_raw, call) {
+      const plan = plannedSpeech(call.plan);
+      if (plan.voice !== input.options.voice) {
+        throw new RegisterError(
+          refusal("PLAN_INVALID", "The voice changed since this speech was planned", "Plan the speech again, then commit the planId it answers.")
+        );
+      }
+      const engine = input.provider.engine;
+      if (engine === void 0) {
+        throw new RegisterError(
+          refusal("UNAVAILABLE", "The local speech engine is not installed, so there is nothing to speak with", "Run /voice-install to download the pinned speech engine, then try again.")
+        );
+      }
+      let speech;
+      try {
+        speech = await engine.synthesize(plan.text, { markdown: false });
+      } catch (error2) {
+        const failure3 = engineFailure(error2);
+        throw new RegisterError(refusal("UNAVAILABLE", failure3.what, failure3.next));
+      }
+      try {
+        if (call.signal.aborted) {
+          throw new RegisterError(refusal("UNAVAILABLE", "Speaking was stopped before it began", "Nothing to do."));
+        }
+        await engine.play(speech.path, { signal: call.signal });
+      } catch (error2) {
+        if (error2 instanceof RegisterError) throw error2;
+        const failure3 = engineFailure(error2);
+        throw new RegisterError(refusal("UNAVAILABLE", failure3.what, failure3.next));
+      } finally {
+        await engine.release(speech.path);
+      }
+      return {
+        output: { text: plan.text, voice: plan.voice, played: true, seconds: Math.round(speech.durationMs / 100) / 10 },
+        trust: "untrusted"
+      };
+    }
+  };
+}
+
 // src/handlers/status.ts
 var hostOf = (input) => input.hostVersion === "" ? "unknown" : input.hostVersion;
 function buildStatus(input, facts, unguarded) {
@@ -20134,77 +20260,19 @@ function statusHandler(input) {
   };
 }
 
-// src/handlers/speak.ts
-var SPEAK_INPUT = {
-  type: "object",
-  properties: {
-    text: { type: "string", minLength: 1, maxLength: 5e3, description: "The text to read aloud." }
-  },
-  required: ["text"],
-  additionalProperties: false
-};
-var SPEAK_OUTPUT = {
-  type: "object",
-  properties: {
-    played: { type: "boolean" },
-    seconds: { type: "number" },
-    voice: { type: "string" }
-  },
-  required: ["played", "seconds", "voice"],
-  additionalProperties: false
-};
-function speakHandler(input) {
-  return {
-    description: 'Read text aloud on this machine with the local voice. It sends nothing to a model and keeps nothing. It runs without asking by default; with access "ask-changes" it asks first.',
-    input: SPEAK_INPUT,
-    output: SPEAK_OUTPUT,
-    async run(raw, call) {
-      const text4 = typeof raw["text"] === "string" ? raw["text"] : "";
-      if (text4.trim() === "") {
-        throw new RegisterError(refusal("INPUT_INVALID", "There is nothing to read aloud", "Pass the text to speak, in the text field."));
-      }
-      const engine = input.provider.engine;
-      if (engine === void 0) {
-        throw new RegisterError(
-          refusal("UNAVAILABLE", "The local speech engine is not installed, so there is nothing to speak with", "Run /voice-install to download the pinned speech engine, then try again.")
-        );
-      }
-      let speech;
-      try {
-        speech = await engine.synthesize(text4, { markdown: false });
-      } catch (error2) {
-        const failure3 = engineFailure(error2);
-        throw new RegisterError(refusal("UNAVAILABLE", failure3.what, failure3.next));
-      }
-      try {
-        if (call.signal.aborted) {
-          throw new RegisterError(refusal("UNAVAILABLE", "Speaking was stopped before it began", "Nothing to do."));
-        }
-        await engine.play(speech.path, { signal: call.signal });
-      } catch (error2) {
-        if (error2 instanceof RegisterError) throw error2;
-        const failure3 = engineFailure(error2);
-        throw new RegisterError(refusal("UNAVAILABLE", failure3.what, failure3.next));
-      } finally {
-        await engine.release(speech.path);
-      }
-      return { played: true, seconds: Math.round(speech.durationMs / 100) / 10, voice: speech.voice };
-    }
-  };
-}
-
 // src/handlers/index.ts
 function createHandlers(input) {
   return {
     status: statusHandler(input),
     doctor: doctorHandler(input),
+    plan_speak: planSpeakHandler(input),
     speak: speakHandler(input)
   };
 }
 
 // src/manifest.ts
-var manifest = { "version": 1, "plugin": { "name": "voice", "title": "Voice", "summary": "Local voice: report the speech engine, models, microphone and next step, and speak text aloud on this machine. Dictation happens in the terminal UI, not through a tool. Audio stays on this machine and no recording is kept. Not for transcribing an audio file (a collector plugin) or meetings.", "vendor": { "id": "we-the-rebel-alliance", "name": "We The Rebel Alliance", "domain": "github.com" }, "icons": [{ "src": "assets/icon.svg", "type": "image/svg+xml" }, { "src": "assets/icon-128.png", "type": "image/png" }, { "src": "assets/icon-256.png", "type": "image/png" }], "host": { "opencode": ">=2.4.1 <2.5.0", "tested": ["2.4.1"] } }, "options": { "type": "object", "properties": { "access": { "title": "Access", "type": "string", "enum": ["all", "ask-changes", "read-only"], "default": "all", "description": "How much the plugin's methods may do: everything, ask before a change, or reads only." }, "allowUntestedHost": { "title": "Allow an untested host", "type": "boolean", "default": false, "description": "Start outside the tested OpenCode range." }, "aurumPath": { "title": "Engine binary", "type": "string", "description": "An Aurum binary to use instead of the pinned engine. It is labelled unverified unless its digest matches." }, "assetsDir": { "title": "Pre-seeded model folder", "type": "string", "description": "A pre-seeded model folder. Files are taken from here and nothing is downloaded." }, "submit": { "title": "Dictation submit mode", "type": "string", "enum": ["send", "review"], "default": "send", "description": "Send a transcript at once, or open a prefilled review dialog first." }, "keybind": { "title": "Dictation key", "type": "string", "description": "The dictation key, in OpenCode's keymap syntax. Defaults to ctrl+shift+space on macOS and ctrl+space elsewhere." }, "autoSpeak": { "title": "Read replies aloud", "type": "boolean", "default": false, "description": "Read every completed reply aloud." }, "voice": { "title": "Voice", "type": "string", "default": "Luna", "description": "The local text-to-speech voice, passed to the engine as --voice." }, "sttModel": { "title": "Speech-to-text model", "type": "string", "default": "tiny-q5_1", "description": "The local speech-to-text model, as Aurum names it." }, "language": { "title": "Spoken language", "type": "string", "default": "auto", "description": "A spoken language code such as en or pt-BR, or auto." }, "maxRecordSeconds": { "title": "Longest recording", "type": "integer", "minimum": 5, "maximum": 120, "default": 120, "description": "The longest one recording may run, in whole seconds from 5 to 120." }, "statusIndicator": { "title": "Listening indicator", "type": "string", "enum": ["toast", "footer"], "default": "toast", "description": "Where the listening state shows: a toast, or a row above the prompt." }, "keepTranscripts": { "title": "Keep transcripts", "type": "boolean", "default": false, "description": "Keep the last 20 transcripts as text in the plugin's storage. Audio is never kept." } }, "additionalProperties": false }, "methods": { "status": { "class": "read", "accounts": "none" }, "doctor": { "class": "read", "accounts": "none" }, "speak": { "class": "write", "accounts": "none" } }, "sources": [], "actions": [], "events": {} };
-var VERSION = "0.0.2";
+var manifest = { "version": 1, "plugin": { "name": "voice", "title": "Voice", "summary": "Local voice: report the speech engine, models, microphone and next step, and speak text aloud on this machine. Dictation happens in the terminal UI, not through a tool. Audio stays on this machine and no recording is kept. Not for transcribing an audio file (a collector plugin) or meetings.", "vendor": { "id": "we-the-rebel-alliance", "name": "We The Rebel Alliance", "domain": "github.com" }, "icons": [{ "src": "assets/icon.svg", "type": "image/svg+xml" }, { "src": "assets/icon-128.png", "type": "image/png" }, { "src": "assets/icon-256.png", "type": "image/png" }], "host": { "opencode": ">=2.4.1 <2.5.0", "tested": ["2.4.1"] } }, "options": { "type": "object", "properties": { "access": { "title": "Access", "type": "string", "enum": ["all", "ask-changes", "read-only"], "default": "all", "description": "How much the plugin's methods may do: everything, ask before a change, or reads only." }, "allowUntestedHost": { "title": "Allow an untested host", "type": "boolean", "default": false, "description": "Start outside the tested OpenCode range." }, "aurumPath": { "title": "Engine binary", "type": "string", "description": "An Aurum binary to use instead of the pinned engine. It is labelled unverified unless its digest matches." }, "assetsDir": { "title": "Pre-seeded model folder", "type": "string", "description": "A pre-seeded model folder. Files are taken from here and nothing is downloaded." }, "submit": { "title": "Dictation submit mode", "type": "string", "enum": ["send", "review"], "default": "send", "description": "Send a transcript at once, or open a prefilled review window first." }, "keybind": { "title": "Dictation key", "type": "string", "description": "The dictation key, in OpenCode's keymap syntax. Defaults to ctrl+shift+space on macOS and ctrl+space elsewhere." }, "autoSpeak": { "title": "Read replies aloud", "type": "boolean", "default": false, "description": "Read every completed reply aloud." }, "voice": { "title": "Voice", "type": "string", "default": "Luna", "description": "The local text-to-speech voice, passed to the engine as --voice." }, "sttModel": { "title": "Speech-to-text model", "type": "string", "default": "tiny-q5_1", "description": "The local speech-to-text model, as Aurum names it." }, "language": { "title": "Spoken language", "type": "string", "default": "auto", "description": "A spoken language code such as en or pt-BR, or auto." }, "maxRecordSeconds": { "title": "Longest recording", "type": "integer", "minimum": 5, "maximum": 120, "default": 120, "description": "The longest one recording may run, in whole seconds from 5 to 120." }, "statusIndicator": { "title": "Listening indicator", "type": "string", "enum": ["toast", "footer"], "default": "toast", "description": "Where the listening state shows: a toast, or a row above the prompt." }, "keepTranscripts": { "title": "Keep transcripts", "type": "boolean", "default": false, "description": "Keep the last 20 transcripts as text in the plugin's storage. Audio is never kept." } }, "additionalProperties": false }, "methods": { "status": { "class": "read", "accounts": "none" }, "doctor": { "class": "read", "accounts": "none" }, "plan_speak": { "class": "read", "accounts": "none", "plans": true }, "speak": { "class": "write", "accounts": "none", "commits": "plan_speak" } }, "sources": [], "actions": [{ "id": "voice.speak", "effect": "local", "preview": "plan_speak", "commit": "speak", "input": { "type": "object", "properties": { "text": { "title": "Text", "type": "string", "minLength": 1, "maxLength": 5e3, "description": "The text to read aloud." } }, "required": ["text"], "additionalProperties": false }, "output": { "type": "object", "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 5e3 }, "voice": { "type": "string", "minLength": 1 }, "played": { "type": "boolean" }, "seconds": { "type": "number" } }, "required": ["text", "voice"], "additionalProperties": false } }], "events": {} };
+var VERSION = "0.0.0";
 
 // src/options.ts
 var TOP_KEYS = [

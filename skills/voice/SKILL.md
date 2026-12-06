@@ -24,33 +24,37 @@ absent, and the microphone can be denied.
 
 ## Speak
 
-`tools.voice.speak` reads text aloud on the user's machine. Every method runs without asking by default, so it just
-speaks; if the user set `access: "ask-changes"` the approval is the yes, so do not ask in chat as well. Pass the text
-the user asked for, up to 5,000 characters.
+Reading aloud is the one `voice.speak` action, in two steps. `tools.voice.plan_speak({ text })` previews it and writes
+nothing: it answers the exact text and voice that will be spoken, and a `planId`. `tools.voice.speak({ planId })` then
+reads that plan aloud on the user's machine. Every method runs without asking by default, so it just speaks; if the user
+set `access: "ask-changes"` the approval is the yes, so do not ask in chat as well. Pass the text the user asked for, up
+to 5,000 characters, and commit the planId the preview answered; never make one up.
 
-A refusal means nothing was spoken: `UNAVAILABLE` names the engine, model or playback problem and its next step, and
-`INPUT_INVALID` means the text was empty or over the limit. Say that and offer the text instead.
+A refusal means nothing was spoken: `UNAVAILABLE` names the engine, model or playback problem and its next step,
+`INPUT_INVALID` means the text was empty or over the limit, `PLAN_INVALID` means there is no such plan, and `PLAN_USED`
+means it was committed already. Say that, plan the text again, and offer the text instead.
 
-Do not call `tools.voice.speak` to "test" the voice, to read your own reasoning, or on every reply. Use it when the user
-asks for it, or when `autoSpeak` is on, which the plugin handles itself.
+Do not call the action to "test" the voice, to read your own reasoning, or on every reply. Use it when the user asks for
+it, or when `autoSpeak` is on, which the plugin handles itself.
 
 ## Dictation is the user's act
 
 Dictation happens in the terminal UI: a key, `/voice-dictate`, or the palette's **Voice: dictate**. You cannot start a
 microphone turn, and you must not pretend one happened. If the user asks how to dictate, tell them the key from
-`tools.voice.doctor` and that a pause sends the transcript, or opens a review dialog when `submit` is `review`.
+`tools.voice.doctor` and that a pause sends the transcript, or opens a review window when `submit` is `review`.
 
 ## Access levels
 
-`all` (the default) runs every method; `ask-changes` asks before `speak` and runs the reads; `read-only` turns `speak`
-off. A later rule of the user's wins. `PERMISSION_DENIED` means the level or the session's rules refuse it: say so, and
-do not look for a way around it.
+`all` (the default) runs every method; `ask-changes` asks before the `speak` commit and runs the reads, `plan_speak`
+included; `read-only` turns `speak` off. A later rule of the user's wins. `PERMISSION_DENIED` means the level or the
+session's rules refuse it: say so, and do not look for a way around it.
 
 ## Not this plugin
 
 - Transcribing an audio file: another plugin's collector.
 - Meetings, calls or cloud realtime voice: not supported here.
-- Reading a file aloud is `tools.voice.speak` with the text, after the file is read with the file tools.
+- Reading a file aloud is the `voice.speak` action with the text, after the file is read with the file tools: plan it,
+  then commit the planId.
 
 ## Privacy
 

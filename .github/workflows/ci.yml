@@ -1,12 +1,15 @@
 name: CI
 
-# Two jobs, and the required check that needs them. `plugin` calls the organisation's reusable plugin CI at the reviewed
-# commit of we-the-rebel-alliance/.github: its `check` job runs the code gate (lint, typecheck, the committed dist check,
-# the unit tests on Node, plugin-kit check and the generated docs check), `docs` builds the site strictly, `actionlint`
-# lints these workflows, `install` proves the pushed commit installs in OpenCode, and its own `ci` job aggregates them.
+# Five jobs, and the required check that needs them. `plugin` calls the organisation's reusable plugin CI at the
+# reviewed commit of we-the-rebel-alliance/.github: its `check` job runs the code gate (lint, typecheck, the committed
+# dist check, the unit tests on Node, plugin-kit check and the generated docs check), `docs` builds the site strictly,
+# `actionlint` lints these workflows, `install` proves the pushed commit installs in OpenCode, and its own `ci` job
+# aggregates them.
 #
 # `bun` runs the three suites that need Bun and that the reusable does not: the host test, the conformance recording and
-# the pack test.
+# the pack test. `docs` builds the site here too, for the face check the standard asks of every repository: the built
+# site carries its own OpenMono and Inter faces and asks no font host. `brand` runs the brand guard, and proves it
+# catches a planted name and a stale allowlist entry.
 #
 # A called workflow reports its checks as `<caller> / <callee>`, so the calling job is `plugin`, and the organisation's
 # ruleset needs a check named exactly `ci`: the top-level `ci` job below. It carries `if: always()` and fails unless
@@ -64,23 +67,71 @@ jobs:
       - run: npm run conformance
       - run: npm run test:pack
 
+  docs:
+    name: docs
+    runs-on: boxd-public
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned docs tools
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/docs"
+          "$RUNNER_TEMP/docs/bin/pip" install --disable-pip-version-check -r docs/requirements.txt
+          echo "$RUNNER_TEMP/docs/bin" >> "$GITHUB_PATH"
+      - name: Build the site
+        run: mkdocs build --strict
+      - name: The site carries its faces and asks no font host
+        run: |
+          set -euo pipefail
+          for file in OpenMono-Regular.woff2 OpenMono-Italic.woff2 OpenMono-SemiBold.woff2 OpenMono-Bold.woff2; do
+            test -f "site/fonts/openmono/${file}"
+          done
+          test -f site/fonts/openmono/OFL.txt
+          test -f site/fonts/inter/InterVariable.woff2
+          test -f site/fonts/inter/InterVariable-Italic.woff2
+          test -f site/fonts/inter/OFL.txt
+          grep -q -- '--md-code-font: "OpenMono"' site/stylesheets/extra.css
+          grep -q -- '--md-text-font: "Inter"' site/stylesheets/extra.css
+          if grep -rIlE 'fonts\.googleapis\.com|fonts\.gstatic\.com' site; then
+            echo "the built site asks a font host" >&2
+            exit 1
+          fi
+
+  brand:
+    name: brand
+    runs-on: boxd-public
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The guard catches a planted name and a stale entry, and the tree is clean
+        run: |
+          set -euo pipefail
+          node scripts/brand-guard.mjs --self-test
+          node scripts/brand-guard.mjs
+
   ci:
     name: ci
     # Fail closed: a skipped job is not a pass for a required check, so the aggregate always runs and compares the
     # result of each job it needs.
     if: always()
-    needs: [plugin, bun]
+    needs: [plugin, bun, docs, brand]
     runs-on: boxd-public
     timeout-minutes: 5
     steps:
       - name: Every job passed
         env:
-          PLUGIN_RESULT: ${{ needs.plugin.result }}
-          BUN_RESULT: ${{ needs.bun.result }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           set -euo pipefail
-          echo "plugin is $PLUGIN_RESULT and bun is $BUN_RESULT"
-          if [ "$PLUGIN_RESULT" != "success" ] || [ "$BUN_RESULT" != "success" ]; then
-            echo "plugin is $PLUGIN_RESULT and bun is $BUN_RESULT; both must succeed"
-            exit 1
-          fi
+          echo "The jobs ended: $RESULTS"
+          for result in $RESULTS; do
+            if [ "$result" != "success" ]; then
+              echo "A job did not pass: $result"
+              exit 1
+            fi
+          done

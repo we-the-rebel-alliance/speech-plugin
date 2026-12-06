@@ -13,10 +13,10 @@ read out without an account, an API key or a cloud speech provider. Voice is a p
 - [Installation](getting-started/installation.md): add the plugin, then download the pinned engine and models once.
 - [Quickstart](getting-started/quickstart.md): the first dictation and the first reply read aloud.
 - [Configuration](configuration.md): every option and its default.
-- [Dictation](guides/dictation.md): the key, the review dialog and the transcript history.
-- [Speaking aloud](guides/speaking.md): the `speak` method, `/voice-speak` and auto-speak.
+- [Dictation](guides/dictation.md): the key, the review window and the transcript history.
+- [Speaking aloud](guides/speaking.md): the `voice.speak` action, `/voice-speak` and auto-speak.
 - [The engine and models](guides/engine.md): the pinned engine, the cache and the overrides.
-- [Capabilities](capabilities.md): the three methods and their classes.
+- [Capabilities](capabilities.md): the four methods, their classes and the one action.
 - [Security](security.md): what stays on the machine.
 
 ## The two paths
@@ -37,7 +37,7 @@ takes text, synthesizes it on the machine and plays it.
 
 ## Status
 
-`/voice-status` prints the status model and `/voice` opens a dialog over the same facts: the engine, the models, the
+`/voice-status` prints the status model and `/voice` opens a window over the same facts: the engine, the models, the
 microphone and the one next step. The `doctor` method is the full report behind both.
 
 ## What stays local

@@ -1,6 +1,6 @@
 {
   "name": "@we-the-rebel-alliance/voice-plugin",
-  "version": "0.0.2",
+  "version": "0.0.0",
   "private": true,
   "type": "module",
   "description": "Local voice for OpenCode: report the speech engine, models and microphone, and speak text aloud on the machine",
@@ -116,7 +116,7 @@
             "review"
           ],
           "default": "send",
-          "description": "Send a transcript at once, or open a prefilled review dialog first."
+          "description": "Send a transcript at once, or open a prefilled review window first."
         },
         "keybind": {
           "title": "Dictation key",
@@ -183,13 +183,67 @@
         "class": "read",
         "accounts": "none"
       },
+      "plan_speak": {
+        "class": "read",
+        "accounts": "none",
+        "plans": true
+      },
       "speak": {
         "class": "write",
-        "accounts": "none"
+        "accounts": "none",
+        "commits": "plan_speak"
       }
     },
     "sources": [],
-    "actions": [],
+    "actions": [
+      {
+        "id": "voice.speak",
+        "effect": "local",
+        "preview": "plan_speak",
+        "commit": "speak",
+        "input": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "title": "Text",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 5000,
+              "description": "The text to read aloud."
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 5000
+            },
+            "voice": {
+              "type": "string",
+              "minLength": 1
+            },
+            "played": {
+              "type": "boolean"
+            },
+            "seconds": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "text",
+            "voice"
+          ],
+          "additionalProperties": false
+        }
+      }
+    ],
     "events": {}
   },
   "devDependencies": {

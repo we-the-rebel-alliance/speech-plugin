@@ -10,7 +10,7 @@ refused with `OPTIONS_INVALID` at setup, and no option value is echoed in an err
 | `allowUntestedHost` | boolean | `false` | Start outside the tested OpenCode range. |
 | `aurumPath` | string | — | An Aurum binary to use instead of the pinned engine. It is labelled unverified unless its digest matches. |
 | `assetsDir` | string | — | A pre-seeded model folder. Files are taken from here and nothing is downloaded. |
-| `submit` | `send` \| `review` | `"send"` | Send a transcript at once, or open a prefilled review dialog first. |
+| `submit` | `send` \| `review` | `"send"` | Send a transcript at once, or open a prefilled review window first. |
 | `keybind` | string | — | The dictation key, in OpenCode's keymap syntax. Defaults to ctrl+shift+space on macOS and ctrl+space elsewhere. |
 | `autoSpeak` | boolean | `false` | Read every completed reply aloud. |
 | `voice` | string | `"Luna"` | The local text-to-speech voice, passed to the engine as --voice. |
@@ -27,7 +27,7 @@ The defaults read every tool aloud without asking, and dictation sends on pause:
 
 ```jsonc
 {
-  "plugins": [{ "package": "github:we-the-rebel-alliance/voice-plugin#v0.0.2" }]
+  "plugins": [{ "package": "github:we-the-rebel-alliance/voice-plugin#v0.0.0" }]
 }
 ```
 
@@ -36,7 +36,7 @@ Ask before speech on a shared machine:
 ```jsonc
 {
   "plugins": [
-    { "package": "github:we-the-rebel-alliance/voice-plugin#v0.0.2", "options": { "access": "ask-changes" } }
+    { "package": "github:we-the-rebel-alliance/voice-plugin#v0.0.0", "options": { "access": "ask-changes" } }
   ]
 }
 ```
@@ -47,7 +47,7 @@ Review a transcript instead of sending it, keep the last 20 texts, and use a nam
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/voice-plugin#v0.0.2",
+      "package": "github:we-the-rebel-alliance/voice-plugin#v0.0.0",
       "options": { "submit": "review", "keepTranscripts": true, "voice": "Luna", "language": "pt-BR" }
     }
   ]
@@ -59,7 +59,7 @@ A pre-seeded model folder never downloads:
 ```jsonc
 {
   "plugins": [
-    { "package": "github:we-the-rebel-alliance/voice-plugin#v0.0.2", "options": { "assetsDir": "/srv/voice-models" } }
+    { "package": "github:we-the-rebel-alliance/voice-plugin#v0.0.0", "options": { "assetsDir": "/srv/voice-models" } }
   ]
 }
 ```

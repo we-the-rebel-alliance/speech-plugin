@@ -3,8 +3,8 @@ import type { HandlerTable } from "@we-the-rebel-alliance/plugin-contract/regist
 import type { Options } from "../options.js"
 import type { Provider } from "../provider/create.js"
 import { doctorHandler } from "./doctor.js"
+import { planSpeakHandler, speakHandler } from "./speak.js"
 import { statusHandler } from "./status.js"
-import { speakHandler } from "./speak.js"
 
 export interface HandlerInput {
   readonly provider: Provider
@@ -20,6 +20,7 @@ export function createHandlers(input: HandlerInput): HandlerTable {
   return {
     status: statusHandler(input),
     doctor: doctorHandler(input),
+    plan_speak: planSpeakHandler(input),
     speak: speakHandler(input),
   }
 }

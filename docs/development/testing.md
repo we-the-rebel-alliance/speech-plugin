@@ -7,7 +7,8 @@ npm ci --ignore-scripts
 npm run check
 ```
 
-`npm run check` is the whole gate, in the order CI runs it:
+`npm run check` is the local gate, in the order CI runs it. CI adds the site build and the brand guard as their own
+jobs after it:
 
 | Step | What it proves |
 | --- | --- |
@@ -19,6 +20,8 @@ npm run check
 | `npm run conformance` | the conformance recording replays from the handler table |
 | `npx plugin-kit check` | conformance T0 and T1, the unsupported-host refusal, docs drift, forbidden text and no bundled kit |
 | `npm run test:pack` | the packed tarball installs and both entries load |
+| `node scripts/brand-guard.mjs` | no runtime file names a product of ours |
+| `mkdocs build --strict` | the site builds, carries its OpenMono and Inter faces and asks no font host |
 
 The committed bundle is part of the gate: CI fails when `dist/` differs from what `npm run bundle` writes.
 

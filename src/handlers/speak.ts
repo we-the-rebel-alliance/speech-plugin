@@ -1,46 +1,131 @@
 import type { MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
-import { refusal, RegisterError } from "@we-the-rebel-alliance/plugin-contract/register"
+import { COMMIT_INPUT, refusal, RegisterError } from "@we-the-rebel-alliance/plugin-contract/register"
+import type { Options } from "../options.js"
 import type { Provider } from "../provider/create.js"
 import { engineFailure } from "../provider/errors.js"
 
 export interface SpeakInput {
   readonly provider: Pick<Provider, "engine">
+  readonly options: Pick<Options, "voice">
 }
 
-const SPEAK_INPUT = {
+/** The text a person confirms: the action's input, and the preview's only input. */
+const TEXT = {
+  type: "string",
+  title: "Text",
+  minLength: 1,
+  maxLength: 5_000,
+  description: "The text to read aloud.",
+} as const
+
+const PREVIEW_INPUT = {
   type: "object",
-  properties: {
-    text: { type: "string", minLength: 1, maxLength: 5_000, description: "The text to read aloud." },
-  },
+  properties: { text: TEXT },
   required: ["text"],
   additionalProperties: false,
 } as const
 
-const SPEAK_OUTPUT = {
+/**
+ * What the one `voice.speak` action answers, and what its preview and its commit both put in `output`: the text a
+ * person confirmed and the voice it is read in, and, once committed, the receipt that it played and for how long.
+ * `capabilities.actions[0].output` states the same shape, and a test holds the two equal.
+ */
+export const SPEECH_OUTPUT = {
   type: "object",
   properties: {
+    text: { type: "string", minLength: 1, maxLength: 5_000 },
+    voice: { type: "string", minLength: 1 },
     played: { type: "boolean" },
     seconds: { type: "number" },
-    voice: { type: "string" },
   },
-  required: ["played", "seconds", "voice"],
+  required: ["text", "voice"],
   additionalProperties: false,
 } as const
 
+/** What `plan_speak` answers before the register mints its planId, and what the commit reads from `call.plan`. */
+const PREVIEW_OUTPUT = {
+  type: "object",
+  properties: {
+    method: { type: "string", enum: ["speak"] },
+    output: SPEECH_OUTPUT,
+    changes: { type: "array", maxItems: 1, items: { type: "string", minLength: 1, maxLength: 500 } },
+    trust: { type: "string", enum: ["untrusted"] },
+  },
+  required: ["method", "output", "changes", "trust"],
+  additionalProperties: false,
+} as const
+
+/** The commit's answer: the action's output and the contract's `trust`, which every answer an app reads carries. */
+const SPEAK_OUTPUT = {
+  type: "object",
+  properties: {
+    output: SPEECH_OUTPUT,
+    trust: { type: "string", enum: ["untrusted"] },
+  },
+  required: ["output", "trust"],
+  additionalProperties: false,
+} as const
+
+/** The text and voice a plan carries: the only values the commit reads, and every one a person saw. */
+function plannedSpeech(plan: unknown): { readonly text: string; readonly voice: string } {
+  const output = typeof plan === "object" && plan !== null ? (plan as Record<string, unknown>)["output"] : undefined
+  const record = typeof output === "object" && output !== null ? (output as Record<string, unknown>) : undefined
+  const text = record?.["text"]
+  const voice = record?.["voice"]
+  if (typeof text !== "string" || text.trim() === "" || text.length > 5_000) {
+    throw new RegisterError(
+      refusal("PLAN_INVALID", "The speech plan carries no text to read aloud", "Plan the speech again, then commit the planId it answers."),
+    )
+  }
+  if (typeof voice !== "string" || voice === "") {
+    throw new RegisterError(
+      refusal("PLAN_INVALID", "The speech plan names no voice", "Plan the speech again, then commit the planId it answers."),
+    )
+  }
+  return { text, voice }
+}
+
 /**
- * The `speak` handler: local playback of the text, and nothing else. It sends nothing to a provider and keeps nothing,
- * so nothing an app could re-read changes: no plan/commit, and no bus event.
+ * `plan_speak`: the preview of the one `voice.speak` action (contract §8, effect `local`). It writes nothing and speaks
+ * nothing: it answers the exact text and voice the commit will use, so a person confirms what will be said.
+ */
+export function planSpeakHandler(input: SpeakInput): MethodHandler {
+  return {
+    description:
+      "Preview the voice.speak action: it writes nothing and speaks nothing. It answers the exact text and voice the commit will read aloud, so a person confirms what will be said. Then call speak with the planId it answers.",
+    input: PREVIEW_INPUT,
+    output: PREVIEW_OUTPUT,
+    async run(raw) {
+      const text = typeof raw["text"] === "string" ? raw["text"] : ""
+      if (text.trim() === "") {
+        throw new RegisterError(refusal("INPUT_INVALID", "There is nothing to read aloud", "Pass the text to speak, in the text field."))
+      }
+      return {
+        method: "speak",
+        output: { text, voice: input.options.voice },
+        changes: [`Read ${text.length} characters aloud on this machine.`],
+        trust: "untrusted",
+      }
+    },
+  }
+}
+
+/**
+ * `speak`: the commit of the one `voice.speak` action. It reads the planned text aloud with the local voice, and takes
+ * only the planId `plan_speak` answered. It sends nothing to a provider and keeps nothing.
  */
 export function speakHandler(input: SpeakInput): MethodHandler {
   return {
     description:
-      "Read text aloud on this machine with the local voice. It sends nothing to a model and keeps nothing. It runs without asking by default; with access \"ask-changes\" it asks first.",
-    input: SPEAK_INPUT,
+      "Commit a voice.speak plan: read the planned text aloud on this machine with the local voice. It takes only the planId plan_speak answered, sends nothing to a model and keeps nothing. It runs without asking by default; with access \"ask-changes\" it asks first.",
+    input: COMMIT_INPUT,
     output: SPEAK_OUTPUT,
-    async run(raw, call) {
-      const text = typeof raw["text"] === "string" ? raw["text"] : ""
-      if (text.trim() === "") {
-        throw new RegisterError(refusal("INPUT_INVALID", "There is nothing to read aloud", "Pass the text to speak, in the text field."))
+    async run(_raw, call) {
+      const plan = plannedSpeech(call.plan)
+      if (plan.voice !== input.options.voice) {
+        throw new RegisterError(
+          refusal("PLAN_INVALID", "The voice changed since this speech was planned", "Plan the speech again, then commit the planId it answers."),
+        )
       }
       const engine = input.provider.engine
       if (engine === undefined) {
@@ -48,9 +133,9 @@ export function speakHandler(input: SpeakInput): MethodHandler {
           refusal("UNAVAILABLE", "The local speech engine is not installed, so there is nothing to speak with", "Run /voice-install to download the pinned speech engine, then try again."),
         )
       }
-      let speech: { readonly path: string; readonly durationMs: number; readonly voice: string }
+      let speech: { readonly path: string; readonly durationMs: number }
       try {
-        speech = await engine.synthesize(text, { markdown: false })
+        speech = await engine.synthesize(plan.text, { markdown: false })
       } catch (error) {
         const failure = engineFailure(error)
         throw new RegisterError(refusal("UNAVAILABLE", failure.what, failure.next))
@@ -67,7 +152,10 @@ export function speakHandler(input: SpeakInput): MethodHandler {
       } finally {
         await engine.release(speech.path)
       }
-      return { played: true, seconds: Math.round(speech.durationMs / 100) / 10, voice: speech.voice }
+      return {
+        output: { text: plan.text, voice: plan.voice, played: true, seconds: Math.round(speech.durationMs / 100) / 10 },
+        trust: "untrusted",
+      }
     },
   }
 }

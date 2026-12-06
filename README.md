@@ -16,9 +16,9 @@ Voice is a plugin for [plugin-contract](https://github.com/we-the-rebel-alliance
 ## What it does
 
 - Dictate into the active session from the terminal UI, with a key or `/voice-dictate`.
-- Read text aloud on the machine with the `speak` method, `/voice-speak` or auto-speak.
+- Read text aloud on the machine with the `voice.speak` action (preview, then commit), `/voice-speak` or auto-speak.
 - Report the engine, the model cache, the microphone and the one next step with `status` and the richer `doctor`.
-- Download the pinned engine and the missing models once, from `/voice-install` or the dialog, each verified by size and
+- Download the pinned engine and the missing models once, from `/voice-install` or the window, each verified by size and
   SHA-256 before it runs.
 - Keep audio on the machine: a recording is transcribed and deleted, and a transcript is not kept unless asked.
 
@@ -32,7 +32,7 @@ Voice is a plugin for [plugin-contract](https://github.com/we-the-rebel-alliance
   [elevenlabs-plugin](https://github.com/we-the-rebel-alliance/elevenlabs-plugin) holds a hosted speech provider.
 - **Publishes:** a GitHub Release for each `vX.Y.Z` tag, with the package tarball (plugin-contract v0, manifest
   `capabilities.version` 1, the `./server` and `./tui` entries), `conformance.json` (the `plugin-kit check` report for
-  contract v0) and `SHA256SUMS` (one SHA-256 for each of the other two files).
+  contract v0) and `SHA256SUMS` (one SHA-256 for each of the other two files, each named by bare filename).
 - **Consumes:** `plugin-contract` v0.1.1 at commit `a6d5e94509995a05c24724564a5beebfc176fad0`, bundled at build time;
   OpenCode's plugin API 2.4.1, tested within `>=2.4.1 <2.5.0` and pinned by its npm SHA-512; Aurum 0.0.24 and the speech
   models, pinned by tag or revision and by SHA-256 in `manifest/`. It reaches no vendor API and no MCP server.
@@ -51,15 +51,15 @@ Voice is a plugin for [plugin-contract](https://github.com/we-the-rebel-alliance
 - **One access ceiling.** `all`, `ask-changes` or `read-only` covers every method, and a later rule of the person's
   still wins.
 - **The contract's closed status.** `status` answers exactly the contract's shape; the product facts live in `doctor`
-  and the `/voice` dialog.
-- **One dialog, one method.** The dialog, `/voice-status` and the `doctor` method answer from one model.
+  and the `/voice` window.
+- **One window, one method.** The window, `/voice-status` and the `doctor` method answer from one model.
 - **No runtime dependencies.** The built entries are committed, so the install needs no build step.
 
 ## 30-second start
 
 ```sh
 # 1. add the plugin, then reload OpenCode
-opencode plugin add github:we-the-rebel-alliance/voice-plugin#v0.0.2
+opencode plugin add github:we-the-rebel-alliance/voice-plugin#v0.0.0
 opencode reload
 
 # 2. in OpenCode, run /voice-install once to download the pinned engine and models
@@ -90,6 +90,7 @@ The site is **https://we-the-rebel-alliance.github.io/voice-plugin/**.
 |---|---|---|---|
 | `status` | read | none | — |
 | `doctor` | read | none | — |
+| `plan_speak` | read | none | — |
 | `speak` | write | none | — |
 
 ### Sources
@@ -99,7 +100,9 @@ The site is **https://we-the-rebel-alliance.github.io/voice-plugin/**.
 
 ### Actions
 
-None.
+| Action | Effect | Preview | Commit |
+|---|---|---|---|
+| `voice.speak` | local | `plan_speak` | `speak` |
 
 ### Bus events
 

@@ -1,5 +1,5 @@
 // One real host: the built bundle loads through OpenCode's own resolver in the embedded @opencode/sdk 2.4.1, registers
-// its three tools, its one RPC id and its generated rules, answers a read, refuses a write over RPC without a
+// its four tools, its one RPC id and its generated rules, answers a read, refuses a write over RPC without a
 // confirmation, and writes every call's event in the contract's one envelope. The engine is absent, so nothing spawns
 // and nothing reaches the network.
 import "./isolate.js"
@@ -20,7 +20,7 @@ afterAll(async () => {
 })
 
 describe("voice in the embedded 2.4.1 host", () => {
-  test("loads, registers the namespace, the three tools and the voice RPC id", async () => {
+  test("loads, registers the namespace, the four tools and the voice RPC id", async () => {
     run = await createHost({ directory: REPO, version: "2.4.1", pluginId: manifest.plugin.name, options: { access: "all" } })
     expect(run.failure).toBeUndefined()
     expect(run.refusal).toBeUndefined()
@@ -30,11 +30,12 @@ describe("voice in the embedded 2.4.1 host", () => {
     expect(run.namespace?.description).toBe(manifest.plugin.summary)
     expect(run.tools.map((tool) => `${tool.permission}:${tool.codemode === false ? "hidden" : "codemode"}`).sort()).toEqual([
       "voice.doctor:codemode",
+      "voice.plan_speak:codemode",
       "voice.speak:codemode",
       "voice.status:codemode",
     ])
-    expect(run.tools.map((tool) => tool.id).sort()).toEqual(["voice_doctor", "voice_speak", "voice_status"])
-    expect(run.rpc).toEqual({ id: "voice", methods: ["status", "doctor", "speak"], events: [] })
+    expect(run.tools.map((tool) => tool.id).sort()).toEqual(["voice_doctor", "voice_plan_speak", "voice_speak", "voice_status"])
+    expect(run.rpc).toEqual({ id: "voice", methods: ["status", "doctor", "plan_speak", "speak"], events: [] })
   }, 180_000)
 
   test("status answers through the RPC door with the contract shape", async () => {
@@ -51,7 +52,12 @@ describe("voice in the embedded 2.4.1 host", () => {
 
   test("a write over RPC with an allow rule and no grant is refused", async () => {
     expect(run).toBeDefined()
-    const answer = await run!.call("speak", { text: "hello" }, { rules: ALLOW })
+    const planned = await run!.call("plan_speak", { text: "hello" }, { rules: ALLOW })
+    expect(planned.ok).toBe(true)
+    if (!planned.ok) return
+    const planId = (planned.output as { planId?: unknown }).planId
+    expect(typeof planId).toBe("string")
+    const answer = await run!.call("speak", { planId }, { rules: ALLOW })
     expect(answer.ok).toBe(false)
     if (answer.ok) return
     expect(answer.code).toBe("PERMISSION_DENIED")
@@ -60,7 +66,11 @@ describe("voice in the embedded 2.4.1 host", () => {
   test("every call writes its event in the contract's one envelope", async () => {
     expect(run).toBeDefined()
     expect((await run!.call("status", {}, { rules: ALLOW })).ok).toBe(true)
-    expect((await run!.call("speak", { text: "hello" }, { rules: ALLOW })).ok).toBe(false)
+    const planned = await run!.call("plan_speak", { text: "hello" }, { rules: ALLOW })
+    expect(planned.ok).toBe(true)
+    if (!planned.ok) return
+    const planId = (planned.output as { planId?: unknown }).planId
+    expect((await run!.call("speak", { planId }, { rules: ALLOW })).ok).toBe(false)
     const data = process.env["XDG_DATA_HOME"] ?? ""
     const log = readFileSync(join(data, "opencode", "plugin-data", manifest.plugin.name, "events.jsonl"), "utf8")
     const events = log
@@ -77,6 +87,7 @@ describe("voice in the embedded 2.4.1 host", () => {
       return typeof method === "string" ? [[method, event.type] as const] : []
     }))
     expect(typeOf.get("status")).toBe("plugin.read.v1")
+    expect(typeOf.get("plan_speak")).toBe("plugin.plan.v1")
     expect(typeOf.get("speak")).toBe("plugin.refused.v1")
     expect(events.filter((event) => !event.source.startsWith(`plugin://${manifest.plugin.name}/`))).toEqual([])
     const refused = events.find((event) => event.type === "plugin.refused.v1")

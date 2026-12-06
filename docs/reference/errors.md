@@ -13,7 +13,9 @@ condition.
 | Code | When |
 | --- | --- |
 | `UNAVAILABLE` | the engine, a model or playback failed; the message carries the reason and the next step |
-| `INPUT_INVALID` | the call does not match the method's schema |
+| `INPUT_INVALID` | the call does not match the method's schema, or `plan_speak` was given no text |
+| `PLAN_INVALID` | `speak` was given no plan, or the plan names no text or voice, or expired |
+| `PLAN_USED` | the plan was committed already; plan the text again for a new one |
 | `PERMISSION_DENIED` | `speak` is off under `read-only`, or a non-read RPC call has no ask and no action grant |
 | `HOST_UNTESTED` | OpenCode is outside `>=2.4.1 <2.5.0`; set `allowUntestedHost` knowingly for a test host |
 | `OPTIONS_INVALID` | an option is unknown or outside its set; no option value is echoed |
