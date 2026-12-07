@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.0.3] - 2026-12-07
+
+### Changed
+
+- Package, tool namespace, commands, skill, cache folder and docs move to `@we-the-rebel-alliance/speech-plugin` (`speech`, `/speech`, `/speech-status`, `/speech-install`, `/speech-dictate`, `/speech-speak`).
+- The contract pin moves to `@we-the-rebel-alliance/plugin-contract` `v0.4.1`, commit `ae5b758c92cc6652d8738ce130b766026cfbbabd`, with `dist/`, `fixtures/conformance.json` and generated docs rebuilt against it.
+- Manifest declares method `operations`, nullable option defaults, `speech.speak` action metadata, egress hosts and stable `toolList`, and docs regenerate with zero em dashes.
+
+### Fixed
+
+- `VP-1`: re-resolve the Aurum engine lazily when missing and refresh after install so `speak`, `doctor` and TUI dictation work immediately after `/speech-install` without reloading OpenCode.
+- `VP-2`: forward per-event frame duration from `Recorder` through `DictationFlow` into `Endpointer.push` and preserve wall-clock floor smoothing across Aurum `v0.0.24`'s 100 ms level cadence.
+- `VP-4`: sweep orphaned `<cache>/tmp/<pid>-*` directories whose owning process has exited on provider and engine startup so crashed hosts leave no raw microphone WAV files behind.
+- Tree-shake unused frozen tables out of `dist/` and extend `scripts/brand-guard.mjs` and unit tests to scan `dist/`, verifying zero brand hits and zero em dashes across the repository.
+
 ## 0.0.0 (2026-12-06)
 
 Speech is a local speech plugin for OpenCode on plugin-contract v0. It signs in to nothing, reads no source and emits no

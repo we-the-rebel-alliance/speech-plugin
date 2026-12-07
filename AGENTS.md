@@ -143,4 +143,4 @@ the absence of a legacy word.
 ## Releasing
 
 The owner cuts releases after merge. Never push a tag, create a release or change `release.yml` to publish outside a
-tag. The CHANGELOG starts at `0.0.0` and the package version is `0.0.0` until the release.
+tag. The package version moves only in the pull request that prepares a release, and the tag names it.

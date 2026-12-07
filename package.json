@@ -1,6 +1,6 @@
 {
   "name": "@we-the-rebel-alliance/speech-plugin",
-  "version": "0.0.0",
+  "version": "0.0.3",
   "private": true,
   "type": "module",
   "description": "Local speech for OpenCode: report the speech engine, models and microphone, and speak text aloud on the machine",
@@ -296,7 +296,7 @@
     "@opentui/solid": "0.8.0",
     "@types/bun": "1.4.4",
     "@types/node": "24.19.2",
-    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.0",
+    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.1",
     "babel-preset-solid": "1.9.9",
     "esbuild": "0.28.2",
     "solid-js": "1.9.17",
