@@ -12,6 +12,8 @@ plugin already owns is reported once in the window, and the other command keeps 
 ## One turn
 
 - A second press of the key ends the turn early. `escape` cancels it: the recording is deleted and nothing is sent.
+- An adaptive endpointer watches Aurum's 100 ms level-event cadence (`--level-events`), preserving wall-clock noise-floor
+  smoothing and frame-duration timing so a natural pause ends the turn cleanly once speech stops.
 - The recording stops at `maxRecordSeconds`, which defaults to 120 seconds.
 - Silence never reaches the model. The plugin measures the recording's peak and voiced milliseconds, and a recording
   with no speech ends the turn with nothing sent.

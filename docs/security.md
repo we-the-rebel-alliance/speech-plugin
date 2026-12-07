@@ -18,8 +18,9 @@ A redirect away from the pinned host is refused. A digest mismatch discards the 
 ## What is stored
 
 - The engine and the models under `<cache>/speech-plugin`, on this machine.
-- A recording in a private `0700` temp folder inside the same cache root, mode `0600` when it closes, deleted after the
-  turn on success, failure and cancel.
+- A recording in a private `0700` temp folder (`<cache>/tmp/<pid>-*`) inside the same cache root, mode `0600` when it
+  closes, deleted after the turn on success, failure and cancel. On startup, the plugin also sweeps any orphaned
+  `<cache>/tmp/<pid>-*` folders whose owning process has exited, so crashed hosts leave no raw microphone WAVs behind.
 - The last 20 transcripts, as text only, when `keepTranscripts: true`; they live in OpenCode's plugin storage for this
   plugin and are cleared with `c` in `/speech`. Audio is never kept.
 
