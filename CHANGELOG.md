@@ -24,4 +24,7 @@ window stay in the terminal UI.
   SHA-256, and cached under `voice-plugin`; `status` and `doctor` work without them.
 - The terminal UI keeps the keybind, `/voice-dictate`, `/voice-speak`, the `/voice` window, auto-speak and the opt-in
   transcript history.
+- The contract pin moves to `plugin-contract` v0.4.0, commit `842ab9885458dc39c6264066802e19542062bbd2`, the wave
+  release with the action metadata, event schemas and package rules. `package.json`, the lockfile and the contract pages
+  name the tag and commit; the manifest is unchanged, because the one action already declares a titled input.
 - Docs, the `voice` skill and `AGENTS.md` written for this release; the generated sections come from the manifest.
