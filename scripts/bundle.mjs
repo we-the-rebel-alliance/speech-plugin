@@ -73,6 +73,8 @@ const result = await build({
   // `yaml` carries a dynamic `require("node:process")`, which an ESM bundle cannot run without this shim.
   banner: { js: 'import { createRequire as __createRequire } from "node:module"; const require = __createRequire(import.meta.url);' },
   legalComments: "none",
+  // Tree-shake unused frozen constants (such as sign-in brand tables) imported from plugin-contract.
+  pure: ["Object.freeze"],
   metafile: true,
   logLevel: "warning",
   plugins: [solid, nodeBuiltins, manifest],

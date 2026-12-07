@@ -88,10 +88,10 @@ The site is **https://we-the-rebel-alliance.github.io/voice-plugin/**.
 
 | Method | Class | Accounts | Operations |
 |---|---|---|---|
-| `status` | read | none | — |
-| `doctor` | read | none | — |
-| `plan_speak` | read | none | — |
-| `speak` | write | none | — |
+| `status` | read | none | `voice.status` |
+| `doctor` | read | none | `voice.doctor` |
+| `plan_speak` | read | none | `voice.plan_speak` |
+| `speak` | write | none | `voice.speak` |
 
 ### Sources
 

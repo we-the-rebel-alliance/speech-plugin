@@ -8,10 +8,10 @@ refused with `OPTIONS_INVALID` at setup, and no option value is echoed in an err
 |---|---|---|---|
 | `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | How much the plugin's methods may do: everything, ask before a change, or reads only. |
 | `allowUntestedHost` | boolean | `false` | Start outside the tested OpenCode range. |
-| `aurumPath` | string | — | An Aurum binary to use instead of the pinned engine. It is labelled unverified unless its digest matches. |
-| `assetsDir` | string | — | A pre-seeded model folder. Files are taken from here and nothing is downloaded. |
+| `aurumPath` | string \| null | `null` | An Aurum binary to use instead of the pinned engine. It is labelled unverified unless its digest matches. |
+| `assetsDir` | string \| null | `null` | A pre-seeded model folder. Files are taken from here and nothing is downloaded. |
 | `submit` | `send` \| `review` | `"send"` | Send a transcript at once, or open a prefilled review window first. |
-| `keybind` | string | — | The dictation key, in OpenCode's keymap syntax. Defaults to ctrl+shift+space on macOS and ctrl+space elsewhere. |
+| `keybind` | string \| null | `null` | The dictation key, in OpenCode's keymap syntax. Defaults to ctrl+shift+space on macOS and ctrl+space elsewhere. |
 | `autoSpeak` | boolean | `false` | Read every completed reply aloud. |
 | `voice` | string | `"Luna"` | The local text-to-speech voice, passed to the engine as --voice. |
 | `sttModel` | string | `"tiny-q5_1"` | The local speech-to-text model, as Aurum names it. |

@@ -35,6 +35,39 @@ describe("the endpointer", () => {
     for (let index = 0; index < 10; index += 1) key.push(-20)
     expect(key.finish()).toBe("end")
   })
+
+  test("at Aurum v0.0.24's 100 ms cadence, a half-second utterance is heard and ends after 1.2 s of silence", () => {
+    const shortTurn = new Endpointer()
+    // 0.5 s of speech = 5 events at 100 ms.
+    expect(shortTurn.push(-20, 100)).toBe("listening")
+    expect(shortTurn.push(-20, 100)).toBe("speech")
+    for (let index = 0; index < 3; index += 1) expect(shortTurn.push(-20, 100)).toBe("speech")
+    // 1.1 s of silence = 11 events -> still in thinking pause, not ended yet.
+    for (let index = 0; index < 11; index += 1) shortTurn.push(-70, 100)
+    expect(shortTurn.state).toBe("pause")
+    // 1.2 s of silence = 12th event -> ends promptly at 1.2 s (not 6.0 s).
+    expect(shortTurn.push(-70, 100)).toBe("end")
+  })
+
+  test("at 100 ms cadence, a long utterance uses the 0.7 s silence floor and quiet room times out at 8 s", () => {
+    const longTurn = new Endpointer()
+    for (let index = 0; index < 30; index += 1) longTurn.push(-20, 100)
+    expect(longTurn.state).toBe("speech")
+    for (let index = 0; index < 6; index += 1) longTurn.push(-70, 100)
+    expect(longTurn.state).toBe("pause")
+    expect(longTurn.push(-70, 100)).toBe("end")
+
+    const quiet = new Endpointer()
+    for (let index = 0; index < 79; index += 1) expect(quiet.push(-70, 100)).toBe("listening")
+    expect(quiet.push(-70, 100)).toBe("no-speech")
+  })
+
+  test("exact digital silence (-Infinity dBFS from rms 0) keeps finite noise floor and threshold", () => {
+    const ep = new Endpointer()
+    ep.push(Number.NEGATIVE_INFINITY, 100)
+    expect(Number.isFinite(ep.noiseFloorDbfs)).toBe(true)
+    expect(Number.isFinite(ep.thresholdDbfs)).toBe(true)
+  })
 })
 
 describe("the WAV contract", () => {

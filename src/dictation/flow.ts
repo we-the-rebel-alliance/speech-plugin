@@ -22,7 +22,7 @@ export interface DictationHost {
 
 interface LiveRecorder {
   readonly recorder: {
-    start(handlers: { onLevel: (dbfs: number) => void; onExit?: (error?: unknown) => void }): void
+    start(handlers: { onLevel: (dbfs: number, frameMs?: number) => void; onExit?: (error?: unknown) => void }): void
     stop(): Promise<{ path: string; bytes: number; seconds: number }>
     cancel(): void
   }
@@ -114,9 +114,9 @@ export class DictationFlow {
     this.set("listening")
     this.host.toast("Listening", "info")
     created.recorder.start({
-      onLevel: (dbfs) => {
+      onLevel: (dbfs, frameMs) => {
         if (ended || this.cancelled(generation)) return
-        const state = endpointer.push(dbfs)
+        const state = endpointer.push(dbfs, frameMs)
         if (state === "pause") this.host.status("listening", "pause")
         if (state === "end") end()
         if (state === "no-speech") {

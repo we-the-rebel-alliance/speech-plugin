@@ -1,10 +1,11 @@
 // Adapted from oc-aurum (https://github.com/cesar-alves/oc-aurum), src/endpoint.ts
 // Copyright (c) 2026 Cesar Alves. MIT. See NOTICE.
 //
-// Decides when a hands-free recording is over from the RMS level of each 20 ms frame. It follows Aurum's own
-// `converse --mic` loop: an energy threshold (not a neural VAD), 0.7 s of silence after an utterance, and an extra
-// 1.2 s while the utterance is still short, for a mid-thought pause. The noise floor adapts on every frame that is not
-// voiced: it falls fast and rises slowly, so speech never raises it.
+// Decides when a hands-free recording is over from the RMS level and duration of each level event (Aurum v0.0.24 emits
+// one event about every 100 ms with `t_ms`; callers without a per-event duration default to `frameMs`). It follows
+// Aurum's own `converse --mic` loop: an energy threshold (not a neural VAD), 0.7 s of silence after an utterance, and
+// an extra 1.2 s while the utterance is still short, for a mid-thought pause. The noise floor adapts on every frame
+// that is not voiced: it falls fast and rises slowly, so speech never raises it.
 
 export type EndpointState = "listening" | "speech" | "pause" | "end" | "no-speech"
 
@@ -87,21 +88,29 @@ export class Endpointer {
     return Math.min(this.options.maxThresholdDbfs, Math.max(this.options.minThresholdDbfs, floor + this.options.speechMarginDb))
   }
 
-  /** Feeds one frame and returns the state after it. A finished turn ignores every later frame. */
-  push(levelDbfs: number): EndpointState {
+  /**
+   * Feeds one level event of duration `frameMs` (defaults to `options.frameMs`) and returns the state after it.
+   * A finished turn ignores every later frame.
+   */
+  push(levelDbfs: number, frameMs: number = this.options.frameMs): EndpointState {
     if (this.current === "end" || this.current === "no-speech") return this.current
     const options = this.options
-    this.elapsedMs += options.frameMs
+    const stepMs = Number.isFinite(frameMs) && frameMs > 0 ? frameMs : options.frameMs
+    this.elapsedMs += stepMs
     this.loudest = Math.max(this.loudest, levelDbfs)
 
     const voiced = levelDbfs > this.threshold
     if (!voiced) {
-      this.floor = Math.max(FLOOR_MIN_DBFS, this.floor + (levelDbfs - this.floor) * (levelDbfs < this.floor ? options.floorFall : options.floorRise))
+      const sample = Math.max(FLOOR_MIN_DBFS, levelDbfs)
+      const rate = sample < this.floor ? options.floorFall : options.floorRise
+      // Preserve the same wall-clock smoothing time constant whether events arrive every 20 ms or every 100 ms.
+      const alpha = stepMs === options.frameMs ? rate : 1 - (1 - rate) ** (stepMs / options.frameMs)
+      this.floor = Math.max(FLOOR_MIN_DBFS, this.floor + (sample - this.floor) * alpha)
       this.threshold = this.thresholdFor(this.floor)
     }
 
     if (voiced) {
-      this.voicedRunMs += options.frameMs
+      this.voicedRunMs += stepMs
       this.silenceMs = 0
       this.lastVoicedMs = this.elapsedMs
       if (this.current !== "speech") {
@@ -119,8 +128,8 @@ export class Endpointer {
       return this.current
     }
 
-    this.silenceMs += options.frameMs
-    const spokenMs = (this.speechStartMs === undefined ? 0 : this.lastVoicedMs - this.speechStartMs)
+    this.silenceMs += stepMs
+    const spokenMs = this.speechStartMs === undefined ? 0 : this.lastVoicedMs - this.speechStartMs
     // A longer hangover early in the utterance (a thinking pause), easing to the floor after a couple of seconds.
     const hangover = spokenMs >= options.shortUtteranceMs ? options.endpointSilenceMs : options.thinkingPauseMs
     if (this.silenceMs >= hangover) {

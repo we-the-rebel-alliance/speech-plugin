@@ -19,14 +19,14 @@ interface Harness {
   released: string[]
   cancelled: number
   started: number
-  emit: (dbfs: number) => void
+  emit: (dbfs: number, frameMs?: number) => void
   recorderReady: ReturnType<typeof deferred<{ recorder: unknown; path: string }>>
   transcribe: ReturnType<typeof deferred<{ text: string; silent: boolean }>>
   review: ReturnType<typeof deferred<string | undefined>>
   submit: ReturnType<typeof deferred<void>>
   toasts: string[]
   phases: string[]
-  recorder: { start: (handlers: { onLevel: (dbfs: number) => void }) => void; stop: () => Promise<{ path: string; bytes: number; seconds: number }>; cancel: () => void }
+  recorder: { start: (handlers: { onLevel: (dbfs: number, frameMs?: number) => void }) => void; stop: () => Promise<{ path: string; bytes: number; seconds: number }>; cancel: () => void }
 }
 
 function harness(options: { mode?: "send" | "review"; holdRecorder?: boolean; failTranscribe?: boolean } = {}): Harness {
@@ -36,13 +36,13 @@ function harness(options: { mode?: "send" | "review"; holdRecorder?: boolean; fa
   const phases: string[] = []
   let cancelled = 0
   let started = 0
-  let onLevel: ((dbfs: number) => void) | undefined
+  let onLevel: ((dbfs: number, frameMs?: number) => void) | undefined
   const recorderReady = deferred<{ recorder: unknown; path: string }>()
   const transcribe = deferred<{ text: string; silent: boolean }>()
   const review = deferred<string | undefined>()
   const submit = deferred<void>()
   const recorder = {
-    start: (handlers: { onLevel: (dbfs: number) => void }) => {
+    start: (handlers: { onLevel: (dbfs: number, frameMs?: number) => void }) => {
       started += 1
       onLevel = handlers.onLevel
     },
@@ -76,7 +76,7 @@ function harness(options: { mode?: "send" | "review"; holdRecorder?: boolean; fa
     submitMode: () => options.mode ?? "send",
     record: () => undefined,
   })
-  return { flow, submitted, released, get cancelled() { return cancelled }, get started() { return started }, recorder, emit: (dbfs) => onLevel?.(dbfs), recorderReady, transcribe, review, submit, toasts, phases }
+  return { flow, submitted, released, get cancelled() { return cancelled }, get started() { return started }, recorder, emit: (dbfs, frameMs) => onLevel?.(dbfs, frameMs), recorderReady, transcribe, review, submit, toasts, phases }
 }
 
 const speech = (h: Harness) => {
@@ -157,6 +157,25 @@ describe("the recording is released on every path", () => {
     await h.flow.start()
     h.transcribe.resolve({ text: "", silent: true })
     await h.flow.finish()
+    expect(h.released).toContain("/x/rec.wav")
+  })
+})
+
+describe("Aurum v0.0.24 100 ms level cadence in DictationFlow (VP-2)", () => {
+  test("a half-second utterance at 100 ms cadence ends after 1.2 s of silence and is transcribed", async () => {
+    const h = harness()
+    await h.flow.start()
+    // 0.5 s speech (5 x 100 ms), then 1.2 s silence (12 x 100 ms).
+    for (let index = 0; index < 5; index += 1) h.emit(-20, 100)
+    for (let index = 0; index < 11; index += 1) h.emit(-70, 100)
+    expect(h.flow.state).toBe("listening")
+    h.emit(-70, 100)
+    expect(h.flow.state).toBe("transcribing")
+    h.transcribe.resolve({ text: "yes", silent: false })
+    h.submit.resolve()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(h.submitted).toEqual(["yes"])
+    expect(h.toasts).not.toContain("No speech heard")
     expect(h.released).toContain("/x/rec.wav")
   })
 })

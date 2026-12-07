@@ -25,8 +25,13 @@ describe("options", () => {
   test("every default the manifest declares is the one the parser uses, and parses", () => {
     for (const [name, schema] of Object.entries(pkg.capabilities.options.properties)) {
       if (schema.default === undefined) continue
+      const parsed = parseOptions({ [name]: schema.default })
+      expect(parsed.ok).toBe(true)
+      if (schema.default === null) {
+        if (parsed.ok) expect((parsed.options as unknown as Record<string, unknown>)[name]).toBeUndefined()
+        continue
+      }
       expect(DEFAULTS[name]).toEqual(schema.default)
-      expect(parseOptions({ [name]: schema.default }).ok).toBe(true)
     }
   })
 

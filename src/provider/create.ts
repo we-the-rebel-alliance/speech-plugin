@@ -5,7 +5,7 @@ import { ModelStore, defaultCacheRoot, type InspectedAsset } from "./assets.js"
 import { probeEngine, resolveEngine, type EngineInfo, type EngineProbe } from "./binary.js"
 import { deviceName, microphonePermission, runDoctor, type DoctorCheck } from "./doctor.js"
 import { EngineError, engineFailure } from "./errors.js"
-import { SpeechEngine } from "./index.js"
+import { SpeechEngine, sweepStaleTemp } from "./index.js"
 import { installAll, installRequest, type InstallRequest } from "./install.js"
 
 
@@ -66,21 +66,6 @@ export function createProvider(input: ProviderInput): Provider {
   const engineCacheDir = join(cacheRoot, "engine")
   const options = input.options
 
-  let engineInfo: EngineInfo | undefined
-  let engineError: EngineError | undefined
-  try {
-    engineInfo = resolveEngine({
-      packageRoot: input.packageRoot,
-      cacheRoot,
-      env,
-      platform,
-      arch,
-      ...(options.aurumPath === undefined ? {} : { optionPath: options.aurumPath }),
-    })
-  } catch (error) {
-    engineError = error instanceof EngineError ? error : new EngineError("ENGINE_MISSING", "The speech engine could not be resolved.")
-  }
-
   const store = new ModelStore({
     cacheRoot,
     manifestPath: env.VOICE_MODELS_MANIFEST ?? join(input.packageRoot, "manifest", "models.json"),
@@ -88,21 +73,56 @@ export function createProvider(input: ProviderInput): Provider {
     ...(input.fetchImpl === undefined ? {} : { fetchImpl: input.fetchImpl }),
   })
 
-  const engine =
-    engineInfo === undefined
-      ? undefined
-      : new SpeechEngine({
-          bin: engineInfo.path,
-          model: options.sttModel,
-          language: options.language,
-          cacheRoot,
-          voice: options.voice,
-          maxRecordSeconds: options.maxRecordSeconds,
-          env,
-          preflight: (role: "stt" | "tts") => store.verifyRoles(role === "stt" ? ["stt"] : ["tts-model", "tts-voices", "tts-config"]),
-        })
+  const sweeping = sweepStaleTemp(cacheRoot).catch(() => 0)
 
+  let engineInfo: EngineInfo | undefined
+  let engineError: EngineError | undefined
+  let engine: SpeechEngine | undefined
+  let disposed = false
   let probe: { readonly at: number; readonly version: EngineProbe; readonly check: readonly DoctorCheck[] | undefined } | undefined
+
+  const makeEngine = (info: EngineInfo): SpeechEngine =>
+    new SpeechEngine({
+      bin: info.path,
+      model: options.sttModel,
+      language: options.language,
+      cacheRoot,
+      voice: options.voice,
+      maxRecordSeconds: options.maxRecordSeconds,
+      env,
+      preflight: (role: "stt" | "tts") => store.verifyRoles(role === "stt" ? ["stt"] : ["tts-model", "tts-voices", "tts-config"]),
+    })
+
+  /** Resolves the engine binary, creating a SpeechEngine when newly present (for example after `/voice-install`). */
+  const resolveNow = (force = false): void => {
+    if (disposed) return
+    if (!force && engineInfo !== undefined && engine !== undefined) return
+    try {
+      const resolved = resolveEngine({
+        packageRoot: input.packageRoot,
+        cacheRoot,
+        env,
+        platform,
+        arch,
+        ...(options.aurumPath === undefined ? {} : { optionPath: options.aurumPath }),
+      })
+      const previous = engine
+      const changed = engineInfo?.path !== resolved.path || previous === undefined
+      engineInfo = resolved
+      engineError = undefined
+      if (changed) {
+        probe = undefined
+        engine = makeEngine(resolved)
+        if (previous !== undefined) void previous.dispose().catch(() => undefined)
+      }
+    } catch (error) {
+      engineInfo = undefined
+      engineError = error instanceof EngineError ? error : new EngineError("ENGINE_MISSING", "The speech engine could not be resolved.")
+    }
+  }
+
+  resolveNow(true)
+
   const probeFor = async (info: EngineInfo) => {
     if (probe !== undefined && Date.now() - probe.at < PROBE_TTL_MS) return probe
     const [version, check] = await Promise.all([
@@ -117,10 +137,17 @@ export function createProvider(input: ProviderInput): Provider {
     packageRoot: input.packageRoot,
     cacheRoot,
     engineCacheDir,
-    engine,
-    engineInfo,
+    get engine(): SpeechEngine | undefined {
+      if (engine === undefined && !disposed) resolveNow()
+      return engine
+    },
+    get engineInfo(): EngineInfo | undefined {
+      if (engineInfo === undefined && !disposed) resolveNow()
+      return engineInfo
+    },
     store,
     async facts(): Promise<EngineFacts> {
+      resolveNow()
       const live = engineInfo === undefined ? undefined : await probeFor(engineInfo)
       const problems: string[] = []
       const manifest = await store.manifest().catch((error: unknown) => {
@@ -152,10 +179,30 @@ export function createProvider(input: ProviderInput): Provider {
         arch,
         store,
       }),
-    install: (signal, ask) =>
-      installAll({ packageRoot: input.packageRoot, cacheRoot, platform, arch, store }, signal, ask),
+    async install(signal, ask) {
+      try {
+        return await installAll(
+          {
+            packageRoot: input.packageRoot,
+            cacheRoot,
+            platform,
+            arch,
+            store,
+            ...(input.fetchImpl === undefined ? {} : { fetchImpl: input.fetchImpl }),
+          },
+          signal,
+          ask,
+        )
+      } finally {
+        probe = undefined
+        resolveNow(true)
+      }
+    },
     async dispose() {
-      await engine?.dispose()
+      disposed = true
+      const current = engine
+      engine = undefined
+      await Promise.allSettled([sweeping, current?.dispose()])
     },
   }
 }

@@ -91,11 +91,11 @@ export function parseOptions(input: unknown): ParsedOptions {
   const unknown = Object.keys(raw).find((key) => !TOP_KEYS.includes(key))
   if (unknown !== undefined) return fail(unknown, "This option is not supported.", `Remove it. Supported options: ${TOP_KEYS.join(", ")}.`)
 
-  const aurumPath = raw.aurumPath
+  const aurumPath = raw.aurumPath === null ? undefined : raw.aurumPath
   if (aurumPath !== undefined && (typeof aurumPath !== "string" || aurumPath.trim() === "")) {
     return fail("aurumPath", "Must be a non-empty path.", "Set it to the absolute path of an Aurum binary, or remove it.")
   }
-  const assetsDir = raw.assetsDir
+  const assetsDir = raw.assetsDir === null ? undefined : raw.assetsDir
   if (assetsDir !== undefined && (typeof assetsDir !== "string" || assetsDir.trim() === "")) {
     return fail("assetsDir", "Must be a non-empty path.", "Set it to a folder holding the model files, or remove it.")
   }
@@ -105,7 +105,7 @@ export function parseOptions(input: unknown): ParsedOptions {
     return fail("submit", 'Must be "send" or "review".', 'Set it to "send" to submit at once, or "review" to edit first.')
   }
 
-  const keybind = raw.keybind
+  const keybind = raw.keybind === null ? undefined : raw.keybind
   if (keybind !== undefined && !nonEmpty(keybind)) {
     return fail("keybind", "Must be a key combination without spaces.", 'Set it to a combination such as "ctrl+shift+space".')
   }
