@@ -40,7 +40,9 @@ None.
   dictation key and submit mode, the access level, the tool counts, the unguarded agents and the one next step. It is a
   read: local paths and device names are the person's own machine. It never prints a token.
 - **`plan_speak`** is the preview of the one action: `{ text }`, one to 5,000 characters. It writes nothing and speaks
-  nothing. It answers the exact text and voice the commit will use, so a person confirms what will be said.
+  nothing. It answers the exact text and voice the commit will use, so a person confirms what will be said. It checks
+  the engine and the text-to-speech models first, and refuses with `UNAVAILABLE` and the one next step when they are
+  missing, so it never previews a speak that cannot run and nothing downloads by itself.
 - **`speak`** is the commit: it takes only the `planId` that `plan_speak` answered. It reads the planned text aloud on
   this machine, synthesizes to a temporary file in the plugin cache, plays it, and deletes the file on every path. It
   sends nothing to a model and keeps nothing. Both answers carry the action's `output` (the text and the voice), marked
@@ -65,3 +67,7 @@ outside `capabilities`: `methods` classifies what an agent or app can call.
 ## Accounts and sources
 
 None. The plugin declares no account mechanism and no sources: `sources: []` and `events: {}`.
+
+The speech service (a gateway and a `speech mcp` server with voices, voiceprints, file transcription, dialogue, live
+translation and calls) is a separate product behind an account. This plugin registers none of its tools and reaches no
+service: it is local dictation and read-aloud, and it stays so.

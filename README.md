@@ -29,11 +29,14 @@ Speech is a plugin for [plugin-contract](https://github.com/we-the-rebel-allianc
 - **Not for:** transcribing a recording or a meeting, or a vendor's speech service.
   [plaud-plugin](https://github.com/we-the-rebel-alliance/plaud-plugin) holds a recorder's recordings,
   [granola-plugin](https://github.com/we-the-rebel-alliance/granola-plugin) holds meeting notes, and
-  [elevenlabs-plugin](https://github.com/we-the-rebel-alliance/elevenlabs-plugin) holds a hosted speech provider.
+  [elevenlabs-plugin](https://github.com/we-the-rebel-alliance/elevenlabs-plugin) holds a hosted speech provider. The
+  speech service's own `speech mcp` face (voices, voiceprints, transcription, dialogue, live translation, calls) is a
+  separate thing: this plugin registers no MCP server, signs in to nothing and reaches no service, and stays local
+  dictation and read-aloud.
 - **Publishes:** a GitHub Release for each `vX.Y.Z` tag, with the package tarball (plugin-contract v0, manifest
   `capabilities.version` 1, the `./server` and `./tui` entries), `conformance.json` (the `plugin-kit check` report for
   contract v0) and `SHA256SUMS` (one SHA-256 for each of the other two files, each named by bare filename).
-- **Consumes:** `plugin-contract` v0.4.1 at commit `ae5b758c92cc6652d8738ce130b766026cfbbabd`, bundled at build time;
+- **Consumes:** `plugin-contract` v0.4.2 at commit `d6528fdf5b2a486424583473e294e491ba0255f9`, bundled at build time;
   OpenCode's plugin API 2.4.1, tested within `>=2.4.1 <2.5.0` and pinned by its npm SHA-512; Aurum 0.0.24 and the speech
   models, pinned by tag or revision and by SHA-256 in `manifest/`. It reaches no vendor API and no MCP server.
 - **Run by:** a person's own OpenCode, which installs it from the released tag; `deploy` neither runs it nor pins it.
@@ -59,7 +62,7 @@ Speech is a plugin for [plugin-contract](https://github.com/we-the-rebel-allianc
 
 ```sh
 # 1. add the plugin, then reload OpenCode
-opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.3
+opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.4
 opencode reload
 
 # 2. in OpenCode, run /speech-install once to download the pinned engine and models
@@ -133,7 +136,7 @@ model or playback failure answers `UNAVAILABLE`, and its message carries the rea
 | `INPUT_INVALID` | the input does not match the method's schema |
 | `SOURCE_UNKNOWN` | the plugin declares no such source |
 | `SCHEMA_VIOLATION` | an answer does not keep the contract's shape |
-| `PERMISSION_DENIED` | the person's grant does not cover the call |
+| `PERMISSION_DENIED` | the person's grant does not cover the call, or the person declined the change |
 | `PLAN_INVALID` | the plan is missing, or belongs to another method |
 | `PLAN_USED` | the plan was already used by an earlier commit |
 | `GRANT_INVALID` | the action grant did not verify, or was already spent |

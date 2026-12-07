@@ -92,18 +92,26 @@ describe("fresh install without reload (VP-1)", () => {
       expect(beforeDoctor.engine.installed).toBe(false)
       expect(beforeDoctor.state).toBe("not_configured")
 
-      const planned = await handlers.plan_speak.run({ text: "hello" }, call())
-      const beforeSpeak = await handlers.speak.run({ planId: "plan_1" }, call(planned)).then(
+      // A preview of a speak that cannot run refuses at plan time, not at the commit.
+      const beforePlan = await handlers.plan_speak.run({ text: "hello" }, call()).then(
         () => undefined,
         (error: unknown) => error,
       )
-      expect(String(beforeSpeak)).toContain("UNAVAILABLE")
+      expect(String(beforePlan)).toContain("UNAVAILABLE")
+      expect(String(beforePlan)).toContain("/speech-install")
+
+      // A commit that reaches the engine with no plan is refused too, and writes nothing.
+      const beforeSpeak = await handlers.speak.run({ planId: "plan_1" }, call()).then(
+        () => undefined,
+        (error: unknown) => error,
+      )
+      expect(String(beforeSpeak)).toContain("PLAN_INVALID")
 
       // Run the install in the same process.
       const installed = await provider.install(new AbortController().signal, async () => undefined)
       expect(installed.downloaded).toHaveLength(1)
 
-      // Immediately after install, no reload: engine, doctor and speak all work.
+      // Immediately after install, no reload: engine, doctor, preview and speak all work.
       expect(provider.engine).toBeDefined()
       expect(provider.engineInfo?.verified).toBe(true)
 
@@ -112,6 +120,7 @@ describe("fresh install without reload (VP-1)", () => {
       expect(afterDoctor.engine.verified).toBe(true)
       expect(afterDoctor.state).toBe("ready")
 
+      const planned = await handlers.plan_speak.run({ text: "hello" }, call())
       const spoken = await handlers.speak.run({ planId: "plan_1" }, call(planned))
       expect(spoken).toEqual({ output: { text: "hello", voice: "Luna", played: true, seconds: 1.2 }, trust: "untrusted" })
     } finally {

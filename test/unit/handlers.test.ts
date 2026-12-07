@@ -32,7 +32,7 @@ interface Engine {
   release(path: string): Promise<void>
 }
 
-function provider(engine: Engine | undefined, facts: Awaited<ReturnType<Provider["facts"]>> = { microphone: "authorized" }): Provider {
+function provider(engine: Engine | undefined, facts: Awaited<ReturnType<Provider["facts"]>> = { microphone: "authorized" }, readiness?: Provider["readiness"]): Provider {
   return {
     packageRoot: "/x",
     cacheRoot: "/cache",
@@ -43,18 +43,22 @@ function provider(engine: Engine | undefined, facts: Awaited<ReturnType<Provider
     installRequest: async () => ({ files: [], bytes: 0, hosts: [], engine: false }),
     install: async () => ({ downloaded: [], bytes: 0 }),
     facts: async () => facts,
+    readiness: readiness ?? (async () => (engine === undefined ? { ok: false, what: "The pinned speech engine is not installed", next: "Run /speech-install." } : { ok: true, what: "", next: "" })),
     dispose: async () => undefined,
   }
 }
 
-const handlers = (engine: Engine | undefined, facts?: Awaited<ReturnType<Provider["facts"]>>) =>
-  createHandlers({ provider: provider(engine, facts), manifest, version: "0.0.0", options, keybind: "ctrl+space", hostVersion: "2.4.1" })
+const handlers = (engine: Engine | undefined, facts?: Awaited<ReturnType<Provider["facts"]>>, readiness?: Provider["readiness"]) =>
+  createHandlers({ provider: provider(engine, facts, readiness), manifest, version: "0.0.0", options, keybind: "ctrl+space", hostVersion: "2.4.1" })
+
+/** An engine that speaks nothing: enough for a preview, which only asks that one is present. */
+const engine = (): Engine => ({ synthesize: async (text) => ({ path: "/tmp/x.wav", spoken: text, durationMs: 1, voice: "Luna" }), play: async () => undefined, release: async () => undefined })
 
 const plan = (text = "hello", voice = "Luna") => ({ method: "speak", output: { text, voice }, changes: [], trust: "untrusted" })
 
 describe("plan_speak", () => {
   test("answers the exact text and voice the commit will use, and speaks nothing", async () => {
-    const answer = await handlers(undefined).plan_speak.run({ text: "hello" }, call())
+    const answer = await handlers(engine()).plan_speak.run({ text: "hello" }, call())
     expect(answer).toEqual({
       method: "speak",
       output: { text: "hello", voice: "Luna" },
@@ -64,12 +68,33 @@ describe("plan_speak", () => {
   })
 
   test("whitespace is nothing to read", async () => {
-    const failure = await handlers(undefined).plan_speak.run({ text: "   " }, call()).then(() => undefined, (error: unknown) => error)
+    const failure = await handlers(engine()).plan_speak.run({ text: "   " }, call()).then(() => undefined, (error: unknown) => error)
     expect(String(failure)).toContain("INPUT_INVALID")
   })
 
+  test("a missing engine refuses before it previews a speak that cannot run", async () => {
+    const failure = await handlers(undefined).plan_speak.run({ text: "hello" }, call()).then(() => undefined, (error: unknown) => error)
+    expect(String(failure)).toContain("UNAVAILABLE")
+    expect(String(failure)).toContain("/speech-install")
+    expect(String(failure)).not.toContain("Read 5 characters aloud")
+    expect(String(failure)).toContain("Next step: ")
+  })
+
+  test("a missing TTS model refuses at plan time, not at the commit", async () => {
+    const missingModel: Provider["readiness"] = async () => ({
+      ok: false,
+      what: "The speech model kitten.onnx is not installed, so there is nothing to speak with",
+      next: "Run /speech-install to download the speech models.",
+    })
+    const failure = await handlers(engine(), undefined, missingModel).plan_speak.run({ text: "hello" }, call()).then(() => undefined, (error: unknown) => error)
+    expect(String(failure)).toContain("UNAVAILABLE")
+    expect(String(failure)).toContain("kitten.onnx")
+    expect(String(failure)).toContain("/speech-install")
+    expect(String(failure)).not.toContain("Read 5 characters aloud")
+  })
+
   test("the input schema takes one to 5,000 characters and nothing else", () => {
-    const schema = z.fromJSONSchema(handlers(undefined).plan_speak.input as never)
+    const schema = z.fromJSONSchema(handlers(engine()).plan_speak.input as never)
     expect(schema.safeParse({ text: "hello" }).success).toBe(true)
     expect(schema.safeParse({ text: "" }).success).toBe(false)
     expect(schema.safeParse({ text: "x".repeat(5_001) }).success).toBe(false)

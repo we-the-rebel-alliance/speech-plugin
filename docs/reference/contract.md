@@ -24,6 +24,10 @@ microphone and the one next step, and they answer without an install.
 Speech reaches no vendor API and no MCP server: every speech call is local. There is no provider account to sign in to
 and no cloud transcription or synthesis.
 
+The speech service's own `speech mcp` face is a different thing: voices, voiceprints, file transcription, dialogue,
+live translation and calls, behind a service and an account. This plugin registers none of it, signs in to nothing and
+stays local dictation and read-aloud. A person who wants those tools installs a plugin for that service, not this one.
+
 ## Publishes
 
 The owner cuts a release by pushing the tag `vX.Y.Z` from a clean `master`, and the release workflow creates the
@@ -42,9 +46,10 @@ downloads each from its pin in `manifest/`.
 
 ## Consumes
 
-- **`plugin-contract` v0.4.1**, the contract and the kit: tag `v0.4.1`, resolved to commit
-  `ae5b758c92cc6652d8738ce130b766026cfbbabd` in `package-lock.json`. It is a devDependency that the build bundles into
-  the committed `dist/`, so an install has no runtime dependency.
+- **`plugin-contract` v0.4.2**, the contract and the kit: tag `v0.4.2`, resolved to commit
+  `d6528fdf5b2a486424583473e294e491ba0255f9` in `package-lock.json`. It is a devDependency that the build bundles into
+  the committed `dist/`, so an install has no runtime dependency. It carries the final declined-change refusal: a
+  refused `speak` tells the agent the person declined it and not to try another way.
 - **OpenCode's plugin API 2.4.1**, tested within `>=2.4.1 <2.5.0`, through `@opencode/plugin` 2.4.1 from npm, pinned
   by its SHA-512 integrity in `package-lock.json`.
 - **Aurum 0.0.24**, the speech engine: tag `v0.0.24`, commit `1a3c28c00becd5bcf05a02cb920c8400f5cf8696`, and each

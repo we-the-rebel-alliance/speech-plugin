@@ -12,11 +12,11 @@ condition.
 
 | Code | When |
 | --- | --- |
-| `UNAVAILABLE` | the engine, a model or playback failed; the message carries the reason and the next step |
+| `UNAVAILABLE` | the engine or a text-to-speech model is missing (`plan_speak` and `speak` both refuse), or the engine or playback failed; the message carries the reason and the next step |
 | `INPUT_INVALID` | the call does not match the method's schema, or `plan_speak` was given no text |
 | `PLAN_INVALID` | `speak` was given no plan, or the plan names no text or voice, or expired |
 | `PLAN_USED` | the plan was committed already; plan the text again for a new one |
-| `PERMISSION_DENIED` | `speak` is off under `read-only`, or a non-read RPC call has no ask and no action grant |
+| `PERMISSION_DENIED` | the person declined the `speak` change, or it could not be asked about in this run; the next step is final, so tell the person it was not done and do not try another way |
 | `HOST_UNTESTED` | OpenCode is outside `>=2.4.1 <2.5.0`; set `allowUntestedHost` knowingly for a test host |
 | `OPTIONS_INVALID` | an option is unknown or outside its set; no option value is echoed |
 | `SCHEMA_VIOLATION` | a bundled skill file is malformed at setup |

@@ -1,12 +1,12 @@
 {
-  "$comment": "Recorded from the plugin's own handler table with the pinned engine and models present: a tools-only plugin with no accounts, no sources, one local action and no bus events.",
+  "$comment": "Recorded from the plugin's own handler table with the pinned engine and models present: a tools-only plugin with no accounts, no sources, one local action and no bus events. rpc.calls records the LD-5 proof: speak is class write, and an allow rule with no ask and no grant is refused with PERMISSION_DENIED. test/host/plugin.test.ts proves the same refusal on the real 2.4.1 host, because plan_speak refuses at plan time on a machine with no engine and the kit's own replay cannot reach a plan there.",
   "plugin": "@we-the-rebel-alliance/speech-plugin",
   "namespace": "Local speech: report the speech engine, models, microphone and next step, and speak text aloud on this machine. Dictation happens in the terminal UI, not through a tool. Audio stays on this machine and no recording is kept. Not for transcribing an audio file (a collector plugin) or meetings.",
   "events": {
     "emitted": [],
     "status": {
       "name": "speech",
-      "version": "0.0.3",
+      "version": "0.0.4",
       "host": {
         "version": "2.4.1",
         "range": ">=2.4.1 <2.5.0",
@@ -25,6 +25,15 @@
       "plan_speak": {
         "text": "hello"
       }
-    }
+    },
+    "calls": [
+      {
+        "method": "speak",
+        "ask": "denied",
+        "expect": {
+          "code": "PERMISSION_DENIED"
+        }
+      }
+    ]
   }
 }
