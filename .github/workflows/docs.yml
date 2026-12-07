@@ -19,6 +19,12 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+# Every `boxd-public` runner intercepts outbound TLS with its own CA, which the OS bundle trusts at
+# `/etc/ssl/certs/ca-certificates.crt`. Node actions (`configure-pages`, `deploy-pages`) ignore the OS bundle unless
+# `NODE_EXTRA_CA_CERTS` points at it, failing with `self-signed certificate in certificate chain`.
+env:
+  NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt
+
 jobs:
   build:
     name: build
