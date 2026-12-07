@@ -78,6 +78,15 @@
         ]
       }
     },
+    "egress": {
+      "hosts": [
+        "github.com",
+        "*.githubusercontent.com",
+        "huggingface.co",
+        "*.hf.co"
+      ],
+      "authorization": []
+    },
     "options": {
       "type": "object",
       "properties": {
@@ -100,12 +109,20 @@
         },
         "aurumPath": {
           "title": "Engine binary",
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
           "description": "An Aurum binary to use instead of the pinned engine. It is labelled unverified unless its digest matches."
         },
         "assetsDir": {
           "title": "Pre-seeded model folder",
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
           "description": "A pre-seeded model folder. Files are taken from here and nothing is downloaded."
         },
         "submit": {
@@ -120,7 +137,11 @@
         },
         "keybind": {
           "title": "Dictation key",
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
           "description": "The dictation key, in OpenCode's keymap syntax. Defaults to ctrl+shift+space on macOS and ctrl+space elsewhere."
         },
         "autoSpeak": {
@@ -177,27 +198,45 @@
     "methods": {
       "status": {
         "class": "read",
-        "accounts": "none"
+        "accounts": "none",
+        "operations": [
+          "voice.status"
+        ]
       },
       "doctor": {
         "class": "read",
-        "accounts": "none"
+        "accounts": "none",
+        "operations": [
+          "voice.doctor"
+        ]
       },
       "plan_speak": {
         "class": "read",
         "accounts": "none",
+        "operations": [
+          "voice.plan_speak"
+        ],
         "plans": true
       },
       "speak": {
         "class": "write",
         "accounts": "none",
+        "operations": [
+          "voice.speak"
+        ],
         "commits": "plan_speak"
       }
+    },
+    "toolList": {
+      "stable": true
     },
     "sources": [],
     "actions": [
       {
         "id": "voice.speak",
+        "title": "Speak aloud",
+        "description": "Read the planned text aloud on this machine with the local voice.",
+        "reversible": false,
         "effect": "local",
         "preview": "plan_speak",
         "commit": "speak",

@@ -15,6 +15,8 @@ export interface InstallTarget {
   readonly platform?: string
   readonly arch?: string
   readonly store: ModelStore
+  /** The network seam: tests pass a fake; the default is the global fetch. */
+  readonly fetchImpl?: typeof fetch
 }
 
 /**
@@ -88,6 +90,7 @@ export async function installAll(
       cacheRoot: target.cacheRoot,
       ...(target.platform === undefined ? {} : { platform: target.platform }),
       ...(target.arch === undefined ? {} : { arch: target.arch }),
+      ...(target.fetchImpl === undefined ? {} : { fetchImpl: target.fetchImpl }),
       signal,
     })
     downloaded.push(installed.asset.name)

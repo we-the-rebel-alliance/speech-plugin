@@ -358,6 +358,13 @@ describe("the repository style", () => {
     expect(hits).toEqual([])
   })
 
+  test("no em dash or en dash appears in the README, the docs or the metadata files", () => {
+    const metadata = ["README.md", "mkdocs.yml", "AGENTS.md", "CONTRIBUTING.md", "package.json"].filter(exists)
+    const docs = markdownFiles("docs").filter((path) => !/^docs\/(?:decisions|adr|adrs)\//.test(path))
+    const hits = [...metadata, ...docs].filter((path) => /[\u2014\u2013]/.test(prose(read(path))))
+    expect(hits).toEqual([])
+  })
+
   test("the README names no issue, decision or pull request number", () => {
     const lines = prose(read("README.md")).split(/\r?\n/)
     expect(lines.flatMap((line, index) => (/#\d+/.test(line) || /\bD\d{3,4}\b/.test(line) ? [`README.md:${index + 1}`] : []))).toEqual([])
@@ -408,19 +415,28 @@ describe("the repository style", () => {
     }
   })
 
-  test("no brand word appears in the repository's prose, source, tests or scripts, and no allowance names one", () => {
+  test("no brand word appears in the repository's prose, source, dist, tests or scripts, and no allowance names one", () => {
     // Built from parts so the scan never reads a banned name as a literal, and no name sits in this file as a word.
-    const names = [["jel", "ly"].join(""), ["to", "qan"].join(""), ["ru", "ne"].join("")]
-    // A substring scan, not a word scan: a name rides a prefix as easily as a suffix, so a snake_case helper or a
-    // screaming-case constant is a name the repository carries. The script's own `scripts/brand-guard.mjs` reads the
-    // same way.
-    const pattern = new RegExp(`${names.join("|")}`, "i")
+    const first = ["jel", "ly"].join("")
+    const second = ["to", "qan"].join("")
+    const third = ["ru", "ne"].join("")
+    const names = [first, second, third]
+    // The first two match anywhere; the third matches on a non-letter or camelCase boundary so the English verb `prune`
+    // in bundled contract code is not a false positive while `my_<name>_helper` and `foo<Name>Value` are still caught.
+    const camelThird = `${third.slice(0, 1).toUpperCase()}${third.slice(1)}`
+    const primary = new RegExp(`${first}|${second}`, "i")
+    const thirdBoundary = new RegExp(`(?<![A-Za-z])${third}`, "i")
+    const thirdCamel = new RegExp(`(?<=[a-z])${camelThird}`)
+    const hasBrand = (text: string) => primary.test(text) || thirdBoundary.test(text) || thirdCamel.test(text)
     // The scan proves itself: a planted name is caught at the start of a word, after an underscore, and inside a
-    // snake_case identifier or a screaming-case constant, and a clean line passes.
-    expect(pattern.test(`a ${names[0]} name`)).toBe(true)
-    expect(pattern.test(`export const my_${names[0]}_helper = 1`)).toBe(true)
-    expect(pattern.test(`const ${names[1].toUpperCase()}_BRAND = 1`)).toBe(true)
-    expect(pattern.test("a clean line")).toBe(false)
+    // snake_case identifier, camelCase identifier or screaming-case constant, while clean text (including `prune`) passes.
+    expect(hasBrand(`a ${first} name`)).toBe(true)
+    expect(hasBrand(`export const my_${first}_helper = 1`)).toBe(true)
+    expect(hasBrand(`const ${second.toUpperCase()}_BRAND = 1`)).toBe(true)
+    expect(hasBrand(`export const my_${third}_helper = 1`)).toBe(true)
+    expect(hasBrand(`export const foo${camelThird}Value = 1`)).toBe(true)
+    expect(hasBrand("const prune = () => undefined")).toBe(false)
+    expect(hasBrand("a clean line")).toBe(false)
     const files = [
       "README.md",
       "AGENTS.md",
@@ -432,10 +448,11 @@ describe("the repository style", () => {
       ...markdownFiles("docs"),
       ...treeFiles("skills"),
       ...treeFiles("src"),
+      ...treeFiles("dist"),
       ...treeFiles("test"),
       ...treeFiles("scripts"),
     ]
-    expect(files.filter((path) => pattern.test(read(path)))).toEqual([])
+    expect(files.filter((path) => hasBrand(read(path)))).toEqual([])
     const allowance = ".plugin-kit/forbidden-allow"
     if (exists(allowance)) {
       const text = read(allowance).toLowerCase()

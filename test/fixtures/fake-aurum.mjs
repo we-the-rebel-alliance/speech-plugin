@@ -117,18 +117,19 @@ if (args[0] === "record") {
   process.on("SIGINT", finish)
   if (process.env.FAKE_AURUM_IGNORE_TERM !== "1") process.on("SIGTERM", finish)
   if (levels) {
-    // 0.4 s of speech, then 1.6 s of silence: the endpointer ends the turn on its own.
+    // 0.4 s of speech, then 1.6 s of silence, matching Aurum v0.0.24's real JSONL shape and 100 ms cadence.
     let frame = 0
     const timer = setInterval(() => {
       if (stopped) return
-      const dbfs = frame < 20 ? -20 : -70
-      process.stdout.write(`${JSON.stringify({ level_dbfs: dbfs })}\n`)
+      const dbfs = frame < 4 ? -20 : -70
+      const rms = Number((10 ** (dbfs / 20)).toFixed(4))
       frame += 1
-      if (frame > Math.min(90, seconds * 50)) {
+      process.stdout.write(`${JSON.stringify({ type: "level", t_ms: frame * 100, rms, peak: rms })}\n`)
+      if (frame >= Math.min(20, seconds * 10)) {
         clearInterval(timer)
         finish()
       }
-    }, 20)
+    }, 100)
   }
   // Keep the process alive until a level stream ends it or a signal arrives.
   setTimeout(finish, Math.min(seconds, 10) * 1000)

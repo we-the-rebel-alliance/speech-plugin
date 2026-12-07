@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto"
-import { mkdir, readFile, rm } from "node:fs/promises"
+import type { Dirent } from "node:fs"
+import { mkdir, readdir, readFile, rm } from "node:fs/promises"
 import { join } from "node:path"
 import { EngineError } from "./errors.js"
 import { MINIMUM_ENGINE, probeEngine } from "./binary.js"
@@ -34,6 +35,44 @@ export interface Transcript {
 
 /** Aurum's live utterance limit before 0.0.24's long-audio capability. */
 const SIDECAR_UTTERANCE_SECONDS = 30
+const PID_FOLDER = /^(\d+)-/
+
+/** True when a process with this PID still exists on this machine. */
+function processAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM"
+  }
+}
+
+/**
+ * Removes orphaned `<cacheRoot>/tmp/<pid>-*` folders whose owning host process is gone (for example after a crash or
+ * SIGKILL mid-dictation) so raw microphone recordings are never left behind on disk. Folders owned by this process or
+ * any other live process are preserved.
+ */
+export async function sweepStaleTemp(cacheRoot: string, isAlive: (pid: number) => boolean = processAlive): Promise<number> {
+  const root = join(cacheRoot, "tmp")
+  let entries: Dirent[]
+  try {
+    entries = await readdir(root, { withFileTypes: true })
+  } catch {
+    return 0
+  }
+  let removed = 0
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue
+    const match = PID_FOLDER.exec(entry.name)
+    if (match === null) continue
+    const pid = Number(match[1])
+    if (!Number.isInteger(pid) || pid <= 0 || pid === process.pid) continue
+    if (isAlive(pid)) continue
+    await rm(join(root, entry.name), { recursive: true, force: true }).catch(() => undefined)
+    removed += 1
+  }
+  return removed
+}
 
 /**
  * The speech half of the plugin, with no OpenCode import: the sidecar, the recorder, the player and the temp files. The
@@ -44,6 +83,7 @@ export class SpeechEngine {
   private readonly player: Player
   private readonly options: SpeechEngineOptions
   private readonly temp: string
+  private readonly sweeping: Promise<number>
   private readonly checked = new Set<"stt" | "tts">()
   private readonly retiring = new Set<Promise<void>>()
   private renderEpoch = 0
@@ -56,6 +96,7 @@ export class SpeechEngine {
   constructor(options: SpeechEngineOptions) {
     this.options = options
     this.temp = join(options.cacheRoot, "tmp", `${process.pid}-${randomUUID()}`)
+    this.sweeping = sweepStaleTemp(options.cacheRoot).catch(() => 0)
     this.player = new Player({ bin: options.bin, ...(options.env === undefined ? {} : { env: options.env }), ...(options.log === undefined ? {} : { log: options.log }) })
   }
 
@@ -287,7 +328,7 @@ export class SpeechEngine {
     this.activeRecorder = undefined
     if (this.recorderPath !== undefined) await rm(this.recorderPath, { force: true }).catch(() => undefined)
     await sidecar?.close().catch(() => undefined)
-    await Promise.allSettled([...this.retiring])
+    await Promise.allSettled([this.sweeping, ...this.retiring])
     await playback
     // Only this instance's own temp folder is removed: the server and TUI parts do not share one.
     await rm(this.temp, { recursive: true, force: true }).catch(() => undefined)

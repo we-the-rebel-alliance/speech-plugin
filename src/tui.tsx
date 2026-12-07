@@ -66,7 +66,6 @@ export default Plugin.define({
     })
 
     const provider = createProvider({ packageRoot: PACKAGE_ROOT, options })
-    const engine = provider.engine
 
     const [, setPhase] = createSignal<Phase>("idle")
     const [line, setLine] = createSignal<string | undefined>(undefined)
@@ -84,7 +83,9 @@ export default Plugin.define({
     }
 
     const flow = new DictationFlow({
-      engine: engine as NonNullable<typeof engine>,
+      get engine() {
+        return provider.engine as NonNullable<typeof provider.engine>
+      },
       activeSession: () => activeSession(context),
       submit: (sessionID, text) => context.client.session.prompt({ sessionID, text }).then(() => undefined),
       review: (text) => context.ui.dialog.prompt({ title: "Voice transcript", description: "Edit before sending", value: text }),
@@ -107,12 +108,13 @@ export default Plugin.define({
       })
     }
 
-    const requireEngine = (): typeof engine | undefined => {
-      if (engine === undefined) {
+    const requireEngine = () => {
+      const current = provider.engine
+      if (current === undefined) {
         toast("UNAVAILABLE: The speech engine is not installed. Run /voice-install.", "error")
         return undefined
       }
-      return engine
+      return current
     }
 
     const dictate = async () => {
@@ -344,6 +346,7 @@ export default Plugin.define({
             if (text.trim() === "") continue
             spoken.add(message.id)
             if (spoken.size > 100) spoken = new Set([...spoken].slice(-50))
+            if (provider.engine === undefined) return
             void flow.speak(text, { markdown: true })
             return
           }

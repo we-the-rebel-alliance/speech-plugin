@@ -38,9 +38,9 @@ function captureFailure(text: string): EngineError {
 }
 
 /**
- * The microphone, as `aurum record` owns it: 16 kHz mono WAV plus a JSONL level line every 20 ms. The plugin never
- * opens a device itself, so the OS grant belongs to the host process that started OpenCode, and one cross-platform
- * audio stack serves macOS and Linux.
+ * The microphone, as `aurum record` owns it: 16 kHz mono WAV plus a JSONL level line roughly every 100 ms with `t_ms`
+ * and `rms`. The plugin never opens a device itself, so the OS grant belongs to the host process that started OpenCode,
+ * and one cross-platform audio stack serves macOS and Linux.
  */
 export class Recorder {
   private child: ChildProcess | undefined
@@ -61,8 +61,8 @@ export class Recorder {
   }
 
   /**
-   * Starts the recorder. `onLevel` receives dBFS for each 20 ms frame; `onExit` fires if the recorder ends on its own,
-   * such as at the maximum length.
+   * Starts the recorder. `onLevel` receives dBFS and the elapsed event duration in milliseconds for each level event;
+   * `onExit` fires if the recorder ends on its own, such as at the maximum length.
    */
   start(handlers: { onLevel: (dbfs: number, frameMs: number) => void; onExit?: (error?: EngineError) => void }): void {
     if (this.started) throw new EngineError("BUSY", "A recording is already running.")
@@ -92,7 +92,7 @@ export class Recorder {
           }
           if (dbfs === undefined) return
           const at = typeof record.t_ms === "number" ? record.t_ms : undefined
-          // Aurum emits about ten level events a second with `t_ms`; the endpointer works in 20 ms frames.
+          // Aurum v0.0.24 emits about ten level events a second with `t_ms`; pass each event's elapsed ms to the endpointer.
           const delta = at !== undefined && lastT !== undefined ? Math.min(1_000, Math.max(20, at - lastT)) : typeof record.level_dbfs === "number" ? 20 : 100
           if (at !== undefined) lastT = at
           handlers.onLevel(dbfs, delta)

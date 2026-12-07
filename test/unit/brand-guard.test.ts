@@ -59,4 +59,28 @@ describe("the brand guard", () => {
   test("a clean file with no name is no finding", () => {
     expect(findings({ "clean.ts": 'export const name = "a neutral plugin"\n' })).toEqual([])
   })
+
+  test("shipped dist/ bundles are scanned by the guard and catch planted names", () => {
+    const module = join(ROOT, "scripts", "brand-guard.mjs")
+    const listed = JSON.parse(
+      execFileSync(process.execPath, ["--input-type=module", "--eval", `import { runtimeFiles } from ${JSON.stringify(module)}; console.log(JSON.stringify(runtimeFiles()))`], {
+        cwd: ROOT,
+        encoding: "utf8",
+      }),
+    ) as string[]
+    expect(listed).toContain("dist/index.js")
+    expect(listed).toContain("dist/tui.js")
+    const tree = mkdtempSync(join(dir, "dist-tree-"))
+    const distDir = join(tree, "dist")
+    execFileSync("mkdir", ["-p", distDir])
+    writeFileSync(join(distDir, "index.js"), `export const ${NAMES[1].toUpperCase()}_BRAND = "${NAMES[1]}"\n`)
+    const script = `import { brandFindings } from ${JSON.stringify(module)}
+console.log(JSON.stringify(brandFindings(["dist/index.js"], new Map(), ${JSON.stringify(tree)})))`
+    const found = JSON.parse(execFileSync(process.execPath, ["--input-type=module", "--eval", script], { cwd: ROOT, encoding: "utf8" })) as {
+      file: string
+      name: string
+      reason: string
+    }[]
+    expect(found.some((finding) => finding.file === "dist/index.js" && finding.name.startsWith(NAMES[1]))).toBe(true)
+  })
 })

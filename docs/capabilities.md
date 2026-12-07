@@ -7,10 +7,10 @@ Voice is a tools-only plugin: four methods, one local action, no sources and no 
 
 | Method | Class | Accounts | Operations |
 |---|---|---|---|
-| `status` | read | none | — |
-| `doctor` | read | none | — |
-| `plan_speak` | read | none | — |
-| `speak` | write | none | — |
+| `status` | read | none | `voice.status` |
+| `doctor` | read | none | `voice.doctor` |
+| `plan_speak` | read | none | `voice.plan_speak` |
+| `speak` | write | none | `voice.speak` |
 
 ### Sources
 
