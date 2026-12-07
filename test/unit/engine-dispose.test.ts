@@ -11,7 +11,7 @@ import { speakHandler } from "../../src/handlers/speak.js"
 import type { MethodCall } from "@we-the-rebel-alliance/plugin-contract/register"
 
 const FAKE = new URL("../fixtures/fake-aurum.mjs", import.meta.url).pathname
-const dir = mkdtempSync(join(tmpdir(), "voice-dispose-"))
+const dir = mkdtempSync(join(tmpdir(), "speech-dispose-"))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 const waitFor = async (what: string, check: () => boolean, ms = 5_000) => {
@@ -434,7 +434,7 @@ describe("engine disposal during a held render", () => {
           progress: async () => undefined,
           account: "default",
           plan: { method: "speak", output: { text: "hello", voice: "Luna" }, changes: [], trust: "untrusted" },
-          bus: { name: "voice", emit: async () => ({ ok: true }) },
+          bus: { name: "speech", emit: async () => ({ ok: true }) },
           access: { level: "all", aliases: ["default"], rules: [], problems: [], dispose: async () => undefined },
           unguardedAgents: async () => [],
           door: "tool",

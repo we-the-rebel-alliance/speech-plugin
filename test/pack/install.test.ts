@@ -1,5 +1,5 @@
 // Install the packed plugin into a clean folder, the way a user's `npm install` does. The plugin carries no engine and no
-// platform package: `/voice-install` downloads the pinned Aurum engine from the upstream address in manifest/aurum.json
+// platform package: `/speech-install` downloads the pinned Aurum engine from the upstream address in manifest/aurum.json
 // on first use, into the plugin's cache. So the installed copy has the pin it needs and nothing to find on its own.
 import { afterAll, expect, test } from "bun:test"
 import { spawnSync } from "node:child_process"
@@ -10,7 +10,7 @@ import { pinnedEngine, readRelease } from "../../src/provider/release.js"
 
 const root = fileURLToPath(new URL("../..", import.meta.url))
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
-const work = realpathSync(mkdtempSync(join(realpathSync("/tmp"), "voice-install-")))
+const work = realpathSync(mkdtempSync(join(realpathSync("/tmp"), "speech-install-")))
 afterAll(() => rmSync(work, { recursive: true, force: true }), { timeout: 120_000 })
 
 function run(command: string, args: string[], cwd: string, env: Record<string, string> = {}): string {
@@ -26,7 +26,7 @@ test("a packed install carries no engine and no platform package: the engine com
 
   const consumer = join(work, "consumer")
   mkdirSync(consumer)
-  writeFileSync(join(consumer, "package.json"), JSON.stringify({ name: "voice-consumer", private: true }))
+  writeFileSync(join(consumer, "package.json"), JSON.stringify({ name: "speech-consumer", private: true }))
   run("npm", ["install", "--no-audit", "--no-fund", join(work, plugin)], consumer, env)
 
   const installed = join(consumer, "node_modules", pkg.name)
@@ -46,5 +46,5 @@ test("a packed install carries no engine and no platform package: the engine com
   expect(pinned.entry.name).toBe("aurum-macos-arm64")
   expect(existsSync(join(installed, "bin"))).toBe(false)
   expect(JSON.parse(readFileSync(join(installed, "package.json"), "utf8")).optionalDependencies).toBeUndefined()
-  expect(existsSync(join(consumer, "node_modules", "@we-the-rebel-alliance", "voice-plugin-bin-darwin-arm64"))).toBe(false)
+  expect(existsSync(join(consumer, "node_modules", "@we-the-rebel-alliance", "speech-plugin-bin-darwin-arm64"))).toBe(false)
 }, 300_000)

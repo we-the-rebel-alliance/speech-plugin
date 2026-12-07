@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url"
 import { afterAll, describe, expect, test } from "vitest"
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..")
-const dir = mkdtempSync(join(tmpdir(), "voice-brand-guard-"))
+const dir = mkdtempSync(join(tmpdir(), "speech-brand-guard-"))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 function guard(...args: string[]): string {

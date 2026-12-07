@@ -1,16 +1,16 @@
 # Capabilities
 
-Voice is a tools-only plugin: four methods, one local action, no sources and no bus events.
+Speech is a tools-only plugin: four methods, one local action, no sources and no bus events.
 
 <!-- generated:capabilities -->
 ### Methods
 
 | Method | Class | Accounts | Operations |
 |---|---|---|---|
-| `status` | read | none | `voice.status` |
-| `doctor` | read | none | `voice.doctor` |
-| `plan_speak` | read | none | `voice.plan_speak` |
-| `speak` | write | none | `voice.speak` |
+| `status` | read | none | `speech.status` |
+| `doctor` | read | none | `speech.doctor` |
+| `plan_speak` | read | none | `speech.plan_speak` |
+| `speak` | write | none | `speech.speak` |
 
 ### Sources
 
@@ -21,7 +21,7 @@ Voice is a tools-only plugin: four methods, one local action, no sources and no 
 
 | Action | Effect | Preview | Commit |
 |---|---|---|---|
-| `voice.speak` | local | `plan_speak` | `speak` |
+| `speech.speak` | local | `plan_speak` | `speak` |
 
 ### Bus events
 
@@ -31,11 +31,11 @@ None.
 ## The methods
 
 - **`status`** is the contract's closed shape (contract §11) and nothing else: the name, the version, the host range,
-  the state, the empty account list, the agents whose rules miss the generated ones, and one next step. Voice signs in
+  the state, the empty account list, the agents whose rules miss the generated ones, and one next step. Speech signs in
   to nothing, so `accounts` is always `[]` and `needs_sign_in` never applies. While something still needs doing (the
   engine, the models, a microphone grant), the next step is the one problem and the state is `error`; when nothing is
   left, the state is `ready` and the next step is `null`.
-- **`doctor`** is the rich report behind the window and `/voice-status`: the engine's path, version, source and
+- **`doctor`** is the rich report behind the window and `/speech-status`: the engine's path, version, source and
   verification, the model cache and each model's state, the microphone permission and the input/output device names, the
   dictation key and submit mode, the access level, the tool counts, the unguarded agents and the one next step. It is a
   read: local paths and device names are the person's own machine. It never prints a token.
@@ -48,7 +48,7 @@ None.
 
 ## The one action
 
-`voice.speak` is the only write, and it is declared in `capabilities.actions` with effect `local`: it changes nothing
+`speech.speak` is the only write, and it is declared in `capabilities.actions` with effect `local`: it changes nothing
 beyond this machine and reaches no one. Its preview is `plan_speak`, a read that writes nothing, and its commit is
 `speak`, a different method that takes only the plan. A person or an app can therefore preview the exact text and voice,
 and commit that same plan, without trusting a value the preview did not show.
@@ -58,7 +58,7 @@ contract's generated rules, and a non-read RPC call needs an ask or a host-signe
 
 ## Not methods
 
-Dictation (`/voice-dictate`, the keybind), `/voice-speak`, `/voice-status`, `/voice-install` and the `/voice` window are
+Dictation (`/speech-dictate`, the keybind), `/speech-speak`, `/speech-status`, `/speech-install` and the `/speech` window are
 the person's own actions in the terminal UI. They are documented in the README and the skill, and are deliberately
 outside `capabilities`: `methods` classifies what an agent or app can call.
 

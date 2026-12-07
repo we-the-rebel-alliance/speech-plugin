@@ -95,7 +95,7 @@ export function parseDoctor(stdout: string): readonly DoctorCheck[] | undefined 
   }
   if (isRecord(value) && isRecord(value.models)) {
     const stt = typeof value.models.stt === "string" ? value.models.stt : "the STT model"
-    if (value.models.stt_cached === false) checks.push({ id: "models", ok: false, detail: `${stt} is not cached`, next: "Run /voice-install." })
+    if (value.models.stt_cached === false) checks.push({ id: "models", ok: false, detail: `${stt} is not cached`, next: "Run /speech-install." })
     else if (value.models.stt_cached === true) checks.push({ id: "models", ok: true, detail: `${stt} cached` })
   }
   return checks

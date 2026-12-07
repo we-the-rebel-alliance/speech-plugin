@@ -1,5 +1,5 @@
 /** The terminal UI part's id. The TUI is a second plugin definition, outside the manifest's methods. */
-export const TUI_ID = "voice-tui"
+export const TUI_ID = "speech-tui"
 
 /** The microphone key, per platform. macOS uses ctrl+space for input-source switching, so it takes the shift form. */
 export const DEFAULT_KEYBIND_MAC = "ctrl+shift+space"

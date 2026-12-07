@@ -82,32 +82,36 @@ describe("the documentation set", () => {
     for (const file of ["README.md", "docs/architecture.md"]) {
       const text = read(file)
       expect(text.toLowerCase()).not.toContain("ships the engine")
-      expect(text).toContain("/voice-install")
+      expect(text).toContain("/speech-install")
     }
   })
 
-  test("the docs name the voice-plugin cache root and not the old one", () => {
-    expect(read("docs/configuration.md")).toContain("`voice-plugin`")
+  test("the docs name the speech-plugin cache root and not the old one", () => {
+    expect(read("docs/configuration.md")).toContain("`speech-plugin`")
     expect(read("docs/architecture.md")).toContain("<cache>")
     // Built from parts so the old name is a negative assertion, not a literal the release scan would flag.
     const oldCache = ["opencode", "voice"].join("-")
-    for (const file of ["README.md", "docs/architecture.md", "docs/configuration.md"]) expect(read(file)).not.toContain(oldCache)
+    const priorCache = ["voice", "plugin"].join("-")
+    for (const file of ["README.md", "docs/architecture.md", "docs/configuration.md"]) {
+      expect(read(file)).not.toContain(oldCache)
+      expect(read(file)).not.toContain(priorCache)
+    }
   })
 
   test("the README names the release install line", () => {
-    expect(read("README.md")).toContain(`github:we-the-rebel-alliance/voice-plugin#v${version}`)
+    expect(read("README.md")).toContain(`github:we-the-rebel-alliance/speech-plugin#v${version}`)
   })
 
   test("the installation page names the latest release it installs", () => {
     const page = read("docs/getting-started/installation.md")
-    expect(page).toContain(`opencode plugin add github:we-the-rebel-alliance/voice-plugin#v${version}`)
+    expect(page).toContain(`opencode plugin add github:we-the-rebel-alliance/speech-plugin#v${version}`)
     expect(page).toContain(`\`v${version}\` is the latest release`)
   })
 
   test("every install line in the README and the docs pins the package version", () => {
-    const pins = [read("README.md"), ...markdownPages("docs").map(read)].flatMap((text) => [...text.matchAll(/voice-plugin#v\d+\.\d+\.\d+/g)].map((match) => match[0]))
+    const pins = [read("README.md"), ...markdownPages("docs").map(read)].flatMap((text) => [...text.matchAll(/speech-plugin#v\d+\.\d+\.\d+/g)].map((match) => match[0]))
     expect(pins.length).toBeGreaterThan(0)
-    expect([...new Set(pins)]).toEqual([`voice-plugin#v${version}`])
+    expect([...new Set(pins)]).toEqual([`speech-plugin#v${version}`])
   })
 
   test("the lock file names the package version", () => {
@@ -131,8 +135,8 @@ describe("the documentation set", () => {
     const declared = Object.keys(manifest.methods)
     for (const file of FILES.filter((name) => name.endsWith(".md"))) {
       const text = read(file)
-      for (const match of text.matchAll(/tools\.voice\.([a-z_]+)/g)) expect(declared).toContain(match[1]!)
-      for (const match of text.matchAll(/(?<![\w.])voice_([a-z_]+)/g)) expect(declared).toContain(match[1]!)
+      for (const match of text.matchAll(/tools\.speech\.([a-z_]+)/g)) expect(declared).toContain(match[1]!)
+      for (const match of text.matchAll(/(?<![\w.])speech_([a-z_]+)/g)) expect(declared).toContain(match[1]!)
     }
   })
 })

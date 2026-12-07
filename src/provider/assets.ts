@@ -298,6 +298,6 @@ export class ModelStore {
  * under `<root>/engine`, the layout Aurum expects, and are passed to every engine command as `--cache-dir`.
  */
 export function defaultCacheRoot(home: string, platform: string = process.platform, env: Readonly<Record<string, string | undefined>> = process.env): string {
-  if (platform === "darwin") return join(home, "Library", "Caches", "voice-plugin")
-  return join(env.XDG_CACHE_HOME ?? join(home, ".cache"), "voice-plugin")
+  if (platform === "darwin") return join(home, "Library", "Caches", "speech-plugin")
+  return join(env.XDG_CACHE_HOME ?? join(home, ".cache"), "speech-plugin")
 }

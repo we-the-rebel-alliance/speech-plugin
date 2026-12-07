@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process"
 import { mkdirSync, mkdtempSync, realpathSync } from "node:fs"
 import { join } from "node:path"
 
-export const ROOT = realpathSync(mkdtempSync(join(realpathSync("/tmp"), "voice-host-")))
+export const ROOT = realpathSync(mkdtempSync(join(realpathSync("/tmp"), "speech-host-")))
 const init = spawnSync("git", ["init", "--quiet", ROOT], { encoding: "utf8" })
 if (init.status !== 0) throw new Error(`git init ${ROOT} failed: ${init.stderr}`)
 const home = join(ROOT, "home")

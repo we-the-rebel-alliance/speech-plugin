@@ -27,7 +27,7 @@ The defaults read every tool aloud without asking, and dictation sends on pause:
 
 ```jsonc
 {
-  "plugins": [{ "package": "github:we-the-rebel-alliance/voice-plugin#v0.0.0" }]
+  "plugins": [{ "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.0" }]
 }
 ```
 
@@ -36,7 +36,7 @@ Ask before speech on a shared machine:
 ```jsonc
 {
   "plugins": [
-    { "package": "github:we-the-rebel-alliance/voice-plugin#v0.0.0", "options": { "access": "ask-changes" } }
+    { "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.0", "options": { "access": "ask-changes" } }
   ]
 }
 ```
@@ -47,7 +47,7 @@ Review a transcript instead of sending it, keep the last 20 texts, and use a nam
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/voice-plugin#v0.0.0",
+      "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.0",
       "options": { "submit": "review", "keepTranscripts": true, "voice": "Luna", "language": "pt-BR" }
     }
   ]
@@ -59,17 +59,17 @@ A pre-seeded model folder never downloads:
 ```jsonc
 {
   "plugins": [
-    { "package": "github:we-the-rebel-alliance/voice-plugin#v0.0.0", "options": { "assetsDir": "/srv/voice-models" } }
+    { "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.0", "options": { "assetsDir": "/srv/speech-models" } }
   ]
 }
 ```
 
 ## Paths and the cache
 
-The engine and the models live under the platform cache folder, in the folder `voice-plugin`:
+The engine and the models live under the platform cache folder, in the folder `speech-plugin`:
 
-- macOS: `~/Library/Caches/voice-plugin`
-- Linux: `${XDG_CACHE_HOME:-~/.cache}/voice-plugin`
+- macOS: `~/Library/Caches/speech-plugin`
+- Linux: `${XDG_CACHE_HOME:-~/.cache}/speech-plugin`
 
 `<cache>/engine` holds the models in the layout Aurum expects (`models/` and `tts/`) and is passed to every engine
 command as `--cache-dir`. The pinned engine itself goes under `<cache>/native/<tag>/aurum/<platform>/`, where `<tag>` is
@@ -80,7 +80,7 @@ downloads them again.
 
 - `aurumPath`: a binary the person or their organisation provides. It is used before the cache, is labelled unverified
   (its digest is not pinned), and needs no engine pin.
-- `VOICE_AURUM_PATH`: the same override for development and tests. It is never a default; a project dependency named
+- `SPEECH_AURUM_PATH`: the same override for development and tests. It is never a default; a project dependency named
   `aurum` on `PATH` is never used.
 - `assetsDir`: a folder that already holds the model files. Nothing is downloaded, and a missing file is refused rather
   than fetched.

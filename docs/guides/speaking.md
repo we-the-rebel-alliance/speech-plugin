@@ -1,9 +1,9 @@
 # Speaking aloud
 
-Voice reads text on this machine. The `voice.speak` action is the one agent-facing path, and the terminal UI has
-`/voice-speak` and `autoSpeak` over the same one.
+Speech reads text on this machine. The `speech.speak` action is the one agent-facing path, and the terminal UI has
+`/speech-speak` and `autoSpeak` over the same one.
 
-## The `voice.speak` action
+## The `speech.speak` action
 
 The action has a preview and a commit. `plan_speak` takes `{ text }`, one to 5,000 characters, and is class `read`: it
 writes nothing and speaks nothing, and answers the exact text and voice the commit will use. `speak` takes only the
@@ -15,8 +15,8 @@ played and how many seconds it ran. An app that previews and commits through the
 the action, so a person confirms exactly what is spoken.
 
 ```js
-const plan = await tools.voice.plan_speak({ text: "The build passed." })
-await tools.voice.speak({ planId: plan.planId })
+const plan = await tools.speech.plan_speak({ text: "The build passed." })
+await tools.speech.speak({ planId: plan.planId })
 ```
 
 Over RPC the commit needs one of the contract's two confirmations, an answered permission ask in a session or a
@@ -24,7 +24,7 @@ host-signed action grant. An allow rule alone is refused with `PERMISSION_DENIED
 
 ## In the terminal UI
 
-- `/voice-speak` reads the last reply.
+- `/speech-speak` reads the last reply.
 - `autoSpeak: true` reads every completed reply.
 - The voice is `voice`, default `Luna`, and the spoken language is `language`, default `auto`.
 

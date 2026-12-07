@@ -16,7 +16,7 @@ import { asEngineError } from "./provider/errors.js"
 import { cut, oneLine } from "./redact.js"
 
 const PACKAGE_ROOT = fileURLToPath(new URL("..", import.meta.url))
-const TITLE = "Voice status"
+const TITLE = "Speech status"
 
 type ToastKind = "info" | "success" | "warning" | "error"
 
@@ -88,7 +88,7 @@ export default Plugin.define({
       },
       activeSession: () => activeSession(context),
       submit: (sessionID, text) => context.client.session.prompt({ sessionID, text }).then(() => undefined),
-      review: (text) => context.ui.dialog.prompt({ title: "Voice transcript", description: "Edit before sending", value: text }),
+      review: (text) => context.ui.dialog.prompt({ title: "Speech transcript", description: "Edit before sending", value: text }),
       toast,
       status,
       submitMode: () => settings().submit,
@@ -103,7 +103,7 @@ export default Plugin.define({
         append: "prompt.footer.status",
         render: () => {
           const text = line()
-          return text === undefined ? <text> </text> : <text fg={context.theme.text.muted}>{`Voice: ${text}`}</text>
+          return text === undefined ? <text> </text> : <text fg={context.theme.text.muted}>{`Speech: ${text}`}</text>
         },
       })
     }
@@ -111,7 +111,7 @@ export default Plugin.define({
     const requireEngine = () => {
       const current = provider.engine
       if (current === undefined) {
-        toast("UNAVAILABLE: The speech engine is not installed. Run /voice-install.", "error")
+        toast("UNAVAILABLE: The speech engine is not installed. Run /speech-install.", "error")
         return undefined
       }
       return current
@@ -160,7 +160,7 @@ export default Plugin.define({
     }
 
     const openStatus = () => {
-      const [text, setText] = createSignal("Reading the voice status…")
+      const [text, setText] = createSignal("Reading the speech status…")
       const [busy, setBusy] = createSignal(false)
       const [current, setCurrent] = createSignal<DoctorAnswer | undefined>(undefined)
       let stopped = false
@@ -191,7 +191,7 @@ export default Plugin.define({
           return
         }
         const confirmed = await context.ui.dialog.confirm({
-          title: "Voice",
+          title: "Speech",
           message: `Download ${request.engine ? "the Aurum engine and " : ""}${request.files.length} file${request.files.length === 1 ? "" : "s"} (${Math.round(request.bytes / (1024 * 1024))} MB) from ${request.hosts.join(", ")}?`,
           label: { confirm: "Download", cancel: "Cancel" },
         })
@@ -207,7 +207,7 @@ export default Plugin.define({
       }
 
       const doctor = async () => {
-        setText("Running the voice doctor…")
+        setText("Running the speech doctor…")
         const answer = await doctorLines().catch((error: unknown) => cut(oneLine(asEngineError(error).message), 400))
         setText(answer)
       }
@@ -217,7 +217,7 @@ export default Plugin.define({
         updateStored((draft) => {
           draft.submit = next
         })
-        toast(next === "review" ? "Voice: review before sending" : "Voice: send on pause", "info")
+        toast(next === "review" ? "Speech: review before sending" : "Speech: send on pause", "info")
         refresh()
       }
       const toggleAutoSpeak = () => {
@@ -225,12 +225,12 @@ export default Plugin.define({
         updateStored((draft) => {
           draft.autoSpeak = next
         })
-        toast(next ? "Voice: read replies aloud" : "Voice: auto-speak off", "info")
+        toast(next ? "Speech: read replies aloud" : "Speech: auto-speak off", "info")
         refresh()
       }
       const clearHistory = () => {
         void history.clear().then(() => {
-          toast("Voice: transcript history cleared", "info")
+          toast("Speech: transcript history cleared", "info")
           refresh()
         })
       }
@@ -239,13 +239,13 @@ export default Plugin.define({
         context.keymap.layer(() => ({
           mode: "modal",
           commands: [
-            { title: "Refresh the voice status", group: "Voice", bind: "r", run: () => refresh() },
-            { title: "Install the speech models", group: "Voice", bind: "i", run: () => void install() },
-            { title: "Run the voice doctor", group: "Voice", bind: "d", run: () => void doctor() },
-            { title: "Toggle review before sending", group: "Voice", bind: "s", run: () => toggleSubmit() },
-            { title: "Toggle auto-speak", group: "Voice", bind: "a", run: () => toggleAutoSpeak() },
-            { title: "Clear the transcript history", group: "Voice", bind: "c", run: () => clearHistory() },
-            { title: "Close the voice status", group: "Voice", bind: "escape", run: () => context.ui.dialog.clear() },
+            { title: "Refresh the speech status", group: "Speech", bind: "r", run: () => refresh() },
+            { title: "Install the speech models", group: "Speech", bind: "i", run: () => void install() },
+            { title: "Run the speech doctor", group: "Speech", bind: "d", run: () => void doctor() },
+            { title: "Toggle review before sending", group: "Speech", bind: "s", run: () => toggleSubmit() },
+            { title: "Toggle auto-speak", group: "Speech", bind: "a", run: () => toggleAutoSpeak() },
+            { title: "Clear the transcript history", group: "Speech", bind: "c", run: () => clearHistory() },
+            { title: "Close the speech status", group: "Speech", bind: "escape", run: () => context.ui.dialog.clear() },
           ],
         }))
         const theme = context.theme.text
@@ -284,37 +284,37 @@ export default Plugin.define({
       commands: [
         {
           id: `${TUI_ID}.dictate`,
-          title: "Voice: Dictate",
+          title: "Speech: Dictate",
           description: "Start dictation; a pause or a second press sends it",
-          group: "Voice",
+          group: "Speech",
           palette: true,
           bind: keybind,
-          slash: { name: "voice-dictate" },
+          slash: { name: "speech-dictate" },
           run: () => void dictate(),
         },
         {
           id: `${TUI_ID}.status`,
-          title: "Voice: Status",
+          title: "Speech: Status",
           description: "The engine, the models, the microphone and the next step",
-          group: "Voice",
+          group: "Speech",
           palette: true,
-          slash: { name: "voice" },
+          slash: { name: "speech" },
           run: () => openStatus(),
         },
         {
           id: `${TUI_ID}.speak`,
-          title: "Voice: Speak last response",
+          title: "Speech: Speak last response",
           description: "Read the last assistant reply aloud",
-          group: "Voice",
+          group: "Speech",
           palette: true,
-          slash: { name: "voice-speak" },
+          slash: { name: "speech-speak" },
           run: () => void speakLast(),
         },
         {
           id: `${TUI_ID}.cancel`,
-          title: "Voice: Cancel",
+          title: "Speech: Cancel",
           description: "Stop the recording, transcription or playback",
-          group: "Voice",
+          group: "Speech",
           bind: "escape",
           enabled: () => flow.active || flow.state === "playing",
           run: () => flow.cancel(),
@@ -327,7 +327,7 @@ export default Plugin.define({
     if (owner !== undefined) {
       const found = { key: keybind, command: owner.title ?? owner.id ?? "another command" }
       setConflict(found)
-      toast(`Voice: ${keybind} is also used by ${found.command}`, "warning")
+      toast(`Speech: ${keybind} is also used by ${found.command}`, "warning")
     }
 
     const stops: (() => void)[] = []

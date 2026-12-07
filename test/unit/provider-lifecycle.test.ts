@@ -1,5 +1,5 @@
 // Provider lifecycle guarantees:
-// - VP-1: after `/voice-install` (or an external install into the pinned cache), `engine`, `doctor` and `speak` work
+// - VP-1: after `/speech-install` (or an external install into the pinned cache), `engine`, `doctor` and `speak` work
 //   immediately in the same process without reloading OpenCode.
 // - VP-4: orphaned `<cacheRoot>/tmp/<pid>-*` folders left behind by a crashed host are swept on startup while folders
 //   belonging to live processes remain untouched.
@@ -22,7 +22,7 @@ import { readRelease } from "../../src/provider/release.js"
 
 const FAKE = new URL("../fixtures/fake-aurum.mjs", import.meta.url).pathname
 const manifest = (JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { capabilities: Manifest }).capabilities
-const dir = mkdtempSync(join(tmpdir(), "voice-lifecycle-"))
+const dir = mkdtempSync(join(tmpdir(), "speech-lifecycle-"))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 const call = (plan?: unknown): MethodCall =>
@@ -35,7 +35,7 @@ const call = (plan?: unknown): MethodCall =>
     progress: async () => undefined,
     account: "default",
     ...(plan === undefined ? {} : { plan }),
-    bus: { name: "voice", emit: async () => ({ ok: true }) },
+    bus: { name: "speech", emit: async () => ({ ok: true }) },
     unguardedAgents: async () => ({ ok: true, agents: [] }),
     door: "tool",
   }) as unknown as MethodCall
@@ -128,10 +128,10 @@ describe("fresh install without reload (VP-1)", () => {
       expect(provider.engine).toBeUndefined()
       expect((await provider.facts()).engine).toBeUndefined()
 
-      // Simulate the server process running /voice-install while the TUI already holds its provider.
+      // Simulate the server process running /speech-install while the TUI already holds its provider.
       const release = readRelease(packageRoot)
       if (release === undefined) throw new Error("expected a valid release pin")
-      const target = cachePath({ manifest: release, key, cacheRoot, installCommand: "/voice-install" })
+      const target = cachePath({ manifest: release, key, cacheRoot, installCommand: "/speech-install" })
       mkdirSync(dirname(target), { recursive: true })
       writeFileSync(target, binary)
       chmodSync(target, 0o755)
@@ -154,7 +154,7 @@ describe("stale mic WAV cache cleanup on startup (VP-4)", () => {
     const otherLiveFolder = join(cacheRoot, "tmp", "424242-live-sibling")
     for (const folder of [deadFolder, currentFolder, otherLiveFolder]) {
       mkdirSync(folder, { recursive: true })
-      writeFileSync(join(folder, "voice-orphan.wav"), "RIFF")
+      writeFileSync(join(folder, "speech-orphan.wav"), "RIFF")
     }
 
     const removed = await sweepStaleTemp(cacheRoot, (pid) => pid === 424242)
@@ -168,7 +168,7 @@ describe("stale mic WAV cache cleanup on startup (VP-4)", () => {
     const cacheRoot = join(dir, "vp4-startup-cache")
     const crashed = join(cacheRoot, "tmp", `${deadPid()}-crashed-turn`)
     mkdirSync(crashed, { recursive: true })
-    writeFileSync(join(crashed, "voice-mic.wav"), "RIFF-raw-mic-audio")
+    writeFileSync(join(crashed, "speech-mic.wav"), "RIFF-raw-mic-audio")
     expect(existsSync(crashed)).toBe(true)
 
     const engine = new SpeechEngine({
@@ -185,7 +185,7 @@ describe("stale mic WAV cache cleanup on startup (VP-4)", () => {
     // Also verify createProvider sweeps even when no engine is installed yet.
     const crashedAgain = join(cacheRoot, "tmp", `${deadPid()}-crashed-before-install`)
     mkdirSync(crashedAgain, { recursive: true })
-    writeFileSync(join(crashedAgain, "voice-mic.wav"), "RIFF-raw-mic-audio")
+    writeFileSync(join(crashedAgain, "speech-mic.wav"), "RIFF-raw-mic-audio")
     const parsed = parseOptions({})
     if (!parsed.ok) throw new Error("defaults must parse")
     const provider = createProvider({ packageRoot: join(dir, "missing-pkg"), cacheRoot, options: parsed.options, env: {} })

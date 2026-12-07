@@ -84,7 +84,7 @@ describe("the standard's pack install path", () => {
   test(
     "opencode plugin add installs the checkout as a Git plugin, and its status and skill answer",
     () => {
-      const work = realpathSync(mkdtempSync(join(realpathSync("/tmp"), "voice-plugin-add-")))
+      const work = realpathSync(mkdtempSync(join(realpathSync("/tmp"), "speech-plugin-add-")))
       const home = join(work, "home")
       const project = join(work, "project")
       const stock = join(work, "stock")
@@ -127,7 +127,7 @@ describe("the standard's pack install path", () => {
           if (pathBinary !== "" && isStock(pathBinary)) cliBin = pathBinary
         }
         if (cliBin === undefined) {
-          const npmCache = join(realpathSync("/tmp"), "voice-plugin-npm-cache")
+          const npmCache = join(realpathSync("/tmp"), "speech-plugin-npm-cache")
           mkdirSync(npmCache, { recursive: true })
           ok(
             "npm",

@@ -21,7 +21,7 @@ const manifest = {
   ],
 }
 
-const dir = () => mkdtempSync(join(tmpdir(), "voice-assets-"))
+const dir = () => mkdtempSync(join(tmpdir(), "speech-assets-"))
 
 describe("the model manifest", () => {
   test("accepts the pinned shape and refuses a malformed entry", () => {
@@ -100,8 +100,8 @@ describe("the model manifest", () => {
 
   test("the default cache root follows the platform", () => {
     const home = ["", "home", "u"].join("/")
-    expect(defaultCacheRoot(home, "darwin", {})).toBe(`${home}/Library/Caches/voice-plugin`)
-    expect(defaultCacheRoot(home, "linux", { XDG_CACHE_HOME: "/x" })).toBe("/x/voice-plugin")
+    expect(defaultCacheRoot(home, "darwin", {})).toBe(`${home}/Library/Caches/speech-plugin`)
+    expect(defaultCacheRoot(home, "linux", { XDG_CACHE_HOME: "/x" })).toBe("/x/speech-plugin")
   })
 })
 

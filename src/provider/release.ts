@@ -15,7 +15,7 @@ import { EngineError, type EngineCode } from "./errors.js"
 import { MINIMUM_ENGINE, platformKey, platformLabel, type PlatformKey } from "./platform.js"
 
 /** The command that downloads the pinned engine, named in each next step that needs it. */
-export const INSTALL_COMMAND = "/voice-install"
+export const INSTALL_COMMAND = "/speech-install"
 
 /** The shared installer's codes, as this plugin's codes. Each refusal keeps the installer's next step. */
 const CODE_FOR: Partial<Record<NativeCode, EngineCode>> = {
@@ -61,7 +61,7 @@ export function readRelease(packageRoot: string): NativeManifest | undefined {
   try {
     return parseNativeManifest(JSON.parse(text))
   } catch {
-    throw new EngineError("ENGINE_MISSING", "The engine pin in this copy of Voice is invalid.", "Reinstall the plugin from a copy whose manifest/aurum.json is valid.", "manifest")
+    throw new EngineError("ENGINE_MISSING", "The engine pin in this copy of Speech is invalid.", "Reinstall the plugin from a copy whose manifest/aurum.json is valid.", "manifest")
   }
 }
 
@@ -90,7 +90,7 @@ export function pinnedEngine(packageRoot: string, platform: string = process.pla
   if (manifest === undefined) {
     throw new EngineError(
       "ENGINE_MISSING",
-      "This copy of Voice carries no engine pin, so it has no pinned speech engine.",
+      "This copy of Speech carries no engine pin, so it has no pinned speech engine.",
       "Set the aurumPath option to an Aurum binary, or install a release of the plugin.",
       "manifest",
     )

@@ -10,7 +10,7 @@ import { Player } from "../../src/provider/play.js"
 import { EngineError } from "../../src/provider/errors.js"
 
 const FAKE = new URL("../fixtures/fake-aurum.mjs", import.meta.url).pathname
-const dir = mkdtempSync(join(tmpdir(), "voice-player-"))
+const dir = mkdtempSync(join(tmpdir(), "speech-player-"))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 const waitFor = async (what: string, check: () => boolean, ms = 5_000) => {

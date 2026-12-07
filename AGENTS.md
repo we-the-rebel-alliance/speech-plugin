@@ -1,4 +1,4 @@
-# AGENTS.md: Voice plugin (`voice`)
+# AGENTS.md: Speech plugin (`speech`)
 
 For agents working in this repository. Read it fully before changing anything. The plugin follows
 [the plugin standard](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/reference/plugin-standard.md) and
@@ -7,21 +7,21 @@ silent, they decide.
 
 ## What this plugin is
 
-Local voice for OpenCode, powered by the pinned Aurum engine. It reports the
+Local speech for OpenCode, powered by the pinned Aurum engine. It reports the
 engine, the model cache, the microphone and the one next step (`status`, and the richer `doctor`), reads text aloud on
-the machine (the `voice.speak` action: `plan_speak` previews, `speak` commits), and provides dictation in the terminal UI
-(a key, `/voice-dictate`) outside the method surface. There is no provider API, no MCP server and no account: audio stays
+the machine (the `speech.speak` action: `plan_speak` previews, `speak` commits), and provides dictation in the terminal UI
+(a key, `/speech-dictate`) outside the method surface. There is no provider API, no MCP server and no account: audio stays
 on the machine and a recording is never kept.
 
 ## Names
 
 | Thing | Value |
 |---|---|
-| Plugin id, tool namespace, RPC id | `voice` |
-| TUI plugin id | `voice-tui` |
-| Permission actions, and the one action id | `voice.status`, `voice.doctor`, `voice.plan_speak`, `voice.speak` |
-| Commands | `/voice`, `/voice-status`, `/voice-install`, `/voice-dictate`, `/voice-speak` |
-| Cache root | `<platform cache>/voice-plugin` |
+| Plugin id, tool namespace, RPC id | `speech` |
+| TUI plugin id | `speech-tui` |
+| Permission actions, and the one action id | `speech.status`, `speech.doctor`, `speech.plan_speak`, `speech.speak` |
+| Commands | `/speech`, `/speech-status`, `/speech-install`, `/speech-dictate`, `/speech-speak` |
+| Cache root | `<platform cache>/speech-plugin` |
 | Accounts | none |
 
 ## Commands
@@ -43,15 +43,15 @@ Build before `plugin-kit check`: T1 loads `exports["./server"]` from `dist/`.
 ## Layout
 
 ```
-src/index.ts        Plugin.define({ id: "voice", setup }) → assertHost → register → commands
-src/tui.tsx         the second plugin, id "voice-tui": window, keymap, dictation, auto-speak
+src/index.ts        Plugin.define({ id: "speech", setup }) → assertHost → register → commands
+src/tui.tsx         the second plugin, id "speech-tui": window, keymap, dictation, auto-speak
 src/handlers/       status, doctor and speak (plan_speak previews, speak commits); the handler table in index.ts
 src/provider/       the engine: binary resolution, models, sidecar, player, recorder, doctor, release
 src/dictation/      the dictation flow and its pure state machine
 src/options.ts      options and the manifest's defaults
 src/manifest.ts     the manifest and the version, inlined at build time
-src/skills.ts       registers skills/voice/SKILL.md through ctx.skill (2.4.1 does not scan packages)
-skills/voice/       the one skill
+src/skills.ts       registers skills/speech/SKILL.md through ctx.skill (2.4.1 does not scan packages)
+skills/speech/      the one skill
 docs/               the MkDocs site: getting started, guides, reference and development
 mkdocs.yml          the site's config, on the Material theme
 test/unit           handlers, provider mapping, options, docs, redaction, repository style
@@ -87,13 +87,13 @@ test/pack           the packed tarball installs and both entries load
   unless `options.allowUntestedHost` is true.
 - **`register(ctx, manifest, handlers)`.** No `{ bus: true }`, no `createBus`, no second RPC registration. `register`
   builds the bus writer, returns it as `registration.bus` and gives every call `call.bus`; only the manifest's declared
-  events are registered. Voice declares `events: {}`, so nothing is emitted.
+  events are registered. Speech declares `events: {}`, so nothing is emitted.
 - **`status` reads the call.** `statusAnswer({ manifest, version, hostVersion, accounts: [], problems, unguardedAgents })`
   with `unguardedAgents` from `await call.unguardedAgents()`, which answers `{ ok: true, agents }` or
   `{ ok: false, error }` and never throws. Do not keep state written after `register` returned, and do not read an access
   handle: `registration.access` and `call.access` do not exist.
 - **Reuse the schemas.** `STATUS_SCHEMA` from `accounts` is the `status` answer. Copying it into the plugin is drift.
-- **Writes are confirmed.** `speak` is non-read and commits the `plan_speak` preview of the one `voice.speak` action:
+- **Writes are confirmed.** `speak` is non-read and commits the `plan_speak` preview of the one `speech.speak` action:
   over RPC it needs an answered ask or a valid action grant. An allow rule alone is refused. `speak` takes only the
   `planId` the preview answered, and every value it writes is a value the person saw.
 
@@ -101,7 +101,7 @@ test/pack           the packed tarball installs and both entries load
 
 `node scripts/build-native.mjs --ensure` downloads this computer's pinned Aurum engine from the upstream address in
 `manifest/aurum.json` into `.cache/bin` and verifies its size and SHA-256. It never builds or mirrors a release asset,
-and there is no repository variable. The installed plugin's `/voice-install` reads the same pin and downloads from the
+and there is no repository variable. The installed plugin's `/speech-install` reads the same pin and downloads from the
 same upstream address.
 
 ## Checks and hosts

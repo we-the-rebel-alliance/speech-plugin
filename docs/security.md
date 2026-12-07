@@ -1,12 +1,12 @@
 # Security
 
-Voice is local. No account, no API key, no provider URL, and no network call in `status`, `doctor`, `plan_speak`,
+Speech is local. No account, no API key, no provider URL, and no network call in `status`, `doctor`, `plan_speak`,
 `speak` or dictation. The only network calls are an install: the pinned engine from its upstream Aurum release, and the
 pinned models from the hosts `manifest/models.json` names.
 
 ## What leaves the machine
 
-Nothing but an install request. `/voice-install` (or the window's install) asks once, naming the files, the size and the
+Nothing but an install request. `/speech-install` (or the window's install) asks once, naming the files, the size and the
 hosts, and then downloads:
 
 - the engine from the upstream Aurum release, verified by size and SHA-256 against `manifest/aurum.json`;
@@ -17,11 +17,11 @@ A redirect away from the pinned host is refused. A digest mismatch discards the 
 
 ## What is stored
 
-- The engine and the models under `<cache>/voice-plugin`, on this machine.
+- The engine and the models under `<cache>/speech-plugin`, on this machine.
 - A recording in a private `0700` temp folder inside the same cache root, mode `0600` when it closes, deleted after the
   turn on success, failure and cancel.
 - The last 20 transcripts, as text only, when `keepTranscripts: true`; they live in OpenCode's plugin storage for this
-  plugin and are cleared with `c` in `/voice`. Audio is never kept.
+  plugin and are cleared with `c` in `/speech`. Audio is never kept.
 
 ## Redaction
 
@@ -39,10 +39,10 @@ each agent's base allow, so a later rule of the person's wins. `speak` asks unde
 `read-only`; `status`, `doctor` and `plan_speak` always run. An agent that lacks the generated rules is named in
 `status` and never patched.
 
-`voice.speak` is the one declared action, with effect `local`. `plan_speak` is its preview and writes nothing; `speak`
+`speech.speak` is the one declared action, with effect `local`. `plan_speak` is its preview and writes nothing; `speak`
 is class `write` and commits the plan. Over RPC (door 3) the commit needs one of the contract's two confirmations: an
 answered permission ask in a session, or a host-signed action grant; an allow rule alone is refused with
-`PERMISSION_DENIED`. A person's `/voice-install` is their own command: it asks through the permission gate, naming the
+`PERMISSION_DENIED`. A person's `/speech-install` is their own command: it asks through the permission gate, naming the
 hosts and the size, before anything is fetched.
 
 ## Reporting

@@ -55,27 +55,27 @@ function harness(overrides: { provider?: Partial<Provider>; hooks?: Partial<Comm
 }
 
 describe("the server commands", () => {
-  test("register /voice-status and /voice-install with descriptions", async () => {
+  test("register /speech-status and /speech-install with descriptions", async () => {
     const h = harness()
     const dispose = await registerCommands(h.input as never, h.hooks)
-    expect(h.added.map((command) => command.name)).toEqual(["voice-status", "voice-install"])
+    expect(h.added.map((command) => command.name)).toEqual(["speech-status", "speech-install"])
     expect(h.added[0]!.description).toContain("engine")
     expect(h.added[1]!.description).toContain("speech")
     await dispose()
   })
 
-  test("/voice-status posts the doctor text, including an unreadable agent list", async () => {
+  test("/speech-status posts the doctor text, including an unreadable agent list", async () => {
     const h = harness({ hooks: { unguarded: async () => ({ ok: false, error: "The agent list could not be read." }) } })
     await registerCommands(h.input as never, h.hooks)
     await h.added[0]!.execute({ sessionID: "ses_1" })
     expect(h.posted).toHaveLength(1)
-    expect(h.posted[0]!.description).toBe("Voice status")
-    expect(h.posted[0]!.text).toContain("Voice 0.0.0")
+    expect(h.posted[0]!.description).toBe("Speech status")
+    expect(h.posted[0]!.text).toContain("Speech 0.0.0")
     expect(h.posted[0]!.text).toContain("Next step:")
     expect(h.posted[0]!.text).toContain("Agent rules: The agent list could not be read.")
   })
 
-  test("/voice-install posts that everything is installed when nothing is missing", async () => {
+  test("/speech-install posts that everything is installed when nothing is missing", async () => {
     const h = harness()
     await registerCommands(h.input as never, h.hooks)
     await h.added[1]!.execute({ sessionID: "ses_1" })
@@ -84,7 +84,7 @@ describe("the server commands", () => {
     expect(h.posted[0]!.text).toContain("already installed and verified")
   })
 
-  test("/voice-install asks for the hosts before it downloads", async () => {
+  test("/speech-install asks for the hosts before it downloads", async () => {
     let installed = 0
     const h = harness({
       provider: {
@@ -97,7 +97,7 @@ describe("the server commands", () => {
     })
     await registerCommands(h.input as never, h.hooks)
     await h.added[1]!.execute({ sessionID: "ses_1" })
-    expect(h.asserted).toEqual([{ sessionID: "ses_1", action: "voice.install", resources: ["github.com"] }])
+    expect(h.asserted).toEqual([{ sessionID: "ses_1", action: "speech.install", resources: ["github.com"] }])
     expect(installed).toBe(1)
     expect(h.posted[0]!.text).toContain("Installed aurum-linux-x64-gnu.gz")
   })

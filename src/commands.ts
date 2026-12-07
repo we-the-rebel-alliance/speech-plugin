@@ -18,7 +18,7 @@ export interface CommandHooks extends Omit<DoctorInput, "provider"> {
 }
 
 /**
- * `/voice-status` renders the doctor model; `/voice-install` asks once, downloads the pinned engine and models, and
+ * `/speech-status` renders the doctor model; `/speech-install` asks once, downloads the pinned engine and models, and
  * verifies every file it wrote. Commands stay outside `capabilities`: they are the person's own actions, not methods.
  */
 export function registerCommands(ctx: CommandInput, hooks: CommandHooks): Promise<() => Promise<void>> {
@@ -34,18 +34,18 @@ export function registerCommands(ctx: CommandInput, hooks: CommandHooks): Promis
 
   const registration = ctx.command.transform((editor) => {
     editor.add({
-      name: "voice-status",
-      description: "Show the voice engine, models, microphone and the one next step",
+      name: "speech-status",
+      description: "Show the speech engine, models, microphone and the one next step",
       execute: async ({ sessionID }) => {
         const text = await readDoctor().then(
           ({ answer, problem }) => `${formatDoctor(answer)}${problem === undefined ? "" : `\nAgent rules: ${problem}`}`,
           (error: unknown) => asEngineError(error).message,
         )
-        await post(sessionID, text, "Voice status")
+        await post(sessionID, text, "Speech status")
       },
     })
     editor.add({
-      name: "voice-install",
+      name: "speech-install",
       description: "Download and verify the pinned speech engine and the speech models",
       execute: async ({ sessionID }) => {
         let failure: string | undefined
@@ -54,18 +54,18 @@ export function registerCommands(ctx: CommandInput, hooks: CommandHooks): Promis
           return undefined
         })
         if (request === undefined) {
-          await post(sessionID, failure ?? "The install failed.", "Voice install")
+          await post(sessionID, failure ?? "The install failed.", "Speech install")
           return
         }
         if (request.files.length === 0) {
-          await post(sessionID, "The speech engine and every speech model are already installed and verified.", "Voice install")
+          await post(sessionID, "The speech engine and every speech model are already installed and verified.", "Speech install")
           return
         }
         const controller = new AbortController()
         const result = await (async () => {
           await ctx.permission.assert({
             sessionID,
-            action: "voice.install",
+            action: "speech.install",
             resources: [...request.hosts],
             save: [...request.hosts],
             metadata: { bytes: request.bytes, files: [...request.files] },
@@ -78,7 +78,7 @@ export function registerCommands(ctx: CommandInput, hooks: CommandHooks): Promis
               : `Installed ${installed.downloaded.join(", ")} (${Math.round(installed.bytes / (1024 * 1024))} MB), verified against their pinned hashes.`,
           (error: unknown) => shortReason(asEngineError(error).message) ?? "The install failed.",
         )
-        await post(sessionID, result, "Voice install")
+        await post(sessionID, result, "Speech install")
       },
     })
   })

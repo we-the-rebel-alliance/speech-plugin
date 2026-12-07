@@ -31,7 +31,7 @@ export interface DoctorEngine {
   readonly error: { readonly code: string; readonly what: string; readonly next: string } | null
 }
 
-/** Everything `doctor` answers: the facts the TUI dialog and `/voice-status` render, and `status` summarises. */
+/** Everything `doctor` answers: the facts the TUI dialog and `/speech-status` render, and `status` summarises. */
 export interface DoctorAnswer {
   readonly name: string
   readonly version: string
@@ -98,25 +98,25 @@ export function nextStepOf(facts: DerivedFacts, engine: EngineInfo | undefined, 
   if (facts.problems !== undefined && facts.problems.length > 0) return nextStepText(facts.problems[0]!)
   if (engine === undefined) return nextStepText(NEXT_STEPS.ENGINE_MISSING!)
   if (!engine.supported) return nextStepText(NEXT_STEPS.UNSUPPORTED_PLATFORM!)
-  // A binary the person chose (aurumPath, VOICE_AURUM_PATH) is never digest-verified; that is what they chose, not a fault.
+  // A binary the person chose (aurumPath, SPEECH_AURUM_PATH) is never digest-verified; that is what they chose, not a fault.
   if (!engine.verified && engine.source === "download") return nextStepText(NEXT_STEPS.ENGINE_UNVERIFIED!)
   if (facts.probe !== undefined && !facts.probe.compatible) {
     if (facts.probe.olderSystem !== undefined) {
       return nextStepText(`The speech engine needs ${facts.probe.olderSystem} from this system's libraries, which are older. Use Ubuntu 24.04, Debian 13 or a newer system.`)
     }
     if (facts.probe.missingLibrary !== undefined) {
-      return nextStepText(`The speech engine cannot load ${facts.probe.missingLibrary}. Install the ALSA runtime (libasound2; libasound2t64 on Ubuntu 24.04), then run /voice-status.`)
+      return nextStepText(`The speech engine cannot load ${facts.probe.missingLibrary}. Install the ALSA runtime (libasound2; libasound2t64 on Ubuntu 24.04), then run /speech-status.`)
     }
     return nextStepText(NEXT_STEPS.ENGINE_INCOMPATIBLE!)
   }
   if (stt === undefined || stt.state === "missing" || tts === undefined || tts.state === "missing") {
-    return "Run /voice-install to download the speech models."
+    return "Run /speech-install to download the speech models."
   }
   if (facts.microphone === "denied" || facts.microphone === "restricted") return nextStepText(NEXT_STEPS.MIC_DENIED!)
-  if (facts.microphone === "not_determined") return "Run /voice-dictate once and allow microphone access."
-  if (facts.microphone === "unknown") return "Run the doctor in /voice to check the microphone."
+  if (facts.microphone === "not_determined") return "Run /speech-dictate once and allow microphone access."
+  if (facts.microphone === "unknown") return "Run the doctor in /speech to check the microphone."
   const failed = facts.doctor?.find((check) => !check.ok)
-  if (failed !== undefined) return nextStepText(failed.next === undefined ? "Run the doctor in /voice." : failed.next)
+  if (failed !== undefined) return nextStepText(failed.next === undefined ? "Run the doctor in /speech." : failed.next)
   return null
 }
 
@@ -326,7 +326,7 @@ export const DOCTOR_SCHEMA: JsonSchema = {
   additionalProperties: false,
 }
 
-/** The dialog's and `/voice-status`'s text. */
+/** The dialog's and `/speech-status`'s text. */
 export function formatDoctor(answer: DoctorAnswer): string {
   const engine = answer.engine.installed
     ? `${answer.engine.version ?? "unknown version"} (${answer.engine.verified ? "verified" : "unverified"})`
@@ -338,7 +338,7 @@ export function formatDoctor(answer: DoctorAnswer): string {
     .join(" · ")
   const dictation = `${answer.dictation.submit === "send" ? "Send on pause" : "Review before sending"} · ${answer.dictation.keybind}`
   return [
-    `Voice ${answer.version}`,
+    `Speech ${answer.version}`,
     `Connection: Engine ${engine}`,
     `Account: On-device`,
     `Access: Microphone ${access}`,
@@ -355,7 +355,7 @@ export function formatDoctor(answer: DoctorAnswer): string {
 export function doctorHandler(input: DoctorInput): MethodHandler {
   return {
     description:
-      "Report the local voice facts: the speech engine and its path, the model cache, the microphone and output device, the dictation key, the access level and the one next step. The engine is optional, and this reads nothing and speaks nothing.",
+      "Report the local speech facts: the speech engine and its path, the model cache, the microphone and output device, the dictation key, the access level and the one next step. The engine is optional, and this reads nothing and speaks nothing.",
     input: { type: "object", properties: {}, additionalProperties: false },
     output: DOCTOR_SCHEMA,
     async run(_raw, call) {

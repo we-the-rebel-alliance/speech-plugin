@@ -196,7 +196,7 @@ export class SpeechEngine {
 
   private async newPath(extension: "wav"): Promise<string> {
     await mkdir(this.temp, { recursive: true, mode: 0o700 })
-    return join(this.temp, `voice-${randomUUID()}.${extension}`)
+    return join(this.temp, `speech-${randomUUID()}.${extension}`)
   }
 
   /** A recorder for one utterance. The engine owns it: dispose cancels it, and the caller releases the path. */

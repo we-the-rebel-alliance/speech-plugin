@@ -106,7 +106,7 @@ describe("the repository style", () => {
   test("the README has the product's title, the standard's sections in order, and links that resolve", () => {
     const readme = prose(read("README.md"))
     const title = /^#\s+(.+)$/m.exec(readme)?.[1]?.trim() ?? ""
-    expect(title).toBe("Voice plugin for OpenCode")
+    expect(title).toBe("Speech plugin for OpenCode")
     const heads = [...readme.matchAll(/^##\s+(.+)$/gm)].map((match) => (match[1] ?? "").trim().toLowerCase())
     const at = SECTIONS.map((section) => heads.findIndex((head) => head.startsWith(section.toLowerCase())))
     expect(at.filter((index) => index < 0)).toEqual([])
@@ -157,8 +157,8 @@ describe("the repository style", () => {
     }
     const config = read("mkdocs.yml")
     expect(config).toMatch(/name: material/)
-    expect(config).toMatch(/site_name: voice-plugin/)
-    expect(config).toMatch(/repo_url: https:\/\/github\.com\/we-the-rebel-alliance\/voice-plugin/)
+    expect(config).toMatch(/site_name: speech-plugin/)
+    expect(config).toMatch(/repo_url: https:\/\/github\.com\/we-the-rebel-alliance\/speech-plugin/)
     for (const section of ["Getting started:", "Guides:", "Reference:", "Development:"]) expect(config).toContain(section)
     expect(config).toContain("Contract: reference/contract.md")
     for (const asset of ["docs/stylesheets/extra.css", "docs/javascripts/mermaid-init.js"])

@@ -9,11 +9,11 @@ import { ASSET, EXECUTABLE, packageWith, RELEASE, serving, sha } from "../suppor
 
 // These tests name the platform on every call, so the outcome does not depend on the runner.
 const ON_PINNED = { platform: "darwin", arch: "arm64" } as const
-const dir = () => mkdtempSync(join(tmpdir(), "voice-release-"))
+const dir = () => mkdtempSync(join(tmpdir(), "speech-release-"))
 const engineBinaryPath = (cacheRoot: string) => join(cacheRoot, "native", "v0.0.24", "aurum", "darwin-arm64", "aurum")
 
 describe("the pinned Aurum release", () => {
-  test("the upstream pin names exactly the platforms Voice ships, at 0.0.24", () => {
+  test("the upstream pin names exactly the platforms Speech ships, at 0.0.24", () => {
     const pin = JSON.parse(readFileSync(fileURLToPath(new URL("../../manifest/aurum.json", import.meta.url)), "utf8"))
     expect(pin.version).toBe("0.0.24")
     expect(pin.commit).toBe("1a3c28c00becd5bcf05a02cb920c8400f5cf8696")

@@ -27,8 +27,8 @@ export interface ResolveInput {
 }
 
 /**
- * Finds the engine binary, in order: the `aurumPath` option, the `VOICE_AURUM_PATH` test seam, then the pinned engine
- * that `/voice-install` downloaded into the cache, resolved through `manifest/aurum.json`. A configured binary is used
+ * Finds the engine binary, in order: the `aurumPath` option, the `SPEECH_AURUM_PATH` test seam, then the pinned engine
+ * that `/speech-install` downloaded into the cache, resolved through `manifest/aurum.json`. A configured binary is used
  * before the cache or the network. There is no PATH fallback: a dependency named `aurum` in a project must never get the
  * microphone. A cached copy whose digest does not match is refused with `ENGINE_UNVERIFIED` before anything runs.
  */
@@ -61,14 +61,14 @@ export function resolveEngine(input: ResolveInput): EngineInfo {
   }
 
   // The test seam: a locally built Aurum binary. It is never a default and is labelled unverified.
-  const fromEnv = env.VOICE_AURUM_PATH
+  const fromEnv = env.SPEECH_AURUM_PATH
   if (fromEnv !== undefined && fromEnv !== "") {
     const path = resolve(fromEnv)
     if (!existsSync(path)) {
       throw new EngineError(
         "ENGINE_MISSING",
-        "VOICE_AURUM_PATH points at a file that does not exist.",
-        "Set VOICE_AURUM_PATH to an existing Aurum binary, or remove it to use the pinned install.",
+        "SPEECH_AURUM_PATH points at a file that does not exist.",
+        "Set SPEECH_AURUM_PATH to an existing Aurum binary, or remove it to use the pinned install.",
         "override",
       )
     }
@@ -79,7 +79,7 @@ export function resolveEngine(input: ResolveInput): EngineInfo {
   const key = platformKey(platform, arch)
   if (key === undefined) throw new EngineError("UNSUPPORTED_PLATFORM", `There is no speech engine for ${label}.`)
 
-  // The pinned engine, downloaded by `/voice-install` (or the first use) and verified against the upstream engine pin.
+  // The pinned engine, downloaded by `/speech-install` (or the first use) and verified against the upstream engine pin.
   const release = (() => {
     try {
       return readRelease(input.packageRoot)
@@ -90,7 +90,7 @@ export function resolveEngine(input: ResolveInput): EngineInfo {
   if (release === undefined) {
     throw new EngineError(
       "ENGINE_MISSING",
-      "This copy of Voice carries no engine pin, so it has no pinned speech engine.",
+      "This copy of Speech carries no engine pin, so it has no pinned speech engine.",
       "Set the aurumPath option to an Aurum binary, or install a release of the plugin.",
       "manifest",
     )

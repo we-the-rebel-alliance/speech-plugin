@@ -5,9 +5,9 @@ import { tmpdir } from "node:os"
 import { fileURLToPath } from "node:url"
 import { readSkills, registerSkills, type SkillFile } from "../../src/skills.js"
 
-const dir = () => mkdtempSync(join(tmpdir(), "voice-skill-"))
+const dir = () => mkdtempSync(join(tmpdir(), "speech-skill-"))
 
-const writeSkill = (root: string, name: string, frontmatter: string, body = "# Voice\n\nBody.") => {
+const writeSkill = (root: string, name: string, frontmatter: string, body = "# Speech\n\nBody.") => {
   mkdirSync(join(root, "skills", name), { recursive: true })
   writeFileSync(join(root, "skills", name, "SKILL.md"), `---\n${frontmatter}\n---\n${body}\n`)
 }
@@ -16,12 +16,12 @@ describe("the skill loader", () => {
   test("reads every skills/<name>/SKILL.md by directory, with the YAML description", () => {
     const root = dir()
     try {
-      writeSkill(root, "voice", "name: voice\ndescription: Local voice.")
-      writeSkill(root, "voice-search", "name: voice-search\ndescription: Search the voice logs.")
+      writeSkill(root, "speech", "name: speech\ndescription: Local speech.")
+      writeSkill(root, "speech-search", "name: speech-search\ndescription: Search the speech logs.")
       const skills = readSkills(join(root, "skills"))
-      expect(skills.map((skill) => skill.id)).toEqual(["voice", "voice-search"])
-      expect(skills[0]).toMatchObject({ id: "voice", name: "voice", description: "Local voice.", content: "# Voice\n\nBody." })
-      expect(skills[0]!.path).toBe(join(root, "skills", "voice", "SKILL.md"))
+      expect(skills.map((skill) => skill.id)).toEqual(["speech", "speech-search"])
+      expect(skills[0]).toMatchObject({ id: "speech", name: "speech", description: "Local speech.", content: "# Speech\n\nBody." })
+      expect(skills[0]!.path).toBe(join(root, "skills", "speech", "SKILL.md"))
     } finally {
       rmSync(root, { recursive: true, force: true })
     }
@@ -30,14 +30,14 @@ describe("the skill loader", () => {
   test("a block-scalar description is the folded text, never the marker", () => {
     const root = dir()
     try {
-      writeSkill(root, "folded", "name: folded\ndescription: >\n  Local voice, folded.\n  Two lines become one.")
-      writeSkill(root, "literal", "name: literal\ndescription: |\n  Local voice, literal.\n  Two lines stay two.")
-      writeSkill(root, "chomped", "name: chomped\ndescription: >-\n  Local voice, chomped.")
+      writeSkill(root, "folded", "name: folded\ndescription: >\n  Local speech, folded.\n  Two lines become one.")
+      writeSkill(root, "literal", "name: literal\ndescription: |\n  Local speech, literal.\n  Two lines stay two.")
+      writeSkill(root, "chomped", "name: chomped\ndescription: >-\n  Local speech, chomped.")
       const skills = readSkills(join(root, "skills"))
       const byId = new Map(skills.map((skill) => [skill.id, skill.description.trim()]))
-      expect(byId.get("folded")).toBe("Local voice, folded. Two lines become one.")
-      expect(byId.get("literal")).toBe("Local voice, literal.\nTwo lines stay two.")
-      expect(byId.get("chomped")).toBe("Local voice, chomped.")
+      expect(byId.get("folded")).toBe("Local speech, folded. Two lines become one.")
+      expect(byId.get("literal")).toBe("Local speech, literal.\nTwo lines stay two.")
+      expect(byId.get("chomped")).toBe("Local speech, chomped.")
       for (const marker of [">", "|", ">-", "|-"]) expect([...byId.values()]).not.toContain(marker)
     } finally {
       rmSync(root, { recursive: true, force: true })
@@ -48,9 +48,9 @@ describe("the skill loader", () => {
     const cases: readonly [string, string, string][] = [
       ["bare", "name: bare\ndescription: >", "# Bare"],
       ["marker", "name: marker\ndescription: |-", "# Marker"],
-      ["voice", "name: other\ndescription: Local voice.", "# Wrong name"],
+      ["speech", "name: other\ndescription: Local speech.", "# Wrong name"],
       ["empty", "name: empty\ndescription:", "# Empty"],
-      ["nobody", "name: nobody\ndescription: Local voice.", ""],
+      ["nobody", "name: nobody\ndescription: Local speech.", ""],
     ]
     for (const [name, frontmatter, body] of cases) {
       const root = dir()
@@ -66,7 +66,7 @@ describe("the skill loader", () => {
   test("invalid YAML is a SCHEMA_VIOLATION with a next step", () => {
     const root = dir()
     try {
-      writeSkill(root, "voice", "name: voice\ndescription: Local: voice")
+      writeSkill(root, "speech", "name: speech\ndescription: Local: speech")
       const error = capture(() => readSkills(join(root, "skills")))
       expect(error).toContain("SCHEMA_VIOLATION:")
       expect(error).toContain("Next step:")
@@ -77,7 +77,7 @@ describe("the skill loader", () => {
 
   test("registerSkills adds every skill and returns the transform registration", async () => {
     const skills: readonly SkillFile[] = [
-      { id: "voice", name: "voice", description: "Local voice.", path: "/skills/voice/SKILL.md", content: "Body." },
+      { id: "speech", name: "speech", description: "Local speech.", path: "/skills/speech/SKILL.md", content: "Body." },
     ]
     const added: unknown[] = []
     let disposed = false
@@ -95,16 +95,16 @@ describe("the skill loader", () => {
     }
     const registration = await registerSkills(context as never, skills)
     expect(added).toHaveLength(1)
-    expect((added[0] as { id: string }).id).toBe("voice")
+    expect((added[0] as { id: string }).id).toBe("speech")
     await registration.dispose()
     expect(disposed).toBe(true)
   })
 
-  test("the shipped skill is voice with a description within the fixed-context budget", () => {
+  test("the shipped skill is speech with a description within the fixed-context budget", () => {
     const root = fileURLToPath(new URL("../..", import.meta.url))
     const skills = readSkills(join(root, "skills"))
-    expect(skills.map((skill) => skill.id)).toEqual(["voice"])
-    const line = readFileSync(join(root, "skills", "voice", "SKILL.md"), "utf8").match(/^description: (.+)$/m)?.[1] ?? ""
+    expect(skills.map((skill) => skill.id)).toEqual(["speech"])
+    const line = readFileSync(join(root, "skills", "speech", "SKILL.md"), "utf8").match(/^description: (.+)$/m)?.[1] ?? ""
     expect(skills[0]!.description).toBe(line)
     expect(Array.from(skills[0]!.description).length).toBeLessThanOrEqual(300)
     expect(skills[0]!.content.trim().length).toBeGreaterThan(0)
