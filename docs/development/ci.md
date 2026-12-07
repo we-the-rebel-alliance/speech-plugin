@@ -24,7 +24,7 @@ skipping it green.
 | Job | Runs |
 | --- | --- |
 | `plugin` | the organisation's reusable plugin CI: its `check` gate, `docs`, `actionlint`, an OpenCode `install` smoke test, and its own aggregate |
-| `bun` | the three suites that need Bun: `npm run test:host`, `npm run conformance` and `npm run test:pack` |
+| `bun` | the three suites that need Bun: `npm run test:host`, `npm run conformance` and `npm run test:pack`, on the runner's own Bun |
 | `docs` | `mkdocs build --strict`, then the proof that the built site carries its OpenMono and Inter faces and asks no font host |
 | `brand` | `node scripts/brand-guard.mjs --self-test`, then `node scripts/brand-guard.mjs` |
 | `ci` | the aggregate required check; it fails unless every job it needs succeeded |
@@ -33,6 +33,16 @@ The reusable `check` gate runs `npm ci --ignore-scripts`, `npm run lint`, `npm r
 `git diff --exit-code dist/`, `npm test` on Node 24, `npx --no-install plugin-kit check` and
 `npx --no-install plugin-kit docs --check`. The unit tests run on Node through `vitest`; only the host, conformance and
 pack suites need Bun, so they are the job of this repository.
+
+## Bun on the runner
+
+Every `boxd-public` runner brings Bun already, first on `JOB_PATH` at `/opt/bun/bin/bun`, at 1.4.5 or newer. The `bun`
+job uses that copy, because the setup action downloads the release through GitHub Actions' Node HTTP client, which
+refuses the runner's proxy certificate and stops with `self-signed certificate in certificate chain`.
+
+The job reads `bun --version` and compares it with the pin, 1.4.5. A runner with no `bun` on `PATH`, or with one older
+than the pin, gets the pin from `https://bun.sh/install` instead, and `GITHUB_PATH` carries it to the later steps. The
+last line prints the version in use, so the log names the Bun that ran the suites.
 
 ## The workflows
 
