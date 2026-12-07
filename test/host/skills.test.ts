@@ -49,7 +49,7 @@ test(
 
     // An empty project: OpenCode discovers `<project>/skills/` itself, so using the repository root here would let
     // the test pass without `registerSkills`. The skills must come from the plugin's transform alone.
-    const project = mkdtempSync(join(tmpdir(), "voice-skill-project-"))
+    const project = mkdtempSync(join(tmpdir(), "speech-skill-project-"))
     try {
       const host = (await OpenCode.create({
         plugins: [definition!],

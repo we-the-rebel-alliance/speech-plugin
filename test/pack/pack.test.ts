@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url"
 
 const root = fileURLToPath(new URL("../..", import.meta.url))
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
-const work = realpathSync(mkdtempSync(join(realpathSync("/tmp"), "voice-pack-")))
+const work = realpathSync(mkdtempSync(join(realpathSync("/tmp"), "speech-pack-")))
 afterAll(() => rmSync(work, { recursive: true, force: true }), { timeout: 120_000 })
 
 const MAX_FILES = 40
@@ -78,7 +78,7 @@ describe("the package tarball", () => {
   test("installs with scripts disabled and loads both entries under Bun", () => {
     const dir = join(work, "consumer")
     mkdirSync(dir)
-    writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "voice-consumer", private: true, type: "module" }))
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "speech-consumer", private: true, type: "module" }))
     const hosts = ["@opencode/plugin", "@opentui/core", "@opentui/solid", "solid-js"].map((name) => `${name}@${pkg.devDependencies[name]}`)
     run("npm", ["install", join(work, pack().filename), ...hosts, "--ignore-scripts", "--no-audit", "--no-fund", "--prefer-offline"], dir)
     const probe = join(dir, "probe.mjs")
@@ -95,8 +95,8 @@ describe("the package tarball", () => {
     )
     const output = run("bun", [probe], dir, { HOME: join(work, "home"), XDG_CACHE_HOME: join(work, "cache") })
     expect(JSON.parse(output.trim().split("\n").at(-1)!)).toEqual({
-      server: { id: "voice", setup: "function" },
-      tui: { id: "voice-tui", setup: "function" },
+      server: { id: "speech", setup: "function" },
+      tui: { id: "speech-tui", setup: "function" },
     })
   }, 300_000)
 })

@@ -1,8 +1,8 @@
-site_name: voice-plugin
-site_description: "Local voice for OpenCode: the speech engine, models and microphone, and speaking text aloud on the machine"
-site_url: https://we-the-rebel-alliance.github.io/voice-plugin/
-repo_url: https://github.com/we-the-rebel-alliance/voice-plugin
-repo_name: voice-plugin
+site_name: speech-plugin
+site_description: "Local speech for OpenCode: the speech engine, models and microphone, and speaking text aloud on the machine"
+site_url: https://we-the-rebel-alliance.github.io/speech-plugin/
+repo_url: https://github.com/we-the-rebel-alliance/speech-plugin
+repo_name: speech-plugin
 edit_uri: edit/master/docs/
 strict: true
 
@@ -84,7 +84,7 @@ markdown_extensions:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/we-the-rebel-alliance/voice-plugin
+      link: https://github.com/we-the-rebel-alliance/speech-plugin
   generator: false
 
 extra_css:

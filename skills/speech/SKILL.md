@@ -1,31 +1,31 @@
 ---
-name: voice
+name: speech
 description: Local dictation and read-aloud with the pinned Aurum engine, its engine and model status and the terminal shortcuts. Not for transcribing an audio file (a collector plugin) or meetings.
 ---
-# Voice
+# Speech
 
 Local dictation and read-aloud, powered by Aurum. Audio stays on this machine; a recording is never kept. The plugin
 signs in to nothing.
 
 ## Check before you offer
 
-Call `tools.voice.status` before telling the user dictation or read-aloud is available. It is the contract's status
+Call `tools.speech.status` before telling the user dictation or read-aloud is available. It is the contract's status
 shape: the state, the empty account list and one next step. When you need the engine, the models, the microphone
-permission or the dictation key, call `tools.voice.doctor`; it is a read and never downloads anything.
+permission or the dictation key, call `tools.speech.doctor`; it is a read and never downloads anything.
 
 Do not claim any of them from memory or from an earlier call in the session: the engine can be missing, a model can be
 absent, and the microphone can be denied.
 
-- If the next step is `/voice-install`, say that the speech files are missing and offer the command. Do not run a
+- If the next step is `/speech-install`, say that the speech files are missing and offer the command. Do not run a
   download yourself.
 - If the microphone is denied, name System Settings → Privacy & Security → Microphone. Never suggest a workaround.
 - If the engine is missing, report the next step. An empty cache is optional and nothing downloads by itself, so offer
-  `/voice-install` only if the user wants dictation or read-aloud.
+  `/speech-install` only if the user wants dictation or read-aloud.
 
 ## Speak
 
-Reading aloud is the one `voice.speak` action, in two steps. `tools.voice.plan_speak({ text })` previews it and writes
-nothing: it answers the exact text and voice that will be spoken, and a `planId`. `tools.voice.speak({ planId })` then
+Reading aloud is the one `speech.speak` action, in two steps. `tools.speech.plan_speak({ text })` previews it and writes
+nothing: it answers the exact text and voice that will be spoken, and a `planId`. `tools.speech.speak({ planId })` then
 reads that plan aloud on the user's machine. Every method runs without asking by default, so it just speaks; if the user
 set `access: "ask-changes"` the approval is the yes, so do not ask in chat as well. Pass the text the user asked for, up
 to 5,000 characters, and commit the planId the preview answered; never make one up.
@@ -39,9 +39,9 @@ it, or when `autoSpeak` is on, which the plugin handles itself.
 
 ## Dictation is the user's act
 
-Dictation happens in the terminal UI: a key, `/voice-dictate`, or the palette's **Voice: dictate**. You cannot start a
+Dictation happens in the terminal UI: a key, `/speech-dictate`, or the palette's **Speech: Dictate**. You cannot start a
 microphone turn, and you must not pretend one happened. If the user asks how to dictate, tell them the key from
-`tools.voice.doctor` and that a pause sends the transcript, or opens a review window when `submit` is `review`.
+`tools.speech.doctor` and that a pause sends the transcript, or opens a review window when `submit` is `review`.
 
 ## Access levels
 
@@ -52,8 +52,8 @@ session's rules refuse it: say so, and do not look for a way around it.
 ## Not this plugin
 
 - Transcribing an audio file: another plugin's collector.
-- Meetings, calls or cloud realtime voice: not supported here.
-- Reading a file aloud is the `voice.speak` action with the text, after the file is read with the file tools: plan it,
+- Meetings, calls or cloud realtime speech: not supported here.
+- Reading a file aloud is the `speech.speak` action with the text, after the file is read with the file tools: plan it,
   then commit the planId.
 
 ## Privacy

@@ -21,7 +21,7 @@ const call = (agents: readonly string[] = [], plan?: unknown): MethodCall =>
     progress: async () => undefined,
     account: "default",
     ...(plan === undefined ? {} : { plan }),
-    bus: { name: "voice", emit: async () => ({ ok: true }) },
+    bus: { name: "speech", emit: async () => ({ ok: true }) },
     unguardedAgents: async () => ({ ok: true, agents }),
     door: "tool",
   }) as unknown as MethodCall
@@ -138,7 +138,7 @@ describe("speak", () => {
   test("an absent engine is UNAVAILABLE with the install step", async () => {
     const failure = await handlers(undefined).speak.run({ planId: "plan_1" }, call([], plan())).then(() => undefined, (error: unknown) => error)
     expect(String(failure)).toContain("UNAVAILABLE")
-    expect(String(failure)).toContain("/voice-install")
+    expect(String(failure)).toContain("/speech-install")
   })
 
   test("the commit takes only the planId plan_speak answered", () => {
@@ -156,12 +156,12 @@ describe("status and doctor through the handler table", () => {
     expect(answer["accounts"]).toEqual([])
     expect(answer["unguardedAgents"]).toEqual(["build"])
     expect(answer["state"]).toBe("error")
-    expect(String(answer["nextStep"])).toContain("/voice-install")
+    expect(String(answer["nextStep"])).toContain("/speech-install")
   })
 
   test("doctor carries the engine facts and the empty account list is not repeated there", async () => {
     const answer = (await handlers(undefined).doctor.run({}, call([]))) as Record<string, unknown>
-    expect(answer["name"]).toBe("voice")
+    expect(answer["name"]).toBe("speech")
     expect(answer["state"]).toBe("not_configured")
     expect(answer["engine"]).toMatchObject({ installed: false })
     expect(answer["host"]).toMatchObject({ version: "2.4.1" })

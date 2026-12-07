@@ -1,4 +1,4 @@
-// The one `voice.speak` action through the contract's own `act` door: a preview answers the plan the register mints, a
+// The one `speech.speak` action through the contract's own `act` door: a preview answers the plan the register mints, a
 // person confirms, and the commit runs the commit method. `act` checks both answers against `capabilities.actions[0]`:
 // `trust: "untrusted"`, an `output` the declared schema describes, and, for the commit, the grant's account. The host
 // here runs the real handler table, so a shape the declaration and the handlers disagree on fails here.
@@ -14,7 +14,7 @@ import { DEFAULTS, type Options } from "../../src/options.js"
 const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { name: string; version: string; capabilities: Manifest }
 const options = { ...(DEFAULTS as unknown as Options) }
 const installed = { package: pkg.name, version: pkg.version, directory: ".", manifest: pkg.capabilities, hash: manifestHash(pkg.capabilities) }
-const ACTION = "voice.speak"
+const ACTION = "speech.speak"
 const CONSUMER = "consumer:test"
 
 const call = (): MethodCall =>
@@ -26,7 +26,7 @@ const call = (): MethodCall =>
     signal: new AbortController().signal,
     progress: async () => undefined,
     account: "default",
-    bus: { name: "voice", emit: async () => ({ ok: true }) },
+    bus: { name: "speech", emit: async () => ({ ok: true }) },
     unguardedAgents: async () => ({ ok: true, agents: [] }),
     door: "tool",
   }) as unknown as MethodCall
@@ -91,7 +91,7 @@ const preview = (host: ActHost, input: Readonly<Record<string, unknown>>): Promi
 const commit = (host: ActHost, planId: string, confirmation: string): Promise<ActOutcome> =>
   act(host, { installed, action: ACTION, grant, consumer: CONSUMER, phase: "commit", planId, grantToken: confirmation })
 
-describe("the voice.speak action through the contract's act", () => {
+describe("the speech.speak action through the contract's act", () => {
   test("the preview answers the text and voice a person confirms, and explains the one change", async () => {
     const outcome = await preview(actHost(), { text: "hello" })
     expect(outcome.ok).toBe(true)

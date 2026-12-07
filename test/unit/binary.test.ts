@@ -6,7 +6,7 @@ import { digestMatches, isCompatibleEngine, parseEngineVersion, probeEngine, res
 import { EXECUTABLE, packageWith, sha } from "../support/native-fixture.js"
 
 const FAKE = new URL("../fixtures/fake-aurum.mjs", import.meta.url).pathname
-const dir = () => mkdtempSync(join(tmpdir(), "voice-bin-"))
+const dir = () => mkdtempSync(join(tmpdir(), "speech-bin-"))
 // Each call names the platform, so the resolver's answer does not depend on the runner.
 const ON_PINNED = { platform: "darwin", arch: "arm64" } as const
 
@@ -52,14 +52,14 @@ describe("engine resolution", () => {
     }
   })
 
-  test("with no cached engine it is the optional not-installed miss: the step names /voice-install", () => {
+  test("with no cached engine it is the optional not-installed miss: the step names /speech-install", () => {
     const root = dir()
     try {
       packageWith(root)
       const error = failure(() => resolveEngine({ packageRoot: root, cacheRoot: join(root, "cache"), env: {}, ...ON_PINNED }))
       expect({ code: error?.code, missing: error?.missing }).toEqual({ code: "ENGINE_MISSING", missing: "not-installed" })
       expect(error?.next).toContain("optional")
-      expect(error?.next).toContain("/voice-install")
+      expect(error?.next).toContain("/speech-install")
     } finally {
       rmSync(root, { recursive: true, force: true })
     }
@@ -93,7 +93,7 @@ describe("engine resolution", () => {
   test("the test seam is labelled environment and unverified", () => {
     const root = dir()
     try {
-      const info = resolveEngine({ packageRoot: root, env: { VOICE_AURUM_PATH: FAKE } })
+      const info = resolveEngine({ packageRoot: root, env: { SPEECH_AURUM_PATH: FAKE } })
       expect(info.source).toBe("environment")
       expect(info.verified).toBe(false)
     } finally {
@@ -156,7 +156,7 @@ describe("an Intel Mac, which has no pinned engine", () => {
   test("the person's own binary runs there: resolved, labelled environment, and supported", () => {
     const root = dir()
     try {
-      const info = resolveEngine({ packageRoot: root, env: { VOICE_AURUM_PATH: FAKE }, ...INTEL })
+      const info = resolveEngine({ packageRoot: root, env: { SPEECH_AURUM_PATH: FAKE }, ...INTEL })
       expect({ source: info.source, platform: info.platform, supported: info.supported }).toEqual({
         source: "environment",
         platform: "darwin-x64",

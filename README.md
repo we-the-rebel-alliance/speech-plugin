@@ -1,30 +1,30 @@
-# Voice plugin for OpenCode
+# Speech plugin for OpenCode
 
-[![ci](https://github.com/we-the-rebel-alliance/voice-plugin/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/we-the-rebel-alliance/voice-plugin/actions/workflows/ci.yml)
-[![docs](https://img.shields.io/badge/docs-we--the--rebel--alliance.github.io%2Fvoice--plugin-blue)](https://we-the-rebel-alliance.github.io/voice-plugin/)
-[![release](https://img.shields.io/github/v/release/we-the-rebel-alliance/voice-plugin?logo=github)](https://github.com/we-the-rebel-alliance/voice-plugin/releases/latest)
+[![ci](https://github.com/we-the-rebel-alliance/speech-plugin/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/we-the-rebel-alliance/speech-plugin/actions/workflows/ci.yml)
+[![docs](https://img.shields.io/badge/docs-we--the--rebel--alliance.github.io%2Fspeech--plugin-blue)](https://we-the-rebel-alliance.github.io/speech-plugin/)
+[![release](https://img.shields.io/github/v/release/we-the-rebel-alliance/speech-plugin?logo=github)](https://github.com/we-the-rebel-alliance/speech-plugin/releases/latest)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-yellow)](LICENSE)
 
-Voice is local speech for OpenCode. It reads text aloud on this machine and dictates into a session from the terminal
+Speech is local dictation and read-aloud for OpenCode. It reads text aloud on this machine and dictates into a session from the terminal
 UI. The speech engine and the models run on the machine, so audio and transcripts stay there, and a recording is never
 kept. It is for a person who works in OpenCode and would rather speak than type: there is no account, no API key and no
 cloud speech provider.
 
-Voice is a plugin for [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) v0 on OpenCode
+Speech is a plugin for [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) v0 on OpenCode
 2.4.1.
 
 ## What it does
 
-- Dictate into the active session from the terminal UI, with a key or `/voice-dictate`.
-- Read text aloud on the machine with the `voice.speak` action (preview, then commit), `/voice-speak` or auto-speak.
+- Dictate into the active session from the terminal UI, with a key or `/speech-dictate`.
+- Read text aloud on the machine with the `speech.speak` action (preview, then commit), `/speech-speak` or auto-speak.
 - Report the engine, the model cache, the microphone and the one next step with `status` and the richer `doctor`.
-- Download the pinned engine and the missing models once, from `/voice-install` or the window, each verified by size and
+- Download the pinned engine and the missing models once, from `/speech-install` or the window, each verified by size and
   SHA-256 before it runs.
 - Keep audio on the machine: a recording is transcribed and deleted, and a transcript is not kept unless asked.
 
 ## Contract
 
-- **For:** a person who works in an OpenCode session and would rather speak than type. Voice dictates one utterance
+- **For:** a person who works in an OpenCode session and would rather speak than type. Speech dictates one utterance
   into the active session and reads text aloud on the same machine, with no account, API key or cloud speech provider.
 - **Not for:** transcribing a recording or a meeting, or a vendor's speech service.
   [plaud-plugin](https://github.com/we-the-rebel-alliance/plaud-plugin) holds a recorder's recordings,
@@ -51,20 +51,20 @@ Voice is a plugin for [plugin-contract](https://github.com/we-the-rebel-alliance
 - **One access ceiling.** `all`, `ask-changes` or `read-only` covers every method, and a later rule of the person's
   still wins.
 - **The contract's closed status.** `status` answers exactly the contract's shape; the product facts live in `doctor`
-  and the `/voice` window.
-- **One window, one method.** The window, `/voice-status` and the `doctor` method answer from one model.
+  and the `/speech` window.
+- **One window, one method.** The window, `/speech-status` and the `doctor` method answer from one model.
 - **No runtime dependencies.** The built entries are committed, so the install needs no build step.
 
 ## 30-second start
 
 ```sh
 # 1. add the plugin, then reload OpenCode
-opencode plugin add github:we-the-rebel-alliance/voice-plugin#v0.0.0
+opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.0
 opencode reload
 
-# 2. in OpenCode, run /voice-install once to download the pinned engine and models
+# 2. in OpenCode, run /speech-install once to download the pinned engine and models
 # 3. dictate with ctrl+shift+space (macOS) or ctrl+space (Linux)
-# 4. run /voice-speak to read the last reply aloud
+# 4. run /speech-speak to read the last reply aloud
 ```
 
 ## Documentation
@@ -79,7 +79,7 @@ opencode reload
 - **Development**: [architecture](docs/architecture.md), [testing](docs/development/testing.md),
   [CI](docs/development/ci.md), [release](docs/development/release.md).
 
-The site is **https://we-the-rebel-alliance.github.io/voice-plugin/**.
+The site is **https://we-the-rebel-alliance.github.io/speech-plugin/**.
 
 ## Capabilities
 
@@ -88,10 +88,10 @@ The site is **https://we-the-rebel-alliance.github.io/voice-plugin/**.
 
 | Method | Class | Accounts | Operations |
 |---|---|---|---|
-| `status` | read | none | `voice.status` |
-| `doctor` | read | none | `voice.doctor` |
-| `plan_speak` | read | none | `voice.plan_speak` |
-| `speak` | write | none | `voice.speak` |
+| `status` | read | none | `speech.status` |
+| `doctor` | read | none | `speech.doctor` |
+| `plan_speak` | read | none | `speech.plan_speak` |
+| `speak` | write | none | `speech.speak` |
 
 ### Sources
 
@@ -102,7 +102,7 @@ The site is **https://we-the-rebel-alliance.github.io/voice-plugin/**.
 
 | Action | Effect | Preview | Commit |
 |---|---|---|---|
-| `voice.speak` | local | `plan_speak` | `speak` |
+| `speech.speak` | local | `plan_speak` | `speak` |
 
 ### Bus events
 
@@ -111,9 +111,9 @@ None.
 
 ## Errors
 
-A method call fails with one of the contract's codes. Voice's internal speech codes never cross that door: an engine,
+A method call fails with one of the contract's codes. Speech's internal speech codes never cross that door: an engine,
 model or playback failure answers `UNAVAILABLE`, and its message carries the reason and the one next step (for example
-"run /voice-install", or the ALSA library to install). `doctor` and `/voice-status` name the precise condition, and
+"run /speech-install", or the ALSA library to install). `doctor` and `/speech-status` name the precise condition, and
 [docs/reference/errors.md](docs/reference/errors.md) lists the conditions and their next steps.
 
 <!-- generated:errors -->
@@ -168,7 +168,7 @@ Releases are tags, not npm packages. The owner prepares `chore(release): prepare
 `package.json` and the `CHANGELOG.md` section, runs `npx plugin-kit release X.Y.Z` on a clean `master`, and pushes the
 tag. The release workflow checks that the tag names the version, runs the gate, and publishes the GitHub Release with
 the tarball, the conformance report and `SHA256SUMS`. A consumer pins
-`github:we-the-rebel-alliance/voice-plugin#vX.Y.Z`. [docs/development/release.md](docs/development/release.md) has the
+`github:we-the-rebel-alliance/speech-plugin#vX.Y.Z`. [docs/development/release.md](docs/development/release.md) has the
 steps.
 
 ## Licence

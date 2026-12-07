@@ -23,7 +23,7 @@ const waitFor = async (what: string, check: () => boolean, ms = 5_000) => {
 
 describe("the sidecar protocol", () => {
   test("reaches ready with its caps, transcribes a file, synthesizes and shuts down", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "voice-sidecar-"))
+    const dir = mkdtempSync(join(tmpdir(), "speech-sidecar-"))
     try {
       const wav = join(dir, "a.wav")
       writeFileSync(wav, tone(1.2))
@@ -45,7 +45,7 @@ describe("the sidecar protocol", () => {
   }, 30_000)
 
   test("a cancelled request rejects, the slot is quarantined, and a fresh sidecar runs the next one", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "voice-sidecar-"))
+    const dir = mkdtempSync(join(tmpdir(), "speech-sidecar-"))
     process.env.FAKE_AURUM_DELAY_MS = "200"
     try {
       const wav = join(dir, "a.wav")
@@ -98,7 +98,7 @@ describe("the sidecar protocol", () => {
   }, 20_000)
 
   test("a retired child's late ready cannot publish ready state", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "voice-sidecar-"))
+    const dir = mkdtempSync(join(tmpdir(), "speech-sidecar-"))
     process.env.FAKE_AURUM_READY_DELAY_MS = "5000"
     process.env.FAKE_AURUM_IGNORE_SHUTDOWN = "1"
     process.env.FAKE_AURUM_IGNORE_TERM = "1"
@@ -133,7 +133,7 @@ describe("the sidecar protocol", () => {
   }, 20_000)
 
   test("a late ready after a start timeout cannot publish ready state", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "voice-sidecar-"))
+    const dir = mkdtempSync(join(tmpdir(), "speech-sidecar-"))
     process.env.FAKE_AURUM_READY_DELAY_MS = "5000"
     const states: string[] = []
     const client = new AurumSidecar({
@@ -170,7 +170,7 @@ describe("the sidecar protocol", () => {
   }, 20_000)
 
   test("a startup timeout retains the resistant child until close observes its exit", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "voice-sidecar-"))
+    const dir = mkdtempSync(join(tmpdir(), "speech-sidecar-"))
     process.env.FAKE_AURUM_READY_DELAY_MS = "5000"
     process.env.FAKE_AURUM_IGNORE_SHUTDOWN = "1"
     process.env.FAKE_AURUM_IGNORE_TERM = "1"
@@ -205,7 +205,7 @@ describe("the sidecar protocol", () => {
   }, 20_000)
 
   test("a synchronous starting callback can close before any child or waiter exists", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "voice-sidecar-"))
+    const dir = mkdtempSync(join(tmpdir(), "speech-sidecar-"))
     let client!: AurumSidecar
     let closing: Promise<void> | undefined
     client = new AurumSidecar({
@@ -243,7 +243,7 @@ describe("the sidecar protocol", () => {
   }, 10_000)
 
   test("a deferred spawn error settles close without waiting for an exit", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "voice-sidecar-"))
+    const dir = mkdtempSync(join(tmpdir(), "speech-sidecar-"))
     const client = new AurumSidecar({
       bin: join(dir, "missing-aurum"),
       model: "tiny-q5_1",
@@ -270,7 +270,7 @@ describe("the sidecar protocol", () => {
   }, 10_000)
 
   test("a missing binary is an ENGINE_MISSING start failure", async () => {
-    const client = new AurumSidecar({ bin: "/nonexistent/aurum-voice-fixture", model: "tiny-q5_1", language: "auto", voice: "Luna", cacheDir: "/x/engine", readyMs: 2_000 })
+    const client = new AurumSidecar({ bin: "/nonexistent/aurum-speech-fixture", model: "tiny-q5_1", language: "auto", voice: "Luna", cacheDir: "/x/engine", readyMs: 2_000 })
     const error = await client.start().then(() => undefined, (cause: unknown) => cause as { code?: string })
     expect(error?.code).toBe("SIDECAR_FAILED")
   }, 10_000)
@@ -285,7 +285,7 @@ describe("the sidecar arguments and queue", () => {
   })
 
   test("serialises two concurrent requests: both settle with their own payload", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "voice-sidecar-"))
+    const dir = mkdtempSync(join(tmpdir(), "speech-sidecar-"))
     process.env.FAKE_AURUM_DELAY_MS = "120"
     try {
       const wav = join(dir, "a.wav")
@@ -304,7 +304,7 @@ describe("the sidecar arguments and queue", () => {
   }, 30_000)
 
   test("a speaking rate is applied when the build advertises the cap, and refused when it does not", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "voice-sidecar-"))
+    const dir = mkdtempSync(join(tmpdir(), "speech-sidecar-"))
     try {
       const speech = join(dir, "out.wav")
       const client = sidecar()

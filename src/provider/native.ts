@@ -56,7 +56,7 @@ export interface NativeOptions {
   readonly key: string
   /** The plugin's cache folder. The executable goes in `<cacheRoot>/native/<tag>/aurum/<key>/`. */
   readonly cacheRoot: string
-  /** The command a person runs to download it, named in the next step, for example `/voice-install`. */
+  /** The command a person runs to download it, named in the next step, for example `/speech-install`. */
   readonly installCommand: string
   readonly signal?: AbortSignal
   /** The network seam. Tests pass a fake; the default is the global fetch. */

@@ -1,24 +1,24 @@
 {
-  "name": "@we-the-rebel-alliance/voice-plugin",
+  "name": "@we-the-rebel-alliance/speech-plugin",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Local voice for OpenCode: report the speech engine, models and microphone, and speak text aloud on the machine",
+  "description": "Local speech for OpenCode: report the speech engine, models and microphone, and speak text aloud on the machine",
   "keywords": [
     "opencode",
     "opencode-plugin",
     "plugin-contract",
-    "voice",
+    "speech",
     "dictation"
   ],
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/we-the-rebel-alliance/voice-plugin.git"
+    "url": "git+https://github.com/we-the-rebel-alliance/speech-plugin.git"
   },
-  "homepage": "https://github.com/we-the-rebel-alliance/voice-plugin#readme",
+  "homepage": "https://github.com/we-the-rebel-alliance/speech-plugin#readme",
   "bugs": {
-    "url": "https://github.com/we-the-rebel-alliance/voice-plugin/issues"
+    "url": "https://github.com/we-the-rebel-alliance/speech-plugin/issues"
   },
   "engines": {
     "node": ">=24"
@@ -49,9 +49,9 @@
   "capabilities": {
     "version": 1,
     "plugin": {
-      "name": "voice",
-      "title": "Voice",
-      "summary": "Local voice: report the speech engine, models, microphone and next step, and speak text aloud on this machine. Dictation happens in the terminal UI, not through a tool. Audio stays on this machine and no recording is kept. Not for transcribing an audio file (a collector plugin) or meetings.",
+      "name": "speech",
+      "title": "Speech",
+      "summary": "Local speech: report the speech engine, models, microphone and next step, and speak text aloud on this machine. Dictation happens in the terminal UI, not through a tool. Audio stays on this machine and no recording is kept. Not for transcribing an audio file (a collector plugin) or meetings.",
       "vendor": {
         "id": "we-the-rebel-alliance",
         "name": "We The Rebel Alliance",
@@ -200,21 +200,21 @@
         "class": "read",
         "accounts": "none",
         "operations": [
-          "voice.status"
+          "speech.status"
         ]
       },
       "doctor": {
         "class": "read",
         "accounts": "none",
         "operations": [
-          "voice.doctor"
+          "speech.doctor"
         ]
       },
       "plan_speak": {
         "class": "read",
         "accounts": "none",
         "operations": [
-          "voice.plan_speak"
+          "speech.plan_speak"
         ],
         "plans": true
       },
@@ -222,7 +222,7 @@
         "class": "write",
         "accounts": "none",
         "operations": [
-          "voice.speak"
+          "speech.speak"
         ],
         "commits": "plan_speak"
       }
@@ -233,7 +233,7 @@
     "sources": [],
     "actions": [
       {
-        "id": "voice.speak",
+        "id": "speech.speak",
         "title": "Speak aloud",
         "description": "Read the planned text aloud on this machine with the local voice.",
         "reversible": false,

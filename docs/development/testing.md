@@ -38,7 +38,7 @@ The host tests never point at the machine's real OpenCode state, a real micropho
 
 ## The engine in tests
 
-Development and tests use `test/fixtures/fake-aurum.mjs` through `VOICE_AURUM_PATH`. It answers the sidecar protocol,
+Development and tests use `test/fixtures/fake-aurum.mjs` through `SPEECH_AURUM_PATH`. It answers the sidecar protocol,
 the recorder, the player and the doctor, so no test needs a real engine or a real recording.
 
 The maintainer's native check downloads the pinned engine:
@@ -73,4 +73,4 @@ python3 -m venv .venv
 
 - [CI](ci.md): the jobs that run this gate.
 - [Release](release.md): how a release is cut.
-- [CONTRIBUTING.md](https://github.com/we-the-rebel-alliance/voice-plugin/blob/master/CONTRIBUTING.md): the pull request rules.
+- [CONTRIBUTING.md](https://github.com/we-the-rebel-alliance/speech-plugin/blob/master/CONTRIBUTING.md): the pull request rules.

@@ -26,7 +26,7 @@ const PREVIEW_INPUT = {
 } as const
 
 /**
- * What the one `voice.speak` action answers, and what its preview and its commit both put in `output`: the text a
+ * What the one `speech.speak` action answers, and what its preview and its commit both put in `output`: the text a
  * person confirmed and the voice it is read in, and, once committed, the receipt that it played and for how long.
  * `capabilities.actions[0].output` states the same shape, and a test holds the two equal.
  */
@@ -86,13 +86,13 @@ function plannedSpeech(plan: unknown): { readonly text: string; readonly voice: 
 }
 
 /**
- * `plan_speak`: the preview of the one `voice.speak` action (contract §8, effect `local`). It writes nothing and speaks
+ * `plan_speak`: the preview of the one `speech.speak` action (contract §8, effect `local`). It writes nothing and speaks
  * nothing: it answers the exact text and voice the commit will use, so a person confirms what will be said.
  */
 export function planSpeakHandler(input: SpeakInput): MethodHandler {
   return {
     description:
-      "Preview the voice.speak action: it writes nothing and speaks nothing. It answers the exact text and voice the commit will read aloud, so a person confirms what will be said. Then call speak with the planId it answers.",
+      "Preview the speech.speak action: it writes nothing and speaks nothing. It answers the exact text and voice the commit will read aloud, so a person confirms what will be said. Then call speak with the planId it answers.",
     input: PREVIEW_INPUT,
     output: PREVIEW_OUTPUT,
     async run(raw) {
@@ -111,13 +111,13 @@ export function planSpeakHandler(input: SpeakInput): MethodHandler {
 }
 
 /**
- * `speak`: the commit of the one `voice.speak` action. It reads the planned text aloud with the local voice, and takes
+ * `speak`: the commit of the one `speech.speak` action. It reads the planned text aloud with the local voice, and takes
  * only the planId `plan_speak` answered. It sends nothing to a provider and keeps nothing.
  */
 export function speakHandler(input: SpeakInput): MethodHandler {
   return {
     description:
-      "Commit a voice.speak plan: read the planned text aloud on this machine with the local voice. It takes only the planId plan_speak answered, sends nothing to a model and keeps nothing. It runs without asking by default; with access \"ask-changes\" it asks first.",
+      "Commit a speech.speak plan: read the planned text aloud on this machine with the local voice. It takes only the planId plan_speak answered, sends nothing to a model and keeps nothing. It runs without asking by default; with access \"ask-changes\" it asks first.",
     input: COMMIT_INPUT,
     output: SPEAK_OUTPUT,
     async run(_raw, call) {
@@ -130,7 +130,7 @@ export function speakHandler(input: SpeakInput): MethodHandler {
       const engine = input.provider.engine
       if (engine === undefined) {
         throw new RegisterError(
-          refusal("UNAVAILABLE", "The local speech engine is not installed, so there is nothing to speak with", "Run /voice-install to download the pinned speech engine, then try again."),
+          refusal("UNAVAILABLE", "The local speech engine is not installed, so there is nothing to speak with", "Run /speech-install to download the pinned speech engine, then try again."),
         )
       }
       let speech: { readonly path: string; readonly durationMs: number }

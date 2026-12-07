@@ -13,7 +13,7 @@ import { parseOptions } from "../../src/options.js"
 import { fileURLToPath } from "node:url"
 
 const FAKE = new URL("../fixtures/fake-aurum.mjs", import.meta.url).pathname
-const dir = mkdtempSync(join(tmpdir(), "voice-net-"))
+const dir = mkdtempSync(join(tmpdir(), "speech-net-"))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 describe("local mode", () => {

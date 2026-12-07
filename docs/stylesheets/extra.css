@@ -52,7 +52,7 @@
   src: url("../fonts/openmono/OpenMono-Bold.woff2") format("woff2");
 }
 
-/* Custom colours for the voice plugin's site. */
+/* Custom colours for the speech plugin's site. */
 :root {
   --md-primary-fg-color: #0f766e;
   --md-accent-fg-color: #f59e0b;

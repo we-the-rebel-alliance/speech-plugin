@@ -1,6 +1,6 @@
 // Verifies this computer's pinned Aurum engine from manifest/aurum.json. It downloads the upstream asset into .cache/bin
 // and keeps it only when its size and SHA-256 match the pin. It never builds, gzips or mirrors release assets:
-// /voice-install reads the same pin and downloads from the same upstream address.
+// /speech-install reads the same pin and downloads from the same upstream address.
 //   node scripts/build-native.mjs --ensure
 import { createHash } from "node:crypto"
 import { chmodSync, createWriteStream, mkdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs"
@@ -43,7 +43,7 @@ export async function download(url, dest, expected, { attempts = 3, retryDelayMs
 async function attemptDownload(url, dest, expected) {
   let response
   try {
-    response = await fetch(url, { redirect: "follow", headers: { "user-agent": "voice-plugin/0.0.0" }, signal: AbortSignal.timeout(15 * 60_000) })
+    response = await fetch(url, { redirect: "follow", headers: { "user-agent": "speech-plugin/0.0.0" }, signal: AbortSignal.timeout(15 * 60_000) })
   } catch (error) {
     return { retry: true, message: `downloading ${url} failed: ${error instanceof Error ? error.message : String(error)}` }
   }

@@ -9,7 +9,7 @@ import type { ModelStore } from "../../src/provider/assets.js"
 import { resolveEngine } from "../../src/provider/binary.js"
 import { ASSET, EXECUTABLE, packageWith, RELEASE } from "../support/native-fixture.js"
 
-const dir = () => mkdtempSync(join(tmpdir(), "voice-native-"))
+const dir = () => mkdtempSync(join(tmpdir(), "speech-native-"))
 const idle = { missing: async () => [] } as unknown as ModelStore
 /** A store that fails the test if the install asks for the model list: the refusal must come first. */
 const asked = { missing: async () => Promise.reject(new Error("the model list was asked for")) } as unknown as ModelStore

@@ -1,11 +1,11 @@
-# Voice plugin for OpenCode
+# Speech plugin for OpenCode
 
-Voice is local speech for OpenCode. It reads text aloud on this machine and dictates into a session from the terminal
+Speech is local dictation and read-aloud for OpenCode. It reads text aloud on this machine and dictates into a session from the terminal
 UI. The speech engine and the models run on the machine, so audio and transcripts stay there, and a recording is
 never kept.
 
 It is for the person at the keyboard who would rather speak a prompt than type it, and who wants an agent's answer
-read out without an account, an API key or a cloud speech provider. Voice is a plugin for
+read out without an account, an API key or a cloud speech provider. Speech is a plugin for
 [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) v0 on OpenCode `>=2.4.1 <2.5.0`.
 
 ## Where to start
@@ -14,7 +14,7 @@ read out without an account, an API key or a cloud speech provider. Voice is a p
 - [Quickstart](getting-started/quickstart.md): the first dictation and the first reply read aloud.
 - [Configuration](configuration.md): every option and its default.
 - [Dictation](guides/dictation.md): the key, the review window and the transcript history.
-- [Speaking aloud](guides/speaking.md): the `voice.speak` action, `/voice-speak` and auto-speak.
+- [Speaking aloud](guides/speaking.md): the `speech.speak` action, `/speech-speak` and auto-speak.
 - [The engine and models](guides/engine.md): the pinned engine, the cache and the overrides.
 - [Capabilities](capabilities.md): the four methods, their classes and the one action.
 - [Security](security.md): what stays on the machine.
@@ -37,7 +37,7 @@ takes text, synthesizes it on the machine and plays it.
 
 ## Status
 
-`/voice-status` prints the status model and `/voice` opens a window over the same facts: the engine, the models, the
+`/speech-status` prints the status model and `/speech` opens a window over the same facts: the engine, the models, the
 microphone and the one next step. The `doctor` method is the full report behind both.
 
 ## What stays local

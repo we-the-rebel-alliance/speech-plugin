@@ -20106,24 +20106,24 @@ function shortReason(text4) {
 // src/provider/errors.ts
 var errorText = (code, message, nextStep) => `${code}: ${message.replace(/[.\s]+$/, "")}. Next step: ${nextStep}`;
 var NEXT_STEPS = {
-  ENGINE_MISSING: "Voice is optional: run /voice-install to download the pinned speech engine, then run /voice-status.",
-  ENGINE_UNVERIFIED: "Run /voice-install to replace the engine; if it persists, report it.",
-  ENGINE_INCOMPATIBLE: "Run /voice-install to install the engine version this plugin needs.",
+  ENGINE_MISSING: "Speech is optional: run /speech-install to download the pinned speech engine, then run /speech-status.",
+  ENGINE_UNVERIFIED: "Run /speech-install to replace the engine; if it persists, report it.",
+  ENGINE_INCOMPATIBLE: "Run /speech-install to install the engine version this plugin needs.",
   UNSUPPORTED_PLATFORM: "Use macOS on Apple silicon or Linux, or set the aurumPath option to a local engine.",
-  MODEL_MISSING: "Run /voice-install to download the speech models.",
-  MODEL_DOWNLOAD_FAILED: "Retry /voice-install; if it persists, check the network or proxy.",
-  INTEGRITY_MISMATCH: "Retry /voice-install; if it persists, report it.",
+  MODEL_MISSING: "Run /speech-install to download the speech models.",
+  MODEL_DOWNLOAD_FAILED: "Retry /speech-install; if it persists, check the network or proxy.",
+  INTEGRITY_MISMATCH: "Retry /speech-install; if it persists, report it.",
   MIC_DENIED: "Grant microphone access in System Settings \u2192 Privacy & Security \u2192 Microphone.",
-  MIC_UNAVAILABLE: "Connect a microphone, then run /voice-dictate again.",
+  MIC_UNAVAILABLE: "Connect a microphone, then run /speech-dictate again.",
   AUDIO_DEVICE_MISSING: "Connect an output device, then try again.",
   NO_SPEECH: "Speak again, a little closer to the microphone.",
   AUDIO_TOO_LONG: "Shorten the recording or the text.",
   BAD_AUDIO: "Speak again, or pass plain text to speak.",
   BUSY: "Wait for the current dictation to finish, or press escape to cancel it.",
-  TIMEOUT: "Try again, then run the doctor in /voice.",
+  TIMEOUT: "Try again, then run the doctor in /speech.",
   CANCELLED: "Nothing to do.",
-  SIDECAR_FAILED: "Run the doctor in /voice, then try again.",
-  ENGINE_EXITED: "Run the doctor in /voice, then try again.",
+  SIDECAR_FAILED: "Run the doctor in /speech, then try again.",
+  ENGINE_EXITED: "Run the doctor in /speech, then try again.",
   UNSUPPORTED: "Use a supported platform and engine."
 };
 var EngineError = class extends Error {
@@ -20180,18 +20180,18 @@ function nextStepOf(facts, engine, stt, tts) {
       return nextStepText(`The speech engine needs ${facts.probe.olderSystem} from this system's libraries, which are older. Use Ubuntu 24.04, Debian 13 or a newer system.`);
     }
     if (facts.probe.missingLibrary !== void 0) {
-      return nextStepText(`The speech engine cannot load ${facts.probe.missingLibrary}. Install the ALSA runtime (libasound2; libasound2t64 on Ubuntu 24.04), then run /voice-status.`);
+      return nextStepText(`The speech engine cannot load ${facts.probe.missingLibrary}. Install the ALSA runtime (libasound2; libasound2t64 on Ubuntu 24.04), then run /speech-status.`);
     }
     return nextStepText(NEXT_STEPS.ENGINE_INCOMPATIBLE);
   }
   if (stt === void 0 || stt.state === "missing" || tts === void 0 || tts.state === "missing") {
-    return "Run /voice-install to download the speech models.";
+    return "Run /speech-install to download the speech models.";
   }
   if (facts.microphone === "denied" || facts.microphone === "restricted") return nextStepText(NEXT_STEPS.MIC_DENIED);
-  if (facts.microphone === "not_determined") return "Run /voice-dictate once and allow microphone access.";
-  if (facts.microphone === "unknown") return "Run the doctor in /voice to check the microphone.";
+  if (facts.microphone === "not_determined") return "Run /speech-dictate once and allow microphone access.";
+  if (facts.microphone === "unknown") return "Run the doctor in /speech to check the microphone.";
   const failed = facts.doctor?.find((check2) => !check2.ok);
-  if (failed !== void 0) return nextStepText(failed.next === void 0 ? "Run the doctor in /voice." : failed.next);
+  if (failed !== void 0) return nextStepText(failed.next === void 0 ? "Run the doctor in /speech." : failed.next);
   return null;
 }
 function doctorStateOf(facts, engine, hostVersion) {
@@ -20394,7 +20394,7 @@ function formatDoctor(answer) {
   const models = [answer.models.stt, answer.models.tts].filter((model) => model !== null).map((model) => `${model.name} \xB7 ${byteLabel(model.bytes)} \xB7 ${model.state}`).join(" \xB7 ");
   const dictation = `${answer.dictation.submit === "send" ? "Send on pause" : "Review before sending"} \xB7 ${answer.dictation.keybind}`;
   return [
-    `Voice ${answer.version}`,
+    `Speech ${answer.version}`,
     `Connection: Engine ${engine}`,
     `Account: On-device`,
     `Access: Microphone ${access}`,
@@ -20408,7 +20408,7 @@ function formatDoctor(answer) {
 }
 function doctorHandler(input) {
   return {
-    description: "Report the local voice facts: the speech engine and its path, the model cache, the microphone and output device, the dictation key, the access level and the one next step. The engine is optional, and this reads nothing and speaks nothing.",
+    description: "Report the local speech facts: the speech engine and its path, the model cache, the microphone and output device, the dictation key, the access level and the one next step. The engine is optional, and this reads nothing and speaks nothing.",
     input: { type: "object", properties: {}, additionalProperties: false },
     output: DOCTOR_SCHEMA,
     async run(_raw, call) {
@@ -20431,19 +20431,19 @@ function registerCommands(ctx, hooks) {
   };
   const registration = ctx.command.transform((editor) => {
     editor.add({
-      name: "voice-status",
-      description: "Show the voice engine, models, microphone and the one next step",
+      name: "speech-status",
+      description: "Show the speech engine, models, microphone and the one next step",
       execute: async ({ sessionID }) => {
         const text4 = await readDoctor().then(
           ({ answer, problem }) => `${formatDoctor(answer)}${problem === void 0 ? "" : `
 Agent rules: ${problem}`}`,
           (error2) => asEngineError(error2).message
         );
-        await post(sessionID, text4, "Voice status");
+        await post(sessionID, text4, "Speech status");
       }
     });
     editor.add({
-      name: "voice-install",
+      name: "speech-install",
       description: "Download and verify the pinned speech engine and the speech models",
       execute: async ({ sessionID }) => {
         let failure3;
@@ -20452,18 +20452,18 @@ Agent rules: ${problem}`}`,
           return void 0;
         });
         if (request === void 0) {
-          await post(sessionID, failure3 ?? "The install failed.", "Voice install");
+          await post(sessionID, failure3 ?? "The install failed.", "Speech install");
           return;
         }
         if (request.files.length === 0) {
-          await post(sessionID, "The speech engine and every speech model are already installed and verified.", "Voice install");
+          await post(sessionID, "The speech engine and every speech model are already installed and verified.", "Speech install");
           return;
         }
         const controller = new AbortController();
         const result = await (async () => {
           await ctx.permission.assert({
             sessionID,
-            action: "voice.install",
+            action: "speech.install",
             resources: [...request.hosts],
             save: [...request.hosts],
             metadata: { bytes: request.bytes, files: [...request.files] }
@@ -20473,7 +20473,7 @@ Agent rules: ${problem}`}`,
           (installed) => installed.downloaded.length === 0 ? "The speech engine and every speech model are already installed and verified." : `Installed ${installed.downloaded.join(", ")} (${Math.round(installed.bytes / (1024 * 1024))} MB), verified against their pinned hashes.`,
           (error2) => shortReason(asEngineError(error2).message) ?? "The install failed."
         );
-        await post(sessionID, result, "Voice install");
+        await post(sessionID, result, "Speech install");
       }
     });
   });
@@ -20549,7 +20549,7 @@ function plannedSpeech(plan) {
 }
 function planSpeakHandler(input) {
   return {
-    description: "Preview the voice.speak action: it writes nothing and speaks nothing. It answers the exact text and voice the commit will read aloud, so a person confirms what will be said. Then call speak with the planId it answers.",
+    description: "Preview the speech.speak action: it writes nothing and speaks nothing. It answers the exact text and voice the commit will read aloud, so a person confirms what will be said. Then call speak with the planId it answers.",
     input: PREVIEW_INPUT,
     output: PREVIEW_OUTPUT,
     async run(raw) {
@@ -20568,7 +20568,7 @@ function planSpeakHandler(input) {
 }
 function speakHandler(input) {
   return {
-    description: 'Commit a voice.speak plan: read the planned text aloud on this machine with the local voice. It takes only the planId plan_speak answered, sends nothing to a model and keeps nothing. It runs without asking by default; with access "ask-changes" it asks first.',
+    description: 'Commit a speech.speak plan: read the planned text aloud on this machine with the local voice. It takes only the planId plan_speak answered, sends nothing to a model and keeps nothing. It runs without asking by default; with access "ask-changes" it asks first.',
     input: COMMIT_INPUT,
     output: SPEAK_OUTPUT,
     async run(_raw, call) {
@@ -20581,7 +20581,7 @@ function speakHandler(input) {
       const engine = input.provider.engine;
       if (engine === void 0) {
         throw new RegisterError(
-          refusal("UNAVAILABLE", "The local speech engine is not installed, so there is nothing to speak with", "Run /voice-install to download the pinned speech engine, then try again.")
+          refusal("UNAVAILABLE", "The local speech engine is not installed, so there is nothing to speak with", "Run /speech-install to download the pinned speech engine, then try again.")
         );
       }
       let speech;
@@ -20626,7 +20626,7 @@ function buildStatus(input, facts, unguarded) {
 }
 function statusHandler(input) {
   return {
-    description: "Read the voice plugin's state, its host range and its (empty) account list. Use doctor for the engine, models and microphone facts.",
+    description: "Read the speech plugin's state, its host range and its (empty) account list. Use doctor for the engine, models and microphone facts.",
     input: { type: "object", properties: {}, additionalProperties: false },
     output: STATUS_SCHEMA,
     async run(_raw, call) {
@@ -20647,7 +20647,7 @@ function createHandlers(input) {
 }
 
 // src/manifest.ts
-var manifest = { "version": 1, "plugin": { "name": "voice", "title": "Voice", "summary": "Local voice: report the speech engine, models, microphone and next step, and speak text aloud on this machine. Dictation happens in the terminal UI, not through a tool. Audio stays on this machine and no recording is kept. Not for transcribing an audio file (a collector plugin) or meetings.", "vendor": { "id": "we-the-rebel-alliance", "name": "We The Rebel Alliance", "domain": "github.com" }, "icons": [{ "src": "assets/icon.svg", "type": "image/svg+xml" }, { "src": "assets/icon-128.png", "type": "image/png" }, { "src": "assets/icon-256.png", "type": "image/png" }], "host": { "opencode": ">=2.4.1 <2.5.0", "tested": ["2.4.1"] } }, "egress": { "hosts": ["github.com", "*.githubusercontent.com", "huggingface.co", "*.hf.co"], "authorization": [] }, "options": { "type": "object", "properties": { "access": { "title": "Access", "type": "string", "enum": ["all", "ask-changes", "read-only"], "default": "all", "description": "How much the plugin's methods may do: everything, ask before a change, or reads only." }, "allowUntestedHost": { "title": "Allow an untested host", "type": "boolean", "default": false, "description": "Start outside the tested OpenCode range." }, "aurumPath": { "title": "Engine binary", "type": ["string", "null"], "default": null, "description": "An Aurum binary to use instead of the pinned engine. It is labelled unverified unless its digest matches." }, "assetsDir": { "title": "Pre-seeded model folder", "type": ["string", "null"], "default": null, "description": "A pre-seeded model folder. Files are taken from here and nothing is downloaded." }, "submit": { "title": "Dictation submit mode", "type": "string", "enum": ["send", "review"], "default": "send", "description": "Send a transcript at once, or open a prefilled review window first." }, "keybind": { "title": "Dictation key", "type": ["string", "null"], "default": null, "description": "The dictation key, in OpenCode's keymap syntax. Defaults to ctrl+shift+space on macOS and ctrl+space elsewhere." }, "autoSpeak": { "title": "Read replies aloud", "type": "boolean", "default": false, "description": "Read every completed reply aloud." }, "voice": { "title": "Voice", "type": "string", "default": "Luna", "description": "The local text-to-speech voice, passed to the engine as --voice." }, "sttModel": { "title": "Speech-to-text model", "type": "string", "default": "tiny-q5_1", "description": "The local speech-to-text model, as Aurum names it." }, "language": { "title": "Spoken language", "type": "string", "default": "auto", "description": "A spoken language code such as en or pt-BR, or auto." }, "maxRecordSeconds": { "title": "Longest recording", "type": "integer", "minimum": 5, "maximum": 120, "default": 120, "description": "The longest one recording may run, in whole seconds from 5 to 120." }, "statusIndicator": { "title": "Listening indicator", "type": "string", "enum": ["toast", "footer"], "default": "toast", "description": "Where the listening state shows: a toast, or a row above the prompt." }, "keepTranscripts": { "title": "Keep transcripts", "type": "boolean", "default": false, "description": "Keep the last 20 transcripts as text in the plugin's storage. Audio is never kept." } }, "additionalProperties": false }, "methods": { "status": { "class": "read", "accounts": "none", "operations": ["voice.status"] }, "doctor": { "class": "read", "accounts": "none", "operations": ["voice.doctor"] }, "plan_speak": { "class": "read", "accounts": "none", "operations": ["voice.plan_speak"], "plans": true }, "speak": { "class": "write", "accounts": "none", "operations": ["voice.speak"], "commits": "plan_speak" } }, "toolList": { "stable": true }, "sources": [], "actions": [{ "id": "voice.speak", "title": "Speak aloud", "description": "Read the planned text aloud on this machine with the local voice.", "reversible": false, "effect": "local", "preview": "plan_speak", "commit": "speak", "input": { "type": "object", "properties": { "text": { "title": "Text", "type": "string", "minLength": 1, "maxLength": 5e3, "description": "The text to read aloud." } }, "required": ["text"], "additionalProperties": false }, "output": { "type": "object", "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 5e3 }, "voice": { "type": "string", "minLength": 1 }, "played": { "type": "boolean" }, "seconds": { "type": "number" } }, "required": ["text", "voice"], "additionalProperties": false } }], "events": {} };
+var manifest = { "version": 1, "plugin": { "name": "speech", "title": "Speech", "summary": "Local speech: report the speech engine, models, microphone and next step, and speak text aloud on this machine. Dictation happens in the terminal UI, not through a tool. Audio stays on this machine and no recording is kept. Not for transcribing an audio file (a collector plugin) or meetings.", "vendor": { "id": "we-the-rebel-alliance", "name": "We The Rebel Alliance", "domain": "github.com" }, "icons": [{ "src": "assets/icon.svg", "type": "image/svg+xml" }, { "src": "assets/icon-128.png", "type": "image/png" }, { "src": "assets/icon-256.png", "type": "image/png" }], "host": { "opencode": ">=2.4.1 <2.5.0", "tested": ["2.4.1"] } }, "egress": { "hosts": ["github.com", "*.githubusercontent.com", "huggingface.co", "*.hf.co"], "authorization": [] }, "options": { "type": "object", "properties": { "access": { "title": "Access", "type": "string", "enum": ["all", "ask-changes", "read-only"], "default": "all", "description": "How much the plugin's methods may do: everything, ask before a change, or reads only." }, "allowUntestedHost": { "title": "Allow an untested host", "type": "boolean", "default": false, "description": "Start outside the tested OpenCode range." }, "aurumPath": { "title": "Engine binary", "type": ["string", "null"], "default": null, "description": "An Aurum binary to use instead of the pinned engine. It is labelled unverified unless its digest matches." }, "assetsDir": { "title": "Pre-seeded model folder", "type": ["string", "null"], "default": null, "description": "A pre-seeded model folder. Files are taken from here and nothing is downloaded." }, "submit": { "title": "Dictation submit mode", "type": "string", "enum": ["send", "review"], "default": "send", "description": "Send a transcript at once, or open a prefilled review window first." }, "keybind": { "title": "Dictation key", "type": ["string", "null"], "default": null, "description": "The dictation key, in OpenCode's keymap syntax. Defaults to ctrl+shift+space on macOS and ctrl+space elsewhere." }, "autoSpeak": { "title": "Read replies aloud", "type": "boolean", "default": false, "description": "Read every completed reply aloud." }, "voice": { "title": "Voice", "type": "string", "default": "Luna", "description": "The local text-to-speech voice, passed to the engine as --voice." }, "sttModel": { "title": "Speech-to-text model", "type": "string", "default": "tiny-q5_1", "description": "The local speech-to-text model, as Aurum names it." }, "language": { "title": "Spoken language", "type": "string", "default": "auto", "description": "A spoken language code such as en or pt-BR, or auto." }, "maxRecordSeconds": { "title": "Longest recording", "type": "integer", "minimum": 5, "maximum": 120, "default": 120, "description": "The longest one recording may run, in whole seconds from 5 to 120." }, "statusIndicator": { "title": "Listening indicator", "type": "string", "enum": ["toast", "footer"], "default": "toast", "description": "Where the listening state shows: a toast, or a row above the prompt." }, "keepTranscripts": { "title": "Keep transcripts", "type": "boolean", "default": false, "description": "Keep the last 20 transcripts as text in the plugin's storage. Audio is never kept." } }, "additionalProperties": false }, "methods": { "status": { "class": "read", "accounts": "none", "operations": ["speech.status"] }, "doctor": { "class": "read", "accounts": "none", "operations": ["speech.doctor"] }, "plan_speak": { "class": "read", "accounts": "none", "operations": ["speech.plan_speak"], "plans": true }, "speak": { "class": "write", "accounts": "none", "operations": ["speech.speak"], "commits": "plan_speak" } }, "toolList": { "stable": true }, "sources": [], "actions": [{ "id": "speech.speak", "title": "Speak aloud", "description": "Read the planned text aloud on this machine with the local voice.", "reversible": false, "effect": "local", "preview": "plan_speak", "commit": "speak", "input": { "type": "object", "properties": { "text": { "title": "Text", "type": "string", "minLength": 1, "maxLength": 5e3, "description": "The text to read aloud." } }, "required": ["text"], "additionalProperties": false }, "output": { "type": "object", "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 5e3 }, "voice": { "type": "string", "minLength": 1 }, "played": { "type": "boolean" }, "seconds": { "type": "number" } }, "required": ["text", "voice"], "additionalProperties": false } }], "events": {} };
 var VERSION = "0.0.0";
 
 // src/options.ts
@@ -20977,8 +20977,8 @@ var ModelStore = class {
   }
 };
 function defaultCacheRoot(home, platform = process.platform, env = process.env) {
-  if (platform === "darwin") return join2(home, "Library", "Caches", "voice-plugin");
-  return join2(env.XDG_CACHE_HOME ?? join2(home, ".cache"), "voice-plugin");
+  if (platform === "darwin") return join2(home, "Library", "Caches", "speech-plugin");
+  return join2(env.XDG_CACHE_HOME ?? join2(home, ".cache"), "speech-plugin");
 }
 
 // src/provider/binary.ts
@@ -21185,7 +21185,7 @@ async function download(options, entry, path) {
 }
 
 // src/provider/release.ts
-var INSTALL_COMMAND = "/voice-install";
+var INSTALL_COMMAND = "/speech-install";
 var CODE_FOR = {
   NATIVE_MANIFEST_MISSING: "ENGINE_MISSING",
   NATIVE_MANIFEST_INVALID: "ENGINE_MISSING",
@@ -21220,7 +21220,7 @@ function readRelease(packageRoot) {
   try {
     return parseNativeManifest(JSON.parse(text4));
   } catch {
-    throw new EngineError("ENGINE_MISSING", "The engine pin in this copy of Voice is invalid.", "Reinstall the plugin from a copy whose manifest/aurum.json is valid.", "manifest");
+    throw new EngineError("ENGINE_MISSING", "The engine pin in this copy of Speech is invalid.", "Reinstall the plugin from a copy whose manifest/aurum.json is valid.", "manifest");
   }
 }
 function pinnedVersion(packageRoot) {
@@ -21236,7 +21236,7 @@ function pinnedEngine(packageRoot, platform = process.platform, arch = process.a
   if (manifest2 === void 0) {
     throw new EngineError(
       "ENGINE_MISSING",
-      "This copy of Voice carries no engine pin, so it has no pinned speech engine.",
+      "This copy of Speech carries no engine pin, so it has no pinned speech engine.",
       "Set the aurumPath option to an Aurum binary, or install a release of the plugin.",
       "manifest"
     );
@@ -21306,14 +21306,14 @@ function resolveEngine(input) {
     }
     return candidate(path, "option", false);
   }
-  const fromEnv = env.VOICE_AURUM_PATH;
+  const fromEnv = env.SPEECH_AURUM_PATH;
   if (fromEnv !== void 0 && fromEnv !== "") {
     const path = resolve2(fromEnv);
     if (!existsSync3(path)) {
       throw new EngineError(
         "ENGINE_MISSING",
-        "VOICE_AURUM_PATH points at a file that does not exist.",
-        "Set VOICE_AURUM_PATH to an existing Aurum binary, or remove it to use the pinned install.",
+        "SPEECH_AURUM_PATH points at a file that does not exist.",
+        "Set SPEECH_AURUM_PATH to an existing Aurum binary, or remove it to use the pinned install.",
         "override"
       );
     }
@@ -21331,7 +21331,7 @@ function resolveEngine(input) {
   if (release === void 0) {
     throw new EngineError(
       "ENGINE_MISSING",
-      "This copy of Voice carries no engine pin, so it has no pinned speech engine.",
+      "This copy of Speech carries no engine pin, so it has no pinned speech engine.",
       "Set the aurumPath option to an Aurum binary, or install a release of the plugin.",
       "manifest"
     );
@@ -21472,7 +21472,7 @@ function parseDoctor(stdout) {
   }
   if (isRecord4(value) && isRecord4(value.models)) {
     const stt = typeof value.models.stt === "string" ? value.models.stt : "the STT model";
-    if (value.models.stt_cached === false) checks.push({ id: "models", ok: false, detail: `${stt} is not cached`, next: "Run /voice-install." });
+    if (value.models.stt_cached === false) checks.push({ id: "models", ok: false, detail: `${stt} is not cached`, next: "Run /speech-install." });
     else if (value.models.stt_cached === true) checks.push({ id: "models", ok: true, detail: `${stt} cached` });
   }
   return checks;
@@ -22381,7 +22381,7 @@ var SpeechEngine = class {
   }
   async newPath(extension) {
     await mkdir3(this.temp, { recursive: true, mode: 448 });
-    return join5(this.temp, `voice-${randomUUID6()}.${extension}`);
+    return join5(this.temp, `speech-${randomUUID6()}.${extension}`);
   }
   /** A recorder for one utterance. The engine owns it: dispose cancels it, and the caller releases the path. */
   async recorder(signal) {
@@ -22576,7 +22576,7 @@ function createProvider(input) {
   const options = input.options;
   const store = new ModelStore({
     cacheRoot,
-    manifestPath: env.VOICE_MODELS_MANIFEST ?? join6(input.packageRoot, "manifest", "models.json"),
+    manifestPath: env.SPEECH_MODELS_MANIFEST ?? join6(input.packageRoot, "manifest", "models.json"),
     ...options.assetsDir === void 0 ? {} : { assetsDir: options.assetsDir },
     ...input.fetchImpl === void 0 ? {} : { fetchImpl: input.fetchImpl }
   });

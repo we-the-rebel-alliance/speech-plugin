@@ -17,7 +17,7 @@ export interface StatusInput {
 }
 
 /**
- * The contract's status answer from the same facts `doctor` answers in full. Voice signs in to nothing, so `accounts`
+ * The contract's status answer from the same facts `doctor` answers in full. Speech signs in to nothing, so `accounts`
  * is empty and `needs_sign_in` never applies. A plugin that still needs an install, a model or a microphone grant
  * reports the one next action as its problem, which is the contract's `error` state; when nothing is left to do it
  * answers `ready` with no next step. An unreadable agent list is passed straight through: `statusAnswer` turns it into
@@ -39,7 +39,7 @@ export function buildStatus(input: StatusInput, facts: EngineFacts, unguarded: U
 export function statusHandler(input: StatusInput): MethodHandler {
   return {
     description:
-      "Read the voice plugin's state, its host range and its (empty) account list. Use doctor for the engine, models and microphone facts.",
+      "Read the speech plugin's state, its host range and its (empty) account list. Use doctor for the engine, models and microphone facts.",
     input: { type: "object", properties: {}, additionalProperties: false },
     output: STATUS_SCHEMA,
     async run(_raw, call) {

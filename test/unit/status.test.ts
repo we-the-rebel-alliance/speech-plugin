@@ -35,7 +35,7 @@ const ready: EngineFacts = {
 describe("doctor", () => {
   test("answers the engine, models, microphone, key and next step", () => {
     const answer = buildDoctor(input, ready, [])
-    expect(answer.name).toBe("voice")
+    expect(answer.name).toBe("speech")
     expect(answer.host).toEqual({ version: "2.4.1", range: ">=2.4.1 <2.5.0", tested: true })
     expect(answer.state).toBe("ready")
     expect(answer.engine).toMatchObject({ installed: true, version: "0.0.24", verified: true, compatible: true })
@@ -54,7 +54,7 @@ describe("doctor", () => {
     expect(answer.state).toBe("not_configured")
     expect(answer.engine.installed).toBe(false)
     expect(answer.engine.error?.code).toBe("ENGINE_MISSING")
-    expect(answer.nextStep).toContain("/voice-install")
+    expect(answer.nextStep).toContain("/speech-install")
   })
 
   test("a broken model manifest is failed, with its problem as the next step", () => {
@@ -65,9 +65,9 @@ describe("doctor", () => {
     expect(answer.problems[0]).toContain("model manifest")
   })
 
-  test("a missing model asks for /voice-install", () => {
+  test("a missing model asks for /speech-install", () => {
     const facts: EngineFacts = { ...ready, models: [{ ...ready.models![0]!, state: "missing" }] }
-    expect(buildDoctor(input, facts, []).nextStep).toBe("Run /voice-install to download the speech models.")
+    expect(buildDoctor(input, facts, []).nextStep).toBe("Run /speech-install to download the speech models.")
   })
 
   test("a denied microphone names the system setting", () => {
@@ -97,7 +97,7 @@ describe("status", () => {
   test("is exactly the contract's shape with no accounts", () => {
     const answer = buildStatus(input, ready, { ok: true, agents: ["build"] })
     expect(Object.keys(answer).sort()).toEqual(["accounts", "host", "name", "nextStep", "state", "unguardedAgents", "version"])
-    expect(answer).toMatchObject({ name: "voice", version: "0.0.0", state: "ready", accounts: [], unguardedAgents: ["build"], nextStep: null })
+    expect(answer).toMatchObject({ name: "speech", version: "0.0.0", state: "ready", accounts: [], unguardedAgents: ["build"], nextStep: null })
     expect(answer.host).toEqual({ version: "2.4.1", range: ">=2.4.1 <2.5.0", tested: ["2.4.1"] })
   })
 
@@ -105,7 +105,7 @@ describe("status", () => {
     const facts: EngineFacts = { microphone: "unknown" }
     const answer = buildStatus(input, facts, { ok: true, agents: [] })
     expect(answer.state).toBe("error")
-    expect(answer.nextStep).toContain("/voice-install")
+    expect(answer.nextStep).toContain("/speech-install")
   })
 
   test("an unreadable agent list is unknown, never zero, and is reported", () => {

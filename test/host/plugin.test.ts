@@ -19,23 +19,23 @@ afterAll(async () => {
   await run?.close()
 })
 
-describe("voice in the embedded 2.4.1 host", () => {
-  test("loads, registers the namespace, the four tools and the voice RPC id", async () => {
+describe("speech in the embedded 2.4.1 host", () => {
+  test("loads, registers the namespace, the four tools and the speech RPC id", async () => {
     run = await createHost({ directory: REPO, version: "2.4.1", pluginId: manifest.plugin.name, options: { access: "all" } })
     expect(run.failure).toBeUndefined()
     expect(run.refusal).toBeUndefined()
-    expect(run.definition?.id).toBe("voice")
+    expect(run.definition?.id).toBe("speech")
     expect(run.namespace).toBeDefined()
-    expect(run.namespace?.name).toBe("voice")
+    expect(run.namespace?.name).toBe("speech")
     expect(run.namespace?.description).toBe(manifest.plugin.summary)
     expect(run.tools.map((tool) => `${tool.permission}:${tool.codemode === false ? "hidden" : "codemode"}`).sort()).toEqual([
-      "voice.doctor:codemode",
-      "voice.plan_speak:codemode",
-      "voice.speak:codemode",
-      "voice.status:codemode",
+      "speech.doctor:codemode",
+      "speech.plan_speak:codemode",
+      "speech.speak:codemode",
+      "speech.status:codemode",
     ])
-    expect(run.tools.map((tool) => tool.id).sort()).toEqual(["voice_doctor", "voice_plan_speak", "voice_speak", "voice_status"])
-    expect(run.rpc).toEqual({ id: "voice", methods: ["status", "doctor", "plan_speak", "speak"], events: [] })
+    expect(run.tools.map((tool) => tool.id).sort()).toEqual(["speech_doctor", "speech_plan_speak", "speech_speak", "speech_status"])
+    expect(run.rpc).toEqual({ id: "speech", methods: ["status", "doctor", "plan_speak", "speak"], events: [] })
   }, 180_000)
 
   test("status answers through the RPC door with the contract shape", async () => {
@@ -44,7 +44,7 @@ describe("voice in the embedded 2.4.1 host", () => {
     expect(answer.ok).toBe(true)
     if (!answer.ok) return
     const status = answer.output as Record<string, unknown>
-    expect(status["name"]).toBe("voice")
+    expect(status["name"]).toBe("speech")
     expect(status["accounts"]).toEqual([])
     expect(status["host"]).toMatchObject({ range: ">=2.4.1 <2.5.0", tested: ["2.4.1"] })
     expect(Array.isArray(status["unguardedAgents"])).toBe(true)

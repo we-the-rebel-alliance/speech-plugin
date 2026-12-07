@@ -10650,24 +10650,24 @@ function shortReason(text3) {
 // src/provider/errors.ts
 var errorText = (code, message, nextStep) => `${code}: ${message.replace(/[.\s]+$/, "")}. Next step: ${nextStep}`;
 var NEXT_STEPS = {
-  ENGINE_MISSING: "Voice is optional: run /voice-install to download the pinned speech engine, then run /voice-status.",
-  ENGINE_UNVERIFIED: "Run /voice-install to replace the engine; if it persists, report it.",
-  ENGINE_INCOMPATIBLE: "Run /voice-install to install the engine version this plugin needs.",
+  ENGINE_MISSING: "Speech is optional: run /speech-install to download the pinned speech engine, then run /speech-status.",
+  ENGINE_UNVERIFIED: "Run /speech-install to replace the engine; if it persists, report it.",
+  ENGINE_INCOMPATIBLE: "Run /speech-install to install the engine version this plugin needs.",
   UNSUPPORTED_PLATFORM: "Use macOS on Apple silicon or Linux, or set the aurumPath option to a local engine.",
-  MODEL_MISSING: "Run /voice-install to download the speech models.",
-  MODEL_DOWNLOAD_FAILED: "Retry /voice-install; if it persists, check the network or proxy.",
-  INTEGRITY_MISMATCH: "Retry /voice-install; if it persists, report it.",
+  MODEL_MISSING: "Run /speech-install to download the speech models.",
+  MODEL_DOWNLOAD_FAILED: "Retry /speech-install; if it persists, check the network or proxy.",
+  INTEGRITY_MISMATCH: "Retry /speech-install; if it persists, report it.",
   MIC_DENIED: "Grant microphone access in System Settings \u2192 Privacy & Security \u2192 Microphone.",
-  MIC_UNAVAILABLE: "Connect a microphone, then run /voice-dictate again.",
+  MIC_UNAVAILABLE: "Connect a microphone, then run /speech-dictate again.",
   AUDIO_DEVICE_MISSING: "Connect an output device, then try again.",
   NO_SPEECH: "Speak again, a little closer to the microphone.",
   AUDIO_TOO_LONG: "Shorten the recording or the text.",
   BAD_AUDIO: "Speak again, or pass plain text to speak.",
   BUSY: "Wait for the current dictation to finish, or press escape to cancel it.",
-  TIMEOUT: "Try again, then run the doctor in /voice.",
+  TIMEOUT: "Try again, then run the doctor in /speech.",
   CANCELLED: "Nothing to do.",
-  SIDECAR_FAILED: "Run the doctor in /voice, then try again.",
-  ENGINE_EXITED: "Run the doctor in /voice, then try again.",
+  SIDECAR_FAILED: "Run the doctor in /speech, then try again.",
+  ENGINE_EXITED: "Run the doctor in /speech, then try again.",
   UNSUPPORTED: "Use a supported platform and engine."
 };
 var EngineError = class extends Error {
@@ -10980,18 +10980,18 @@ function nextStepOf(facts, engine, stt, tts) {
       return nextStepText(`The speech engine needs ${facts.probe.olderSystem} from this system's libraries, which are older. Use Ubuntu 24.04, Debian 13 or a newer system.`);
     }
     if (facts.probe.missingLibrary !== void 0) {
-      return nextStepText(`The speech engine cannot load ${facts.probe.missingLibrary}. Install the ALSA runtime (libasound2; libasound2t64 on Ubuntu 24.04), then run /voice-status.`);
+      return nextStepText(`The speech engine cannot load ${facts.probe.missingLibrary}. Install the ALSA runtime (libasound2; libasound2t64 on Ubuntu 24.04), then run /speech-status.`);
     }
     return nextStepText(NEXT_STEPS.ENGINE_INCOMPATIBLE);
   }
   if (stt === void 0 || stt.state === "missing" || tts === void 0 || tts.state === "missing") {
-    return "Run /voice-install to download the speech models.";
+    return "Run /speech-install to download the speech models.";
   }
   if (facts.microphone === "denied" || facts.microphone === "restricted") return nextStepText(NEXT_STEPS.MIC_DENIED);
-  if (facts.microphone === "not_determined") return "Run /voice-dictate once and allow microphone access.";
-  if (facts.microphone === "unknown") return "Run the doctor in /voice to check the microphone.";
+  if (facts.microphone === "not_determined") return "Run /speech-dictate once and allow microphone access.";
+  if (facts.microphone === "unknown") return "Run the doctor in /speech to check the microphone.";
   const failed = facts.doctor?.find((check2) => !check2.ok);
-  if (failed !== void 0) return nextStepText(failed.next === void 0 ? "Run the doctor in /voice." : failed.next);
+  if (failed !== void 0) return nextStepText(failed.next === void 0 ? "Run the doctor in /speech." : failed.next);
   return null;
 }
 function doctorStateOf(facts, engine, hostVersion) {
@@ -11075,7 +11075,7 @@ function formatDoctor(answer) {
   const models = [answer.models.stt, answer.models.tts].filter((model) => model !== null).map((model) => `${model.name} \xB7 ${byteLabel(model.bytes)} \xB7 ${model.state}`).join(" \xB7 ");
   const dictation = `${answer.dictation.submit === "send" ? "Send on pause" : "Review before sending"} \xB7 ${answer.dictation.keybind}`;
   return [
-    `Voice ${answer.version}`,
+    `Speech ${answer.version}`,
     `Connection: Engine ${engine}`,
     `Account: On-device`,
     `Access: Microphone ${access}`,
@@ -11089,13 +11089,13 @@ function formatDoctor(answer) {
 }
 
 // src/constants.ts
-var TUI_ID = "voice-tui";
+var TUI_ID = "speech-tui";
 var DEFAULT_KEYBIND_MAC = "ctrl+shift+space";
 var DEFAULT_KEYBIND_OTHER = "ctrl+space";
 var defaultKeybind = (platform = process.platform) => platform === "darwin" ? DEFAULT_KEYBIND_MAC : DEFAULT_KEYBIND_OTHER;
 
 // src/manifest.ts
-var manifest = { "version": 1, "plugin": { "name": "voice", "title": "Voice", "summary": "Local voice: report the speech engine, models, microphone and next step, and speak text aloud on this machine. Dictation happens in the terminal UI, not through a tool. Audio stays on this machine and no recording is kept. Not for transcribing an audio file (a collector plugin) or meetings.", "vendor": { "id": "we-the-rebel-alliance", "name": "We The Rebel Alliance", "domain": "github.com" }, "icons": [{ "src": "assets/icon.svg", "type": "image/svg+xml" }, { "src": "assets/icon-128.png", "type": "image/png" }, { "src": "assets/icon-256.png", "type": "image/png" }], "host": { "opencode": ">=2.4.1 <2.5.0", "tested": ["2.4.1"] } }, "egress": { "hosts": ["github.com", "*.githubusercontent.com", "huggingface.co", "*.hf.co"], "authorization": [] }, "options": { "type": "object", "properties": { "access": { "title": "Access", "type": "string", "enum": ["all", "ask-changes", "read-only"], "default": "all", "description": "How much the plugin's methods may do: everything, ask before a change, or reads only." }, "allowUntestedHost": { "title": "Allow an untested host", "type": "boolean", "default": false, "description": "Start outside the tested OpenCode range." }, "aurumPath": { "title": "Engine binary", "type": ["string", "null"], "default": null, "description": "An Aurum binary to use instead of the pinned engine. It is labelled unverified unless its digest matches." }, "assetsDir": { "title": "Pre-seeded model folder", "type": ["string", "null"], "default": null, "description": "A pre-seeded model folder. Files are taken from here and nothing is downloaded." }, "submit": { "title": "Dictation submit mode", "type": "string", "enum": ["send", "review"], "default": "send", "description": "Send a transcript at once, or open a prefilled review window first." }, "keybind": { "title": "Dictation key", "type": ["string", "null"], "default": null, "description": "The dictation key, in OpenCode's keymap syntax. Defaults to ctrl+shift+space on macOS and ctrl+space elsewhere." }, "autoSpeak": { "title": "Read replies aloud", "type": "boolean", "default": false, "description": "Read every completed reply aloud." }, "voice": { "title": "Voice", "type": "string", "default": "Luna", "description": "The local text-to-speech voice, passed to the engine as --voice." }, "sttModel": { "title": "Speech-to-text model", "type": "string", "default": "tiny-q5_1", "description": "The local speech-to-text model, as Aurum names it." }, "language": { "title": "Spoken language", "type": "string", "default": "auto", "description": "A spoken language code such as en or pt-BR, or auto." }, "maxRecordSeconds": { "title": "Longest recording", "type": "integer", "minimum": 5, "maximum": 120, "default": 120, "description": "The longest one recording may run, in whole seconds from 5 to 120." }, "statusIndicator": { "title": "Listening indicator", "type": "string", "enum": ["toast", "footer"], "default": "toast", "description": "Where the listening state shows: a toast, or a row above the prompt." }, "keepTranscripts": { "title": "Keep transcripts", "type": "boolean", "default": false, "description": "Keep the last 20 transcripts as text in the plugin's storage. Audio is never kept." } }, "additionalProperties": false }, "methods": { "status": { "class": "read", "accounts": "none", "operations": ["voice.status"] }, "doctor": { "class": "read", "accounts": "none", "operations": ["voice.doctor"] }, "plan_speak": { "class": "read", "accounts": "none", "operations": ["voice.plan_speak"], "plans": true }, "speak": { "class": "write", "accounts": "none", "operations": ["voice.speak"], "commits": "plan_speak" } }, "toolList": { "stable": true }, "sources": [], "actions": [{ "id": "voice.speak", "title": "Speak aloud", "description": "Read the planned text aloud on this machine with the local voice.", "reversible": false, "effect": "local", "preview": "plan_speak", "commit": "speak", "input": { "type": "object", "properties": { "text": { "title": "Text", "type": "string", "minLength": 1, "maxLength": 5e3, "description": "The text to read aloud." } }, "required": ["text"], "additionalProperties": false }, "output": { "type": "object", "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 5e3 }, "voice": { "type": "string", "minLength": 1 }, "played": { "type": "boolean" }, "seconds": { "type": "number" } }, "required": ["text", "voice"], "additionalProperties": false } }], "events": {} };
+var manifest = { "version": 1, "plugin": { "name": "speech", "title": "Speech", "summary": "Local speech: report the speech engine, models, microphone and next step, and speak text aloud on this machine. Dictation happens in the terminal UI, not through a tool. Audio stays on this machine and no recording is kept. Not for transcribing an audio file (a collector plugin) or meetings.", "vendor": { "id": "we-the-rebel-alliance", "name": "We The Rebel Alliance", "domain": "github.com" }, "icons": [{ "src": "assets/icon.svg", "type": "image/svg+xml" }, { "src": "assets/icon-128.png", "type": "image/png" }, { "src": "assets/icon-256.png", "type": "image/png" }], "host": { "opencode": ">=2.4.1 <2.5.0", "tested": ["2.4.1"] } }, "egress": { "hosts": ["github.com", "*.githubusercontent.com", "huggingface.co", "*.hf.co"], "authorization": [] }, "options": { "type": "object", "properties": { "access": { "title": "Access", "type": "string", "enum": ["all", "ask-changes", "read-only"], "default": "all", "description": "How much the plugin's methods may do: everything, ask before a change, or reads only." }, "allowUntestedHost": { "title": "Allow an untested host", "type": "boolean", "default": false, "description": "Start outside the tested OpenCode range." }, "aurumPath": { "title": "Engine binary", "type": ["string", "null"], "default": null, "description": "An Aurum binary to use instead of the pinned engine. It is labelled unverified unless its digest matches." }, "assetsDir": { "title": "Pre-seeded model folder", "type": ["string", "null"], "default": null, "description": "A pre-seeded model folder. Files are taken from here and nothing is downloaded." }, "submit": { "title": "Dictation submit mode", "type": "string", "enum": ["send", "review"], "default": "send", "description": "Send a transcript at once, or open a prefilled review window first." }, "keybind": { "title": "Dictation key", "type": ["string", "null"], "default": null, "description": "The dictation key, in OpenCode's keymap syntax. Defaults to ctrl+shift+space on macOS and ctrl+space elsewhere." }, "autoSpeak": { "title": "Read replies aloud", "type": "boolean", "default": false, "description": "Read every completed reply aloud." }, "voice": { "title": "Voice", "type": "string", "default": "Luna", "description": "The local text-to-speech voice, passed to the engine as --voice." }, "sttModel": { "title": "Speech-to-text model", "type": "string", "default": "tiny-q5_1", "description": "The local speech-to-text model, as Aurum names it." }, "language": { "title": "Spoken language", "type": "string", "default": "auto", "description": "A spoken language code such as en or pt-BR, or auto." }, "maxRecordSeconds": { "title": "Longest recording", "type": "integer", "minimum": 5, "maximum": 120, "default": 120, "description": "The longest one recording may run, in whole seconds from 5 to 120." }, "statusIndicator": { "title": "Listening indicator", "type": "string", "enum": ["toast", "footer"], "default": "toast", "description": "Where the listening state shows: a toast, or a row above the prompt." }, "keepTranscripts": { "title": "Keep transcripts", "type": "boolean", "default": false, "description": "Keep the last 20 transcripts as text in the plugin's storage. Audio is never kept." } }, "additionalProperties": false }, "methods": { "status": { "class": "read", "accounts": "none", "operations": ["speech.status"] }, "doctor": { "class": "read", "accounts": "none", "operations": ["speech.doctor"] }, "plan_speak": { "class": "read", "accounts": "none", "operations": ["speech.plan_speak"], "plans": true }, "speak": { "class": "write", "accounts": "none", "operations": ["speech.speak"], "commits": "plan_speak" } }, "toolList": { "stable": true }, "sources": [], "actions": [{ "id": "speech.speak", "title": "Speak aloud", "description": "Read the planned text aloud on this machine with the local voice.", "reversible": false, "effect": "local", "preview": "plan_speak", "commit": "speak", "input": { "type": "object", "properties": { "text": { "title": "Text", "type": "string", "minLength": 1, "maxLength": 5e3, "description": "The text to read aloud." } }, "required": ["text"], "additionalProperties": false }, "output": { "type": "object", "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 5e3 }, "voice": { "type": "string", "minLength": 1 }, "played": { "type": "boolean" }, "seconds": { "type": "number" } }, "required": ["text", "voice"], "additionalProperties": false } }], "events": {} };
 var VERSION = "0.0.0";
 
 // src/options.ts
@@ -11425,8 +11425,8 @@ var ModelStore = class {
   }
 };
 function defaultCacheRoot(home, platform = process.platform, env = process.env) {
-  if (platform === "darwin") return join(home, "Library", "Caches", "voice-plugin");
-  return join(env.XDG_CACHE_HOME ?? join(home, ".cache"), "voice-plugin");
+  if (platform === "darwin") return join(home, "Library", "Caches", "speech-plugin");
+  return join(env.XDG_CACHE_HOME ?? join(home, ".cache"), "speech-plugin");
 }
 
 // src/provider/binary.ts
@@ -11633,7 +11633,7 @@ async function download(options, entry, path) {
 }
 
 // src/provider/release.ts
-var INSTALL_COMMAND = "/voice-install";
+var INSTALL_COMMAND = "/speech-install";
 var CODE_FOR = {
   NATIVE_MANIFEST_MISSING: "ENGINE_MISSING",
   NATIVE_MANIFEST_INVALID: "ENGINE_MISSING",
@@ -11668,7 +11668,7 @@ function readRelease(packageRoot) {
   try {
     return parseNativeManifest(JSON.parse(text3));
   } catch {
-    throw new EngineError("ENGINE_MISSING", "The engine pin in this copy of Voice is invalid.", "Reinstall the plugin from a copy whose manifest/aurum.json is valid.", "manifest");
+    throw new EngineError("ENGINE_MISSING", "The engine pin in this copy of Speech is invalid.", "Reinstall the plugin from a copy whose manifest/aurum.json is valid.", "manifest");
   }
 }
 function pinnedVersion(packageRoot) {
@@ -11684,7 +11684,7 @@ function pinnedEngine(packageRoot, platform = process.platform, arch = process.a
   if (manifest2 === void 0) {
     throw new EngineError(
       "ENGINE_MISSING",
-      "This copy of Voice carries no engine pin, so it has no pinned speech engine.",
+      "This copy of Speech carries no engine pin, so it has no pinned speech engine.",
       "Set the aurumPath option to an Aurum binary, or install a release of the plugin.",
       "manifest"
     );
@@ -11754,14 +11754,14 @@ function resolveEngine(input) {
     }
     return candidate(path, "option", false);
   }
-  const fromEnv = env.VOICE_AURUM_PATH;
+  const fromEnv = env.SPEECH_AURUM_PATH;
   if (fromEnv !== void 0 && fromEnv !== "") {
     const path = resolve(fromEnv);
     if (!existsSync2(path)) {
       throw new EngineError(
         "ENGINE_MISSING",
-        "VOICE_AURUM_PATH points at a file that does not exist.",
-        "Set VOICE_AURUM_PATH to an existing Aurum binary, or remove it to use the pinned install.",
+        "SPEECH_AURUM_PATH points at a file that does not exist.",
+        "Set SPEECH_AURUM_PATH to an existing Aurum binary, or remove it to use the pinned install.",
         "override"
       );
     }
@@ -11779,7 +11779,7 @@ function resolveEngine(input) {
   if (release === void 0) {
     throw new EngineError(
       "ENGINE_MISSING",
-      "This copy of Voice carries no engine pin, so it has no pinned speech engine.",
+      "This copy of Speech carries no engine pin, so it has no pinned speech engine.",
       "Set the aurumPath option to an Aurum binary, or install a release of the plugin.",
       "manifest"
     );
@@ -11920,7 +11920,7 @@ function parseDoctor(stdout) {
   }
   if (isRecord4(value) && isRecord4(value.models)) {
     const stt = typeof value.models.stt === "string" ? value.models.stt : "the STT model";
-    if (value.models.stt_cached === false) checks.push({ id: "models", ok: false, detail: `${stt} is not cached`, next: "Run /voice-install." });
+    if (value.models.stt_cached === false) checks.push({ id: "models", ok: false, detail: `${stt} is not cached`, next: "Run /speech-install." });
     else if (value.models.stt_cached === true) checks.push({ id: "models", ok: true, detail: `${stt} cached` });
   }
   return checks;
@@ -12829,7 +12829,7 @@ var SpeechEngine = class {
   }
   async newPath(extension) {
     await mkdir3(this.temp, { recursive: true, mode: 448 });
-    return join4(this.temp, `voice-${randomUUID3()}.${extension}`);
+    return join4(this.temp, `speech-${randomUUID3()}.${extension}`);
   }
   /** A recorder for one utterance. The engine owns it: dispose cancels it, and the caller releases the path. */
   async recorder(signal) {
@@ -13024,7 +13024,7 @@ function createProvider(input) {
   const options = input.options;
   const store = new ModelStore({
     cacheRoot,
-    manifestPath: env.VOICE_MODELS_MANIFEST ?? join5(input.packageRoot, "manifest", "models.json"),
+    manifestPath: env.SPEECH_MODELS_MANIFEST ?? join5(input.packageRoot, "manifest", "models.json"),
     ...options.assetsDir === void 0 ? {} : { assetsDir: options.assetsDir },
     ...input.fetchImpl === void 0 ? {} : { fetchImpl: input.fetchImpl }
   });
@@ -13226,7 +13226,7 @@ var tui_default = Plugin.define({
         text: text3
       }).then(() => void 0),
       review: (text3) => context.ui.dialog.prompt({
-        title: "Voice transcript",
+        title: "Speech transcript",
         description: "Edit before sending",
         value: text3
       }),
@@ -13249,7 +13249,7 @@ var tui_default = Plugin.define({
             return _el$;
           })() : (() => {
             var _el$3 = _$createElement("text");
-            _$insert(_el$3, `Voice: ${text3}`);
+            _$insert(_el$3, `Speech: ${text3}`);
             _$effect((_$p) => _$setProp(_el$3, "fg", context.theme.text.muted, _$p));
             return _el$3;
           })();
@@ -13259,7 +13259,7 @@ var tui_default = Plugin.define({
     const requireEngine = () => {
       const current = provider.engine;
       if (current === void 0) {
-        toast("UNAVAILABLE: The speech engine is not installed. Run /voice-install.", "error");
+        toast("UNAVAILABLE: The speech engine is not installed. Run /speech-install.", "error");
         return void 0;
       }
       return current;
@@ -13308,7 +13308,7 @@ var tui_default = Plugin.define({
       return [formatDoctor(answer), ...checks].join("\n");
     };
     const openStatus = () => {
-      const [text3, setText] = createSignal("Reading the voice status\u2026");
+      const [text3, setText] = createSignal("Reading the speech status\u2026");
       const [busy, setBusy] = createSignal(false);
       const [current, setCurrent] = createSignal(void 0);
       let stopped = false;
@@ -13336,7 +13336,7 @@ ${rows}`);
           return;
         }
         const confirmed = await context.ui.dialog.confirm({
-          title: "Voice",
+          title: "Speech",
           message: `Download ${request.engine ? "the Aurum engine and " : ""}${request.files.length} file${request.files.length === 1 ? "" : "s"} (${Math.round(request.bytes / (1024 * 1024))} MB) from ${request.hosts.join(", ")}?`,
           label: {
             confirm: "Download",
@@ -13351,7 +13351,7 @@ ${rows}`);
         }, (error2) => setText(cut(oneLine(asEngineError(error2).message), 400)));
       };
       const doctor = async () => {
-        setText("Running the voice doctor\u2026");
+        setText("Running the speech doctor\u2026");
         const answer = await doctorLines().catch((error2) => cut(oneLine(asEngineError(error2).message), 400));
         setText(answer);
       };
@@ -13360,7 +13360,7 @@ ${rows}`);
         updateStored((draft) => {
           draft.submit = next;
         });
-        toast(next === "review" ? "Voice: review before sending" : "Voice: send on pause", "info");
+        toast(next === "review" ? "Speech: review before sending" : "Speech: send on pause", "info");
         refresh();
       };
       const toggleAutoSpeak = () => {
@@ -13368,12 +13368,12 @@ ${rows}`);
         updateStored((draft) => {
           draft.autoSpeak = next;
         });
-        toast(next ? "Voice: read replies aloud" : "Voice: auto-speak off", "info");
+        toast(next ? "Speech: read replies aloud" : "Speech: auto-speak off", "info");
         refresh();
       };
       const clearHistory = () => {
         void history.clear().then(() => {
-          toast("Voice: transcript history cleared", "info");
+          toast("Speech: transcript history cleared", "info");
           refresh();
         });
       };
@@ -13381,38 +13381,38 @@ ${rows}`);
         context.keymap.layer(() => ({
           mode: "modal",
           commands: [{
-            title: "Refresh the voice status",
-            group: "Voice",
+            title: "Refresh the speech status",
+            group: "Speech",
             bind: "r",
             run: () => refresh()
           }, {
             title: "Install the speech models",
-            group: "Voice",
+            group: "Speech",
             bind: "i",
             run: () => void install()
           }, {
-            title: "Run the voice doctor",
-            group: "Voice",
+            title: "Run the speech doctor",
+            group: "Speech",
             bind: "d",
             run: () => void doctor()
           }, {
             title: "Toggle review before sending",
-            group: "Voice",
+            group: "Speech",
             bind: "s",
             run: () => toggleSubmit()
           }, {
             title: "Toggle auto-speak",
-            group: "Voice",
+            group: "Speech",
             bind: "a",
             run: () => toggleAutoSpeak()
           }, {
             title: "Clear the transcript history",
-            group: "Voice",
+            group: "Speech",
             bind: "c",
             run: () => clearHistory()
           }, {
-            title: "Close the voice status",
-            group: "Voice",
+            title: "Close the speech status",
+            group: "Speech",
             bind: "escape",
             run: () => context.ui.dialog.clear()
           }]
@@ -13432,7 +13432,7 @@ ${rows}`);
           _$insertNode(_el$5, _el$8);
           _$setProp(_el$5, "flexDirection", "row");
           _$setProp(_el$5, "justifyContent", "space-between");
-          _$insertNode(_el$6, _$createTextNode(`Voice status`));
+          _$insertNode(_el$6, _$createTextNode(`Speech status`));
           _$insert(_el$8, () => busy() ? "refreshing\u2026" : "r refresh \xB7 esc close");
           _$setProp(_el$9, "wrapMode", "word");
           _$insert(_el$9, text3);
@@ -13470,40 +13470,40 @@ ${rows}`);
       mode: "global",
       commands: [{
         id: `${TUI_ID}.dictate`,
-        title: "Voice: Dictate",
+        title: "Speech: Dictate",
         description: "Start dictation; a pause or a second press sends it",
-        group: "Voice",
+        group: "Speech",
         palette: true,
         bind: keybind,
         slash: {
-          name: "voice-dictate"
+          name: "speech-dictate"
         },
         run: () => void dictate()
       }, {
         id: `${TUI_ID}.status`,
-        title: "Voice: Status",
+        title: "Speech: Status",
         description: "The engine, the models, the microphone and the next step",
-        group: "Voice",
+        group: "Speech",
         palette: true,
         slash: {
-          name: "voice"
+          name: "speech"
         },
         run: () => openStatus()
       }, {
         id: `${TUI_ID}.speak`,
-        title: "Voice: Speak last response",
+        title: "Speech: Speak last response",
         description: "Read the last assistant reply aloud",
-        group: "Voice",
+        group: "Speech",
         palette: true,
         slash: {
-          name: "voice-speak"
+          name: "speech-speak"
         },
         run: () => void speakLast()
       }, {
         id: `${TUI_ID}.cancel`,
-        title: "Voice: Cancel",
+        title: "Speech: Cancel",
         description: "Stop the recording, transcription or playback",
-        group: "Voice",
+        group: "Speech",
         bind: "escape",
         enabled: () => flow.active || flow.state === "playing",
         run: () => flow.cancel()
@@ -13516,7 +13516,7 @@ ${rows}`);
         command: owner.title ?? owner.id ?? "another command"
       };
       setConflict(found);
-      toast(`Voice: ${keybind} is also used by ${found.command}`, "warning");
+      toast(`Speech: ${keybind} is also used by ${found.command}`, "warning");
     }
     const stops = [];
     let spoken = /* @__PURE__ */ new Set();

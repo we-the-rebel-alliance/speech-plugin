@@ -5,7 +5,7 @@ text in the session you are in.
 
 ## The key
 
-Press `ctrl+shift+space` on macOS or `ctrl+space` on Linux, or run `/voice-dictate`. The default differs because macOS
+Press `ctrl+shift+space` on macOS or `ctrl+space` on Linux, or run `/speech-dictate`. The default differs because macOS
 uses `ctrl+space` for input-source switching; set `keybind` to any key OpenCode's keymap accepts. A key that another
 plugin already owns is reported once in the window, and the other command keeps it.
 
@@ -32,7 +32,7 @@ prefilled prompt window.
 ## The transcript history
 
 A transcript is not kept by default. With `keepTranscripts: true`, the last 20 transcripts are stored as text in
-OpenCode's plugin storage for this plugin, and `c` in the `/voice` window clears them. Audio is never kept: the
+OpenCode's plugin storage for this plugin, and `c` in the `/speech` window clears them. Audio is never kept: the
 recording is a temporary WAV in a private folder, mode `0600`, deleted after the turn on success, failure and cancel.
 
 ## Next

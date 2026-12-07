@@ -20,7 +20,7 @@ async function waitFor(ready: () => boolean, timeoutMs: number) {
     await sleep(20)
   }
 }
-const dir = () => mkdtempSync(join(tmpdir(), "voice-sec-"))
+const dir = () => mkdtempSync(join(tmpdir(), "speech-sec-"))
 
 const manifest = (body: Uint8Array) => ({
   version: "0",

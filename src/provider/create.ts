@@ -68,7 +68,7 @@ export function createProvider(input: ProviderInput): Provider {
 
   const store = new ModelStore({
     cacheRoot,
-    manifestPath: env.VOICE_MODELS_MANIFEST ?? join(input.packageRoot, "manifest", "models.json"),
+    manifestPath: env.SPEECH_MODELS_MANIFEST ?? join(input.packageRoot, "manifest", "models.json"),
     ...(options.assetsDir === undefined ? {} : { assetsDir: options.assetsDir }),
     ...(input.fetchImpl === undefined ? {} : { fetchImpl: input.fetchImpl }),
   })
@@ -93,7 +93,7 @@ export function createProvider(input: ProviderInput): Provider {
       preflight: (role: "stt" | "tts") => store.verifyRoles(role === "stt" ? ["stt"] : ["tts-model", "tts-voices", "tts-config"]),
     })
 
-  /** Resolves the engine binary, creating a SpeechEngine when newly present (for example after `/voice-install`). */
+  /** Resolves the engine binary, creating a SpeechEngine when newly present (for example after `/speech-install`). */
   const resolveNow = (force = false): void => {
     if (disposed) return
     if (!force && engineInfo !== undefined && engine !== undefined) return

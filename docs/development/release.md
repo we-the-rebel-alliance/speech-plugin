@@ -3,7 +3,7 @@
 Releases are tags, not npm packages. A consumer pins the tag:
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/voice-plugin#v0.0.0
+opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.0
 ```
 
 ## Cutting a release
@@ -42,4 +42,4 @@ The package version moves only in the pull request that prepares a release, and 
 
 - [CI](ci.md): the workflows.
 - [Testing](testing.md): the gate the tag runs.
-- [CHANGELOG.md](https://github.com/we-the-rebel-alliance/voice-plugin/blob/master/CHANGELOG.md): what each release ships.
+- [CHANGELOG.md](https://github.com/we-the-rebel-alliance/speech-plugin/blob/master/CHANGELOG.md): what each release ships.

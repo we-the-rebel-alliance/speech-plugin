@@ -16,11 +16,11 @@ describe("the fixed context", () => {
   })
 
   test("every skill description is at most 300 characters and names its skill", () => {
-    const text = readFileSync(new URL("../../skills/voice/SKILL.md", import.meta.url), "utf8")
+    const text = readFileSync(new URL("../../skills/speech/SKILL.md", import.meta.url), "utf8")
     const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? ""
     const name = /^name:\s*(.+)$/m.exec(front)?.[1]?.trim()
     const description = /^description:\s*(.+)$/m.exec(front)?.[1]?.trim() ?? ""
-    expect(name).toBe("voice")
+    expect(name).toBe("speech")
     expect(Array.from(description).length).toBeLessThanOrEqual(300)
     expect(description.length).toBeGreaterThan(40)
   })

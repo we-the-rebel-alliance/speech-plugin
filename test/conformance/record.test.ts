@@ -16,11 +16,11 @@ const manifest = pkg.capabilities
 const options = { ...(DEFAULTS as unknown as Options) }
 
 const facts: EngineFacts = {
-  engine: { path: "/cache/voice-plugin/native/v0.0.0/aurum/linux-x64-gnu/aurum", version: "0.0.24", source: "download", verified: true, platform: "linux-x64", supported: true },
+  engine: { path: "/cache/speech-plugin/native/v0.0.0/aurum/linux-x64-gnu/aurum", version: "0.0.24", source: "download", verified: true, platform: "linux-x64", supported: true },
   probe: { version: "0.0.24", compatible: true },
   models: [
-    { role: "stt", name: "tiny-q5_1", file: "tiny.bin", url: "https://example.invalid/tiny.bin", sha256: "a".repeat(64), bytes: 10, licence: "MIT", revision: "r", path: "/cache/voice-plugin/engine/models/tiny.bin", state: "cached" },
-    { role: "tts-model", name: "kitten", file: "kitten.onnx", url: "https://example.invalid/kitten.onnx", sha256: "b".repeat(64), bytes: 20, licence: "Apache-2.0", revision: "r", group: "kitten", path: "/cache/voice-plugin/engine/tts/kitten/kitten.onnx", state: "cached" },
+    { role: "stt", name: "tiny-q5_1", file: "tiny.bin", url: "https://example.invalid/tiny.bin", sha256: "a".repeat(64), bytes: 10, licence: "MIT", revision: "r", path: "/cache/speech-plugin/engine/models/tiny.bin", state: "cached" },
+    { role: "tts-model", name: "kitten", file: "kitten.onnx", url: "https://example.invalid/kitten.onnx", sha256: "b".repeat(64), bytes: 20, licence: "Apache-2.0", revision: "r", group: "kitten", path: "/cache/speech-plugin/engine/tts/kitten/kitten.onnx", state: "cached" },
   ],
   modelsVersion: "0.0.24",
   doctor: [{ id: "microphone", ok: true, detail: "Studio Mic" }],
@@ -40,7 +40,7 @@ const call = {
   signal: new AbortController().signal,
   progress: async () => undefined,
   account: "default",
-  bus: { name: "voice", emit: async () => ({ ok: true }) },
+  bus: { name: "speech", emit: async () => ({ ok: true }) },
   unguardedAgents: async () => ({ ok: true, agents: [] }),
   door: "rpc",
 } as unknown as MethodCall

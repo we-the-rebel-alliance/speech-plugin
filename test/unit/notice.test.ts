@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url"
 
 const root = fileURLToPath(new URL("../../", import.meta.url))
 const HOST = ["@opencode/plugin", "@opencode/plugin/*", "@opentui/*", "solid-js", "solid-js/*"]
-const PLUGIN = "@we-the-rebel-alliance/voice-plugin"
+const PLUGIN = "@we-the-rebel-alliance/speech-plugin"
 const BANNER = 'import { createRequire as __createRequire } from "node:module"; const require = __createRequire(import.meta.url);'
 
 interface BundledPackage {
