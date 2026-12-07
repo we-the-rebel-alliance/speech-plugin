@@ -40,7 +40,9 @@ removes the engine and the models, and the next install downloads them again.
 `/speech-install`, or the window's install with `i`, asks once and names the files, the total size and the hosts. Then it
 downloads the engine from the upstream Aurum release and each model from the host its pin names, following at most
 three redirects on that host. A redirect away from the pinned host is refused. Every file is checked against its size
-and SHA-256, and a mismatch is discarded and reported; it never runs. Installs serialise on a lock file.
+and SHA-256, and a mismatch is discarded and reported; it never runs. Installs serialise on a lock file. Once an
+install completes, the provider refreshes its engine resolution lazily so `speak`, `doctor` and TUI dictation work
+immediately without reloading OpenCode.
 
 ## The conditions `doctor` names
 
