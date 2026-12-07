@@ -44,6 +44,10 @@ and SHA-256, and a mismatch is discarded and reported; it never runs. Installs s
 install completes, the provider refreshes its engine resolution lazily so `speak`, `doctor` and TUI dictation work
 immediately without reloading OpenCode.
 
+The `plan_speak` preview reads the same facts: it refuses with `UNAVAILABLE` and this install step when the engine or a
+text-to-speech model is missing, so an agent never previews a speak that only fails at the commit. Nothing installs by
+itself.
+
 ## The conditions `doctor` names
 
 `doctor` and `/speech-status` name the precise condition behind a problem. The table of conditions and what to do about

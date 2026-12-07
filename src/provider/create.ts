@@ -4,7 +4,7 @@ import type { Options } from "../options.js"
 import { ModelStore, defaultCacheRoot, type InspectedAsset } from "./assets.js"
 import { probeEngine, resolveEngine, type EngineInfo, type EngineProbe } from "./binary.js"
 import { deviceName, microphonePermission, runDoctor, type DoctorCheck } from "./doctor.js"
-import { EngineError, engineFailure } from "./errors.js"
+import { EngineError, engineFailure, NEXT_STEPS } from "./errors.js"
 import { SpeechEngine, sweepStaleTemp } from "./index.js"
 import { installAll, installRequest, type InstallRequest } from "./install.js"
 
@@ -37,6 +37,15 @@ export interface ProviderInput {
   readonly fetchImpl?: typeof fetch
 }
 
+/** What a speak would need on this machine, answered without starting the engine. */
+export interface SpeakReadiness {
+  readonly ok: boolean
+  /** When not ok: the redacted fact, without an internal code. Empty when ok. */
+  readonly what: string
+  /** When not ok: the one next step. Empty when ok. */
+  readonly next: string
+}
+
 /** The one place the speech engine, the model cache and the pinned release are named. */
 export interface Provider {
   readonly packageRoot: string
@@ -53,6 +62,8 @@ export interface Provider {
   install(signal: AbortSignal, ask: (request: InstallRequest) => Promise<void>): Promise<{ downloaded: string[]; bytes: number }>
   /** The engine, model, microphone and doctor facts, with a 30-second probe cache. */
   facts(): Promise<EngineFacts>
+  /** Whether this machine can read text aloud now: the engine and the TTS models, checked without starting it. */
+  readiness(): Promise<SpeakReadiness>
   dispose(): Promise<void>
 }
 
@@ -170,6 +181,46 @@ export function createProvider(input: ProviderInput): Provider {
         ...(live?.check === undefined ? {} : { output: deviceName(live.check, "output") ?? undefined }),
         ...(engineError === undefined ? {} : { engineError }),
       }
+    },
+    async readiness(): Promise<SpeakReadiness> {
+      resolveNow()
+      if (engineError !== undefined) {
+        const failure = engineFailure(engineError)
+        return { ok: false, what: failure.what, next: failure.next }
+      }
+      if (engineInfo === undefined || engine === undefined) {
+        return {
+          ok: false,
+          what: "The pinned speech engine is not installed, so there is nothing to speak with",
+          next: NEXT_STEPS.ENGINE_MISSING!,
+        }
+      }
+      if (!engineInfo.supported) return { ok: false, what: "There is no speech engine for this platform", next: NEXT_STEPS.UNSUPPORTED_PLATFORM! }
+      // An engine that answered `--version` as too old is unavailable: use the cached probe when status or doctor already
+      // started one, and never spawn the engine from a read-only preview.
+      if (probe !== undefined && Date.now() - probe.at < PROBE_TTL_MS && !probe.version.compatible) {
+        return {
+          ok: false,
+          what: probe.version.version === null ? "The speech engine did not report a version, so it cannot be used" : `The speech engine reported ${probe.version.version}, and this plugin needs a compatible one`,
+          next: NEXT_STEPS.ENGINE_INCOMPATIBLE!,
+        }
+      }
+      // The TTS roles the engine reads: a voices or config file the install never fetched is the same refusal as a model.
+      const missing = await store
+        .inspect()
+        .then((assets) => assets.filter((asset) => ["tts-model", "tts-voices", "tts-config"].includes(asset.role) && asset.state === "missing"))
+        .catch(() => undefined)
+      if (missing === undefined) {
+        return { ok: false, what: "The speech models could not be read, so there is nothing to speak with", next: NEXT_STEPS.MODEL_MISSING! }
+      }
+      if (missing.length > 0) {
+        return {
+          ok: false,
+          what: `The speech model ${missing[0]!.file} is not installed, so there is nothing to speak with`,
+          next: NEXT_STEPS.MODEL_MISSING!,
+        }
+      }
+      return { ok: true, what: "", next: "" }
     },
     installRequest: () =>
       installRequest({

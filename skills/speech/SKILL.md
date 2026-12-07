@@ -25,10 +25,11 @@ absent, and the microphone can be denied.
 ## Speak
 
 Reading aloud is the one `speech.speak` action, in two steps. `tools.speech.plan_speak({ text })` previews it and writes
-nothing: it answers the exact text and voice that will be spoken, and a `planId`. `tools.speech.speak({ planId })` then
-reads that plan aloud on the user's machine. Every method runs without asking by default, so it just speaks; if the user
-set `access: "ask-changes"` the approval is the yes, so do not ask in chat as well. Pass the text the user asked for, up
-to 5,000 characters, and commit the planId the preview answered; never make one up.
+nothing: it answers the exact text and voice that will be spoken, and a `planId`. It checks the engine and the
+text-to-speech models first, and refuses with `UNAVAILABLE` and the `/speech-install` next step when they are missing,
+so an answer never promises a speak that cannot run and nothing downloads by itself. `tools.speech.speak({ planId })`
+then reads that plan aloud on the user's machine. Pass the text the user asked for, up to 5,000 characters, and commit
+the planId the preview answered; never make one up.
 
 A refusal means nothing was spoken: `UNAVAILABLE` names the engine, model or playback problem and its next step,
 `INPUT_INVALID` means the text was empty or over the limit, `PLAN_INVALID` means there is no such plan, and `PLAN_USED`
@@ -46,13 +47,16 @@ microphone turn, and you must not pretend one happened. If the user asks how to 
 ## Access levels
 
 `all` (the default) runs every method; `ask-changes` asks before the `speak` commit and runs the reads, `plan_speak`
-included; `read-only` turns `speak` off. A later rule of the user's wins. `PERMISSION_DENIED` means the level or the
-session's rules refuse it: say so, and do not look for a way around it.
+included; `read-only` turns `speak` off. A later rule of the user's wins. A `PERMISSION_DENIED` is final: the person
+declined the change, or cannot be asked in this run, so tell them it was not done. Do not ask again, do not try another
+tool for the same change, and do not look for a way around it.
 
 ## Not this plugin
 
 - Transcribing an audio file: another plugin's collector.
 - Meetings, calls or cloud realtime speech: not supported here.
+- The speech service's `speech mcp` tools (voices, voiceprints, file transcription, dialogue, live translation, calls):
+  those belong to that service and an account, and this plugin registers none of them.
 - Reading a file aloud is the `speech.speak` action with the text, after the file is read with the file tools: plan it,
   then commit the planId.
 

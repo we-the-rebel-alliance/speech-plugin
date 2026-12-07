@@ -1,10 +1,13 @@
 // One real host: the built bundle loads through OpenCode's own resolver in the embedded @opencode/sdk 2.4.1, registers
 // its four tools, its one RPC id and its generated rules, answers a read, refuses a write over RPC without a
-// confirmation, and writes every call's event in the contract's one envelope. The engine is absent, so nothing spawns
-// and nothing reaches the network.
+// confirmation, and writes every call's event in the contract's one envelope. `aurumPath` names the fixture engine and
+// `assetsDir` holds a file of each pinned size, so `plan_speak` answers a plan on a machine that can speak and the RPC
+// fence is proven on a real plan. The fixture engine is a script; nothing spawns a real engine and nothing reaches the
+// network.
 import "./isolate.js"
 import { afterAll, describe, expect, test } from "bun:test"
-import { readFileSync } from "node:fs"
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { validateEvent } from "@we-the-rebel-alliance/plugin-contract/telemetry"
@@ -12,7 +15,24 @@ import { createHost, type HostRun } from "@we-the-rebel-alliance/plugin-contract
 import { manifest } from "../../src/manifest.js"
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url))
+const FAKE = fileURLToPath(new URL("../fixtures/fake-aurum.mjs", import.meta.url))
 const ALLOW = [{ action: "*", resource: "*", effect: "allow" as const }]
+
+/** A machine that can speak: the fixture engine, and a file of each pinned model size in a pre-seeded folder. */
+function speakableMachine(): { readonly aurumPath: string; readonly assetsDir: string; readonly dir: string } {
+  const dir = mkdtempSync(join(tmpdir(), "speech-host-engine-"))
+  const bin = join(dir, "aurum")
+  writeFileSync(bin, `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(FAKE)} "$@"\n`)
+  chmodSync(bin, 0o700)
+  const assetsDir = join(dir, "assets")
+  mkdirSync(assetsDir, { recursive: true })
+  const models = JSON.parse(readFileSync(join(REPO, "manifest", "models.json"), "utf8")) as { models: readonly { file: string; bytes: number }[] }
+  for (const model of models.models) writeFileSync(join(assetsDir, model.file), Buffer.alloc(model.bytes))
+  return { aurumPath: bin, assetsDir, dir }
+}
+
+const machine = speakableMachine()
+afterAll(() => rmSync(machine.dir, { recursive: true, force: true }))
 
 let run: HostRun | undefined
 afterAll(async () => {
@@ -21,7 +41,12 @@ afterAll(async () => {
 
 describe("speech in the embedded 2.4.1 host", () => {
   test("loads, registers the namespace, the four tools and the speech RPC id", async () => {
-    run = await createHost({ directory: REPO, version: "2.4.1", pluginId: manifest.plugin.name, options: { access: "all" } })
+    run = await createHost({
+      directory: REPO,
+      version: "2.4.1",
+      pluginId: manifest.plugin.name,
+      options: { access: "all", aurumPath: machine.aurumPath, assetsDir: machine.assetsDir },
+    })
     expect(run.failure).toBeUndefined()
     expect(run.refusal).toBeUndefined()
     expect(run.definition?.id).toBe("speech")

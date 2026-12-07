@@ -25,8 +25,10 @@ const plan = await tools.speech.plan_speak({ text: "Build finished." })
 await tools.speech.speak({ planId: plan.planId })
 ```
 
-`plan_speak` takes one to 5,000 characters and writes nothing. `speak` synthesizes the planned text to a temporary file
-in the plugin cache, plays it and deletes the file on every path. It sends nothing to a model and keeps nothing.
+`plan_speak` takes one to 5,000 characters and writes nothing. Before it answers it checks the engine and the
+text-to-speech models, and refuses with `UNAVAILABLE` and the `/speech-install` next step when they are missing, so the
+preview never promises a speak that cannot run. `speak` synthesizes the planned text to a temporary file in the plugin
+cache, plays it and deletes the file on every path. It sends nothing to a model and keeps nothing.
 
 ## Ask for the status
 

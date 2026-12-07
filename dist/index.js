@@ -7369,10 +7369,10 @@ var require_dist = __commonJS({
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 import { Plugin } from "@opencode/plugin";
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-3JYN2K7M.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-T2KVJ7OM.js
 var MAX_CURSOR_LENGTH = 1024;
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-2NZIV6XM.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-URWLXJUP.js
 var PRIVATE_KEY_BLOCK = /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----|$)/g;
 var SHAPED = /* @__PURE__ */ Object.freeze([
   // At a word start, with a key-like tail: 20 or more key characters, letters and digits.
@@ -7489,7 +7489,7 @@ function secretKinds(text4) {
   return [...new Set(secretFindings(text4).map((finding) => finding.kind))];
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-FS3ENH24.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-FUFGX5QL.js
 var MANIFEST_VERSION = 1;
 var OPENCODE_RANGE = ">=2.4.1 <2.5.0";
 var TESTED_OPENCODE = "2.4.1";
@@ -7821,14 +7821,14 @@ function errorCodeOf(code) {
   return ERROR_CODES.includes(code) ? code : void 0;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-DL5S7ICK.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-SRXKSHWW.js
 var __defProp2 = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
     __defProp2(target, name, { get: all[name], enumerable: true });
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-JDJYIB3A.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-O7L24WHY.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -17207,7 +17207,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ZLROGXFB.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-CFPT2ELY.js
 function pathText(path) {
   if (path.length === 0) return "the value";
   return path.map((part, index) => typeof part === "number" ? `[${part}]` : index === 0 ? String(part) : `.${String(part)}`).join("");
@@ -17237,7 +17237,7 @@ function validator(name, schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4HSQ6CYT.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-OCOWT7XE.js
 var text = (max) => string2().max(max);
 var httpsUrl = string2().max(2048).refine((value) => {
   try {
@@ -17395,7 +17395,7 @@ function inlineOutputSchema(schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4UPL5KKJ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-7JVRVNHI.js
 import { createHash } from "node:crypto";
 function canonicalJson(value) {
   return write(value, /* @__PURE__ */ new Set());
@@ -17712,7 +17712,7 @@ var top = looseObject({
   errors: errorsField.optional()
 });
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-NUAOVA2P.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-UAF2GU7C.js
 import { randomUUID } from "node:crypto";
 import { closeSync, existsSync, fchmodSync, fstatSync, fsyncSync, ftruncateSync, mkdirSync, openSync, readFileSync, readSync, writeSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -18150,7 +18150,7 @@ function createEventLog(options) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-6SGGT6ZK.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-K3L3JPQG.js
 import { hostname as hostname3, userInfo } from "node:os";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -18376,7 +18376,7 @@ function pseudonym(kind, value) {
   return `${kind}_${createHash2("sha256").update(`${kind}\0${text4}`).digest("hex").slice(0, 32)}`;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ZHJZQUR2.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-E7NQCYMO.js
 var ACCESS_LEVELS = ["all", "ask-changes", "read-only"];
 var DEFAULT_ACCESS = "all";
 function accessLevel(options = {}) {
@@ -18515,7 +18515,7 @@ async function applyAccess(context, request) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-XVN4GSDU.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-OVM46HO4.js
 var BUS_EVENTS = ["changed", "status", "account"];
 var BUS_STATES = ["ready", "needs_sign_in", "error"];
 var REASON_MAX2 = 160;
@@ -18592,7 +18592,7 @@ function checkBusData(name, event, value) {
   return checked.ok ? { ok: true, value: checked.value } : checked;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-GI324UNY.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-IOGSFXTL.js
 import { createHash as createHash3 } from "node:crypto";
 var GRANT_TYP = "plugin-contract-act+jwt";
 var GRANT_ALG = "Ed25519";
@@ -18783,7 +18783,7 @@ function canonicalScope2(scope2) {
   return out;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-47PWTUDC.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-3Q6PSRWT.js
 import { createPrivateKey, createPublicKey, sign } from "node:crypto";
 import { TextDecoder } from "node:util";
 import { verify as verifySignature } from "node:crypto";
@@ -19206,7 +19206,7 @@ async function verifyGrant(request) {
   return { ok: true, kid, claims: verified };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-6D6GHXBF.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-VY4R4WCN.js
 var plain2 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function shortfallOf(value) {
   if (!plain2(value)) return void 0;
@@ -19235,9 +19235,13 @@ function carried(code, details) {
   const shortfall = shortfallOf(details.shortfall);
   return { ...account === void 0 ? {} : { account }, ...shortfall === void 0 ? {} : { shortfall } };
 }
+var DECLINED_NEXT_STEP = "The person declined this change, or cannot be asked in this run. Do not ask again, do not try another tool for the same change, and do not look for another way. Tell the person it was not done.";
 function refusal(code, what, next, details = {}) {
   const clean = what.replace(/[.\s]+$/, "");
   return { code, what: clean, next, message: `${code}: ${clean}. Next step: ${next}`, ...carried(code, details) };
+}
+function declined(what) {
+  return refusal("PERMISSION_DENIED", what, DECLINED_NEXT_STEP);
 }
 function refuse(code, what, next, details = {}) {
   throw new RegisterError(refusal(code, what, next, details));
@@ -19266,7 +19270,7 @@ function permissionRefusal(error2, what) {
   const own2 = refusalOf(error2);
   if (own2) return own2;
   const message = (error2 instanceof Error ? error2.message.split(/\r?\n/, 1)[0] : String(error2)) ?? String(error2);
-  return refusal("PERMISSION_DENIED", `${what} was refused: ${redactReason(message)}`, "Ask the person to allow it, or use a session whose agent allows it.");
+  return declined(`${what} was refused: ${redactReason(message)}`);
 }
 function reasonOf(error2) {
   return redactReason(error2 instanceof Error ? error2.message : String(error2));
@@ -19764,7 +19768,7 @@ async function invoke(context, environment, level, entry, wiring, raw, rpc, fres
     trace.consumer = typeof raw["consumer"] === "string" && raw["consumer"] !== "" ? raw["consumer"] : resolved.agent;
     const nonRead = entry.item.class !== "read";
     if (entry.item.effect === "deny") {
-      throw new RegisterError(refusal("PERMISSION_DENIED", `${environment.name}.${entry.name} is off under the plugin's access setting`, "Change the method's effect or the plugin's access setting."));
+      throw new RegisterError(declined(`${environment.name}.${entry.name} is off under the plugin's access setting`));
     }
     const callID = `rpc:${randomUUID2()}`;
     let gated = false;
@@ -19772,7 +19776,7 @@ async function invoke(context, environment, level, entry, wiring, raw, rpc, fres
     let readAllowedBy = "rule";
     if (nonRead) {
       if (level === "read-only") {
-        throw new RegisterError(refusal("PERMISSION_DENIED", `${environment.name}.${entry.name} is a ${entry.item.class} and the plugin's access is read-only`, "Set access to ask-changes, or use the agent tool in a session that allows it."));
+        throw new RegisterError(declined(`${environment.name}.${entry.name} is a ${entry.item.class} and the plugin's access is read-only`));
       }
       if (raw["grant"] !== void 0) {
         if (wiring === void 0) throw new RegisterError(refusal("GRANT_INVALID", "this plugin has no grant verifier, so it cannot accept a grant", "Use a permission ask in a session, or configure the plugin's grant verifier."));
@@ -19784,7 +19788,7 @@ async function invoke(context, environment, level, entry, wiring, raw, rpc, fres
           throw new RegisterError(failure3);
         }
         if (callEffect(environment.name, entry, prepared.account, resolved.rules) === "deny") {
-          throw new RegisterError(refusal("PERMISSION_DENIED", `${environment.name}.${entry.name} is denied for this session's agent`, "Use a session whose agent allows it."));
+          throw new RegisterError(declined(`${environment.name}.${entry.name} is denied for this session's agent`));
         }
         trace.allowedBy = "grant";
         gated = true;
@@ -19795,7 +19799,7 @@ async function invoke(context, environment, level, entry, wiring, raw, rpc, fres
         if (effect === "allow") {
           await gate(context, environment.name, entry, { sessionID, agent: resolved.agent, messageID: "msg_rpc", id: callID, signal: rpc.signal }, prepared.account, { save: false });
           gated = true;
-          throw new RegisterError(refusal("PERMISSION_DENIED", `${environment.name}.${entry.name} is a ${entry.item.class} and an allow rule is not a confirmation for RPC`, "A non-read method over RPC needs a permission ask or a host-signed action grant."));
+          throw new RegisterError(declined(`${environment.name}.${entry.name} is a ${entry.item.class} and an allow rule is not a confirmation for RPC`));
         }
         fresh = effect === "ask";
       }
@@ -20550,9 +20554,10 @@ function plannedSpeech(plan) {
   }
   return { text: text4, voice };
 }
+var noEngine = (what, next) => new RegisterError(refusal("UNAVAILABLE", what, next));
 function planSpeakHandler(input) {
   return {
-    description: "Preview the speech.speak action: it writes nothing and speaks nothing. It answers the exact text and voice the commit will read aloud, so a person confirms what will be said. Then call speak with the planId it answers.",
+    description: "Preview the speech.speak action: it writes nothing and speaks nothing. It answers the exact text and voice the commit will read aloud, so a person confirms what will be said. Then call speak with the planId it answers. It refuses with UNAVAILABLE when this machine cannot read the text aloud.",
     input: PREVIEW_INPUT,
     output: PREVIEW_OUTPUT,
     async run(raw) {
@@ -20560,6 +20565,8 @@ function planSpeakHandler(input) {
       if (text4.trim() === "") {
         throw new RegisterError(refusal("INPUT_INVALID", "There is nothing to read aloud", "Pass the text to speak, in the text field."));
       }
+      const readiness = await input.provider.readiness();
+      if (!readiness.ok) throw noEngine(readiness.what, readiness.next);
       return {
         method: "speak",
         output: { text: text4, voice: input.options.voice },
@@ -20571,7 +20578,7 @@ function planSpeakHandler(input) {
 }
 function speakHandler(input) {
   return {
-    description: 'Commit a speech.speak plan: read the planned text aloud on this machine with the local voice. It takes only the planId plan_speak answered, sends nothing to a model and keeps nothing. It runs without asking by default; with access "ask-changes" it asks first.',
+    description: "Commit a speech.speak plan: read the planned text aloud on this machine with the local voice. It takes only the planId plan_speak answered, sends nothing to a model and keeps nothing.",
     input: COMMIT_INPUT,
     output: SPEAK_OUTPUT,
     async run(_raw, call) {
@@ -20583,9 +20590,8 @@ function speakHandler(input) {
       }
       const engine = input.provider.engine;
       if (engine === void 0) {
-        throw new RegisterError(
-          refusal("UNAVAILABLE", "The local speech engine is not installed, so there is nothing to speak with", "Run /speech-install to download the pinned speech engine, then try again.")
-        );
+        const readiness = await input.provider.readiness();
+        throw noEngine(readiness.what, readiness.next);
       }
       let speech;
       try {
@@ -20651,7 +20657,7 @@ function createHandlers(input) {
 
 // src/manifest.ts
 var manifest = { "version": 1, "plugin": { "name": "speech", "title": "Speech", "summary": "Local speech: report the speech engine, models, microphone and next step, and speak text aloud on this machine. Dictation happens in the terminal UI, not through a tool. Audio stays on this machine and no recording is kept. Not for transcribing an audio file (a collector plugin) or meetings.", "vendor": { "id": "we-the-rebel-alliance", "name": "We The Rebel Alliance", "domain": "github.com" }, "icons": [{ "src": "assets/icon.svg", "type": "image/svg+xml" }, { "src": "assets/icon-128.png", "type": "image/png" }, { "src": "assets/icon-256.png", "type": "image/png" }], "host": { "opencode": ">=2.4.1 <2.5.0", "tested": ["2.4.1"] } }, "egress": { "hosts": ["github.com", "*.githubusercontent.com", "huggingface.co", "*.hf.co"], "authorization": [] }, "options": { "type": "object", "properties": { "access": { "title": "Access", "type": "string", "enum": ["all", "ask-changes", "read-only"], "default": "all", "description": "How much the plugin's methods may do: everything, ask before a change, or reads only." }, "allowUntestedHost": { "title": "Allow an untested host", "type": "boolean", "default": false, "description": "Start outside the tested OpenCode range." }, "aurumPath": { "title": "Engine binary", "type": ["string", "null"], "default": null, "description": "An Aurum binary to use instead of the pinned engine. It is labelled unverified unless its digest matches." }, "assetsDir": { "title": "Pre-seeded model folder", "type": ["string", "null"], "default": null, "description": "A pre-seeded model folder. Files are taken from here and nothing is downloaded." }, "submit": { "title": "Dictation submit mode", "type": "string", "enum": ["send", "review"], "default": "send", "description": "Send a transcript at once, or open a prefilled review window first." }, "keybind": { "title": "Dictation key", "type": ["string", "null"], "default": null, "description": "The dictation key, in OpenCode's keymap syntax. Defaults to ctrl+shift+space on macOS and ctrl+space elsewhere." }, "autoSpeak": { "title": "Read replies aloud", "type": "boolean", "default": false, "description": "Read every completed reply aloud." }, "voice": { "title": "Voice", "type": "string", "default": "Luna", "description": "The local text-to-speech voice, passed to the engine as --voice." }, "sttModel": { "title": "Speech-to-text model", "type": "string", "default": "tiny-q5_1", "description": "The local speech-to-text model, as Aurum names it." }, "language": { "title": "Spoken language", "type": "string", "default": "auto", "description": "A spoken language code such as en or pt-BR, or auto." }, "maxRecordSeconds": { "title": "Longest recording", "type": "integer", "minimum": 5, "maximum": 120, "default": 120, "description": "The longest one recording may run, in whole seconds from 5 to 120." }, "statusIndicator": { "title": "Listening indicator", "type": "string", "enum": ["toast", "footer"], "default": "toast", "description": "Where the listening state shows: a toast, or a row above the prompt." }, "keepTranscripts": { "title": "Keep transcripts", "type": "boolean", "default": false, "description": "Keep the last 20 transcripts as text in the plugin's storage. Audio is never kept." } }, "additionalProperties": false }, "methods": { "status": { "class": "read", "accounts": "none", "operations": ["speech.status"] }, "doctor": { "class": "read", "accounts": "none", "operations": ["speech.doctor"] }, "plan_speak": { "class": "read", "accounts": "none", "operations": ["speech.plan_speak"], "plans": true }, "speak": { "class": "write", "accounts": "none", "operations": ["speech.speak"], "commits": "plan_speak" } }, "toolList": { "stable": true }, "sources": [], "actions": [{ "id": "speech.speak", "title": "Speak aloud", "description": "Read the planned text aloud on this machine with the local voice.", "reversible": false, "effect": "local", "preview": "plan_speak", "commit": "speak", "input": { "type": "object", "properties": { "text": { "title": "Text", "type": "string", "minLength": 1, "maxLength": 5e3, "description": "The text to read aloud." } }, "required": ["text"], "additionalProperties": false }, "output": { "type": "object", "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 5e3 }, "voice": { "type": "string", "minLength": 1 }, "played": { "type": "boolean" }, "seconds": { "type": "number" } }, "required": ["text", "voice"], "additionalProperties": false } }], "events": {} };
-var VERSION = "0.0.3";
+var VERSION = "0.0.4";
 
 // src/options.ts
 var TOP_KEYS = [
@@ -22672,6 +22678,40 @@ function createProvider(input) {
         ...live?.check === void 0 ? {} : { output: deviceName(live.check, "output") ?? void 0 },
         ...engineError === void 0 ? {} : { engineError }
       };
+    },
+    async readiness() {
+      resolveNow();
+      if (engineError !== void 0) {
+        const failure3 = engineFailure(engineError);
+        return { ok: false, what: failure3.what, next: failure3.next };
+      }
+      if (engineInfo === void 0 || engine === void 0) {
+        return {
+          ok: false,
+          what: "The pinned speech engine is not installed, so there is nothing to speak with",
+          next: NEXT_STEPS.ENGINE_MISSING
+        };
+      }
+      if (!engineInfo.supported) return { ok: false, what: "There is no speech engine for this platform", next: NEXT_STEPS.UNSUPPORTED_PLATFORM };
+      if (probe !== void 0 && Date.now() - probe.at < PROBE_TTL_MS && !probe.version.compatible) {
+        return {
+          ok: false,
+          what: probe.version.version === null ? "The speech engine did not report a version, so it cannot be used" : `The speech engine reported ${probe.version.version}, and this plugin needs a compatible one`,
+          next: NEXT_STEPS.ENGINE_INCOMPATIBLE
+        };
+      }
+      const missing = await store.inspect().then((assets) => assets.filter((asset) => ["tts-model", "tts-voices", "tts-config"].includes(asset.role) && asset.state === "missing")).catch(() => void 0);
+      if (missing === void 0) {
+        return { ok: false, what: "The speech models could not be read, so there is nothing to speak with", next: NEXT_STEPS.MODEL_MISSING };
+      }
+      if (missing.length > 0) {
+        return {
+          ok: false,
+          what: `The speech model ${missing[0].file} is not installed, so there is nothing to speak with`,
+          next: NEXT_STEPS.MODEL_MISSING
+        };
+      }
+      return { ok: true, what: "", next: "" };
     },
     installRequest: () => installRequest({
       packageRoot: input.packageRoot,

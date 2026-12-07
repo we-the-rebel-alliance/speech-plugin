@@ -31,7 +31,7 @@ describe("the fixed context", () => {
     }
   })
 
-  test("the handler descriptions state what runs under the default access", () => {
+  test("the handler descriptions state what a method does and never its own permission setting", () => {
     const table = createHandlers({
       provider: {} as never,
       manifest,
@@ -40,8 +40,12 @@ describe("the fixed context", () => {
       keybind: "ctrl+space",
       hostVersion: "2.4.1",
     })
-    expect(table.speak.description).toContain("runs without asking by default")
-    expect(table.speak.description).toContain("ask-changes")
+    expect(table.speak.description).toContain("planId")
+    expect(table.speak.description).not.toContain("without asking")
+    expect(table.speak.description).not.toContain("ask-changes")
+    expect(table.plan_speak.description).toContain("planId")
+    expect(table.plan_speak.description).not.toContain("without asking")
+    expect(table.plan_speak.description).not.toContain("ask-changes")
     expect(table.status.description).toContain("doctor")
   })
 })

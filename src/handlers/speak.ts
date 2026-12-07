@@ -5,7 +5,7 @@ import type { Provider } from "../provider/create.js"
 import { engineFailure } from "../provider/errors.js"
 
 export interface SpeakInput {
-  readonly provider: Pick<Provider, "engine">
+  readonly provider: Pick<Provider, "engine" | "readiness">
   readonly options: Pick<Options, "voice">
 }
 
@@ -85,14 +85,19 @@ function plannedSpeech(plan: unknown): { readonly text: string; readonly voice: 
   return { text, voice }
 }
 
+/** The refusal a `plan_speak` or `speak` answers when this machine cannot speak: what is absent, and the one step. */
+const noEngine = (what: string, next: string) => new RegisterError(refusal("UNAVAILABLE", what, next))
+
 /**
  * `plan_speak`: the preview of the one `speech.speak` action (contract §8, effect `local`). It writes nothing and speaks
- * nothing: it answers the exact text and voice the commit will use, so a person confirms what will be said.
+ * nothing: it answers the exact text and voice the commit will use, so a person confirms what will be said. It checks
+ * the engine and the TTS models first, so a preview never promises a speak that cannot run and the refusal arrives
+ * before a person confirms anything.
  */
 export function planSpeakHandler(input: SpeakInput): MethodHandler {
   return {
     description:
-      "Preview the speech.speak action: it writes nothing and speaks nothing. It answers the exact text and voice the commit will read aloud, so a person confirms what will be said. Then call speak with the planId it answers.",
+      "Preview the speech.speak action: it writes nothing and speaks nothing. It answers the exact text and voice the commit will read aloud, so a person confirms what will be said. Then call speak with the planId it answers. It refuses with UNAVAILABLE when this machine cannot read the text aloud.",
     input: PREVIEW_INPUT,
     output: PREVIEW_OUTPUT,
     async run(raw) {
@@ -100,6 +105,8 @@ export function planSpeakHandler(input: SpeakInput): MethodHandler {
       if (text.trim() === "") {
         throw new RegisterError(refusal("INPUT_INVALID", "There is nothing to read aloud", "Pass the text to speak, in the text field."))
       }
+      const readiness = await input.provider.readiness()
+      if (!readiness.ok) throw noEngine(readiness.what, readiness.next)
       return {
         method: "speak",
         output: { text, voice: input.options.voice },
@@ -117,7 +124,7 @@ export function planSpeakHandler(input: SpeakInput): MethodHandler {
 export function speakHandler(input: SpeakInput): MethodHandler {
   return {
     description:
-      "Commit a speech.speak plan: read the planned text aloud on this machine with the local voice. It takes only the planId plan_speak answered, sends nothing to a model and keeps nothing. It runs without asking by default; with access \"ask-changes\" it asks first.",
+      "Commit a speech.speak plan: read the planned text aloud on this machine with the local voice. It takes only the planId plan_speak answered, sends nothing to a model and keeps nothing.",
     input: COMMIT_INPUT,
     output: SPEAK_OUTPUT,
     async run(_raw, call) {
@@ -129,9 +136,8 @@ export function speakHandler(input: SpeakInput): MethodHandler {
       }
       const engine = input.provider.engine
       if (engine === undefined) {
-        throw new RegisterError(
-          refusal("UNAVAILABLE", "The local speech engine is not installed, so there is nothing to speak with", "Run /speech-install to download the pinned speech engine, then try again."),
-        )
+        const readiness = await input.provider.readiness()
+        throw noEngine(readiness.what, readiness.next)
       }
       let speech: { readonly path: string; readonly durationMs: number }
       try {

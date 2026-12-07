@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.0.4] - 2026-12-07
+
+### Changed
+
+- The contract pin moves to `@we-the-rebel-alliance/plugin-contract` `v0.4.2`, commit `d6528fdf5b2a486424583473e294e491ba0255f9`, so a refused `speak` carries the contract's final declined-change wording: the person declined it or cannot be asked in this run, so the agent tells them it was not done instead of looking for another way. `dist/`, `fixtures/conformance.json`, `NOTICE` and the generated docs are rebuilt against it.
+- `speak`'s description no longer states the plugin's own permission setting. It says what the tool does, which text it reads and that it takes only the `planId` from `plan_speak`.
+
+### Fixed
+
+- `plan_speak` checks the engine and the text-to-speech models before it answers a plan. When either is missing it refuses with `UNAVAILABLE` and the `/speech-install` next step, instead of previewing "Read N characters aloud on this machine" and failing only at the commit. Nothing downloads by itself.
+- The skill, `docs/capabilities.md`, the speaking and engine guides, the quickstart and the errors reference describe the preview's engine check and the final refusal.
+
 ## [0.0.3] - 2026-12-07
 
 ### Changed

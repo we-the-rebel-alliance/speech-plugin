@@ -47,6 +47,7 @@ function provider(): Provider {
     installRequest: async () => ({ files: [], bytes: 0, hosts: [], engine: false }),
     install: async () => ({ downloaded: [], bytes: 0 }),
     facts: async () => ({ microphone: "authorized" }),
+    readiness: async () => ({ ok: true, what: "", next: "" }),
     dispose: async () => undefined,
   }
 }
