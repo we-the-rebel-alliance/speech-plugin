@@ -73,7 +73,7 @@ describe("the documentation set", () => {
   test("the package version is the newest CHANGELOG release", () => {
     const changelog = read("CHANGELOG.md")
     expect(changelog).toMatch(/^# Changelog/m)
-    const headings = [...changelog.matchAll(/^## (\S+)/gm)].map((match) => match[1])
+    const headings = [...changelog.matchAll(/^## \[?([^\]\s]+)\]?(?:\s|$)/gm)].map((match) => match[1])
     expect(headings[0]).toBe(version)
     expect(headings).toContain("0.0.0")
   })

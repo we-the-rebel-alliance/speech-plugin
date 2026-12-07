@@ -14,11 +14,11 @@ runs `/speech-install` or the window's install.
 ## Add the plugin
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.0
+opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.3
 opencode reload
 ```
 
-The tag is the release you install, and `v0.0.0` is the latest release. The built entries are committed, so the
+The tag is the release you install, and `v0.0.3` is the latest release. The built entries are committed, so the
 install needs no build step.
 
 ## Download the engine and models

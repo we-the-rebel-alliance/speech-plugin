@@ -7369,10 +7369,10 @@ var require_dist = __commonJS({
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 import { Plugin } from "@opencode/plugin";
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-EJ4VASOF.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-3JYN2K7M.js
 var MAX_CURSOR_LENGTH = 1024;
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-Z7XT3CXX.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-2NZIV6XM.js
 var PRIVATE_KEY_BLOCK = /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----|$)/g;
 var SHAPED = /* @__PURE__ */ Object.freeze([
   // At a word start, with a key-like tail: 20 or more key characters, letters and digits.
@@ -7489,7 +7489,7 @@ function secretKinds(text4) {
   return [...new Set(secretFindings(text4).map((finding) => finding.kind))];
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-5QBEWW23.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-FS3ENH24.js
 var MANIFEST_VERSION = 1;
 var OPENCODE_RANGE = ">=2.4.1 <2.5.0";
 var TESTED_OPENCODE = "2.4.1";
@@ -7821,14 +7821,14 @@ function errorCodeOf(code) {
   return ERROR_CODES.includes(code) ? code : void 0;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-7IFDQ5VZ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-DL5S7ICK.js
 var __defProp2 = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
     __defProp2(target, name, { get: all[name], enumerable: true });
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-3PZMFHR5.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-JDJYIB3A.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -17207,7 +17207,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-3UCOASPL.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ZLROGXFB.js
 function pathText(path) {
   if (path.length === 0) return "the value";
   return path.map((part, index) => typeof part === "number" ? `[${part}]` : index === 0 ? String(part) : `.${String(part)}`).join("");
@@ -17237,7 +17237,7 @@ function validator(name, schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-NRPKN35X.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4HSQ6CYT.js
 var text = (max) => string2().max(max);
 var httpsUrl = string2().max(2048).refine((value) => {
   try {
@@ -17395,7 +17395,7 @@ function inlineOutputSchema(schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-3LIKDARL.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4UPL5KKJ.js
 import { createHash } from "node:crypto";
 function canonicalJson(value) {
   return write(value, /* @__PURE__ */ new Set());
@@ -17712,7 +17712,7 @@ var top = looseObject({
   errors: errorsField.optional()
 });
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WGFDYKNG.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-NUAOVA2P.js
 import { randomUUID } from "node:crypto";
 import { closeSync, existsSync, fchmodSync, fstatSync, fsyncSync, ftruncateSync, mkdirSync, openSync, readFileSync, readSync, writeSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -18150,7 +18150,7 @@ function createEventLog(options) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-HBXGYKYP.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-6SGGT6ZK.js
 import { hostname as hostname3, userInfo } from "node:os";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -18376,7 +18376,7 @@ function pseudonym(kind, value) {
   return `${kind}_${createHash2("sha256").update(`${kind}\0${text4}`).digest("hex").slice(0, 32)}`;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-SUW6TLCZ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ZHJZQUR2.js
 var ACCESS_LEVELS = ["all", "ask-changes", "read-only"];
 var DEFAULT_ACCESS = "all";
 function accessLevel(options = {}) {
@@ -18515,7 +18515,7 @@ async function applyAccess(context, request) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KRRFMNSL.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-XVN4GSDU.js
 var BUS_EVENTS = ["changed", "status", "account"];
 var BUS_STATES = ["ready", "needs_sign_in", "error"];
 var REASON_MAX2 = 160;
@@ -18592,7 +18592,7 @@ function checkBusData(name, event, value) {
   return checked.ok ? { ok: true, value: checked.value } : checked;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-YNKCSFQZ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-GI324UNY.js
 import { createHash as createHash3 } from "node:crypto";
 var GRANT_TYP = "plugin-contract-act+jwt";
 var GRANT_ALG = "Ed25519";
@@ -18783,7 +18783,7 @@ function canonicalScope2(scope2) {
   return out;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-7NYUQGVU.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-47PWTUDC.js
 import { createPrivateKey, createPublicKey, sign } from "node:crypto";
 import { TextDecoder } from "node:util";
 import { verify as verifySignature } from "node:crypto";
@@ -19206,7 +19206,7 @@ async function verifyGrant(request) {
   return { ok: true, kid, claims: verified };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-I4B53ZPW.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-6D6GHXBF.js
 var plain2 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function shortfallOf(value) {
   if (!plain2(value)) return void 0;
@@ -19666,8 +19666,23 @@ var FAILED = {
   additionalProperties: false
 };
 var plain4 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+function trustedSchema(source2) {
+  const schema = { ...source2 };
+  Object.defineProperty(schema, "~standard", {
+    enumerable: false,
+    value: {
+      version: 1,
+      vendor: "plugin-contract",
+      validate(value) {
+        const checked = validate2(source2, value);
+        return checked.ok ? { value: checked.value } : { issues: checked.problems.map((message) => ({ message })) };
+      }
+    }
+  });
+  return schema;
+}
 function strictEnvelope(input) {
-  const schema = {
+  return trustedSchema({
     type: "object",
     properties: {
       sessionID: { type: "string", minLength: 1 },
@@ -19677,19 +19692,7 @@ function strictEnvelope(input) {
     },
     required: ["sessionID", "input"],
     additionalProperties: false
-  };
-  Object.defineProperty(schema, "~standard", {
-    enumerable: false,
-    value: {
-      version: 1,
-      vendor: "plugin-contract",
-      validate(value) {
-        const checked = validate2(schema, value);
-        return checked.ok ? { value: checked.value } : { issues: checked.problems.map((message) => ({ message })) };
-      }
-    }
   });
-  return schema;
 }
 function grantAct(environment, entry) {
   return environment.manifest.actions.find((action2) => action2.commit === entry.name)?.id ?? methodAction(environment.name, entry.name);
@@ -19838,7 +19841,7 @@ async function installRpc(context, environment, level, wiring, bus) {
   const methods = {};
   const handlers = {};
   for (const entry of environment.entries) {
-    methods[entry.name] = { input: strictEnvelope(entry.input), output: entry.output, errors: { failed: FAILED } };
+    methods[entry.name] = { input: strictEnvelope(entry.input), output: trustedSchema(entry.output), errors: { failed: FAILED } };
     handlers[entry.name] = (raw, call) => invoke(context, environment, level, entry, wiring, raw, call, freshAsks, bus);
   }
   const events2 = Object.fromEntries(Object.entries(busEvents(environment.name)).filter(([event]) => Object.hasOwn(environment.manifest.events, event)));
@@ -20648,7 +20651,7 @@ function createHandlers(input) {
 
 // src/manifest.ts
 var manifest = { "version": 1, "plugin": { "name": "speech", "title": "Speech", "summary": "Local speech: report the speech engine, models, microphone and next step, and speak text aloud on this machine. Dictation happens in the terminal UI, not through a tool. Audio stays on this machine and no recording is kept. Not for transcribing an audio file (a collector plugin) or meetings.", "vendor": { "id": "we-the-rebel-alliance", "name": "We The Rebel Alliance", "domain": "github.com" }, "icons": [{ "src": "assets/icon.svg", "type": "image/svg+xml" }, { "src": "assets/icon-128.png", "type": "image/png" }, { "src": "assets/icon-256.png", "type": "image/png" }], "host": { "opencode": ">=2.4.1 <2.5.0", "tested": ["2.4.1"] } }, "egress": { "hosts": ["github.com", "*.githubusercontent.com", "huggingface.co", "*.hf.co"], "authorization": [] }, "options": { "type": "object", "properties": { "access": { "title": "Access", "type": "string", "enum": ["all", "ask-changes", "read-only"], "default": "all", "description": "How much the plugin's methods may do: everything, ask before a change, or reads only." }, "allowUntestedHost": { "title": "Allow an untested host", "type": "boolean", "default": false, "description": "Start outside the tested OpenCode range." }, "aurumPath": { "title": "Engine binary", "type": ["string", "null"], "default": null, "description": "An Aurum binary to use instead of the pinned engine. It is labelled unverified unless its digest matches." }, "assetsDir": { "title": "Pre-seeded model folder", "type": ["string", "null"], "default": null, "description": "A pre-seeded model folder. Files are taken from here and nothing is downloaded." }, "submit": { "title": "Dictation submit mode", "type": "string", "enum": ["send", "review"], "default": "send", "description": "Send a transcript at once, or open a prefilled review window first." }, "keybind": { "title": "Dictation key", "type": ["string", "null"], "default": null, "description": "The dictation key, in OpenCode's keymap syntax. Defaults to ctrl+shift+space on macOS and ctrl+space elsewhere." }, "autoSpeak": { "title": "Read replies aloud", "type": "boolean", "default": false, "description": "Read every completed reply aloud." }, "voice": { "title": "Voice", "type": "string", "default": "Luna", "description": "The local text-to-speech voice, passed to the engine as --voice." }, "sttModel": { "title": "Speech-to-text model", "type": "string", "default": "tiny-q5_1", "description": "The local speech-to-text model, as Aurum names it." }, "language": { "title": "Spoken language", "type": "string", "default": "auto", "description": "A spoken language code such as en or pt-BR, or auto." }, "maxRecordSeconds": { "title": "Longest recording", "type": "integer", "minimum": 5, "maximum": 120, "default": 120, "description": "The longest one recording may run, in whole seconds from 5 to 120." }, "statusIndicator": { "title": "Listening indicator", "type": "string", "enum": ["toast", "footer"], "default": "toast", "description": "Where the listening state shows: a toast, or a row above the prompt." }, "keepTranscripts": { "title": "Keep transcripts", "type": "boolean", "default": false, "description": "Keep the last 20 transcripts as text in the plugin's storage. Audio is never kept." } }, "additionalProperties": false }, "methods": { "status": { "class": "read", "accounts": "none", "operations": ["speech.status"] }, "doctor": { "class": "read", "accounts": "none", "operations": ["speech.doctor"] }, "plan_speak": { "class": "read", "accounts": "none", "operations": ["speech.plan_speak"], "plans": true }, "speak": { "class": "write", "accounts": "none", "operations": ["speech.speak"], "commits": "plan_speak" } }, "toolList": { "stable": true }, "sources": [], "actions": [{ "id": "speech.speak", "title": "Speak aloud", "description": "Read the planned text aloud on this machine with the local voice.", "reversible": false, "effect": "local", "preview": "plan_speak", "commit": "speak", "input": { "type": "object", "properties": { "text": { "title": "Text", "type": "string", "minLength": 1, "maxLength": 5e3, "description": "The text to read aloud." } }, "required": ["text"], "additionalProperties": false }, "output": { "type": "object", "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 5e3 }, "voice": { "type": "string", "minLength": 1 }, "played": { "type": "boolean" }, "seconds": { "type": "number" } }, "required": ["text", "voice"], "additionalProperties": false } }], "events": {} };
-var VERSION = "0.0.0";
+var VERSION = "0.0.3";
 
 // src/options.ts
 var TOP_KEYS = [

@@ -53,5 +53,5 @@ and no mirror; the installed plugin's `/speech-install` reads the same pin and d
 
 ## Releasing
 
-The owner cuts releases after merge: `npx plugin-kit release 0.0.0` on a clean `master`, then push the tag; CI publishes
+The owner cuts releases after merge: `npx plugin-kit release <version>` on a clean `master`, then push the tag; CI publishes
 the GitHub release. Do not create a tag or a release yourself.
