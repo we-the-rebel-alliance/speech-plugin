@@ -236,11 +236,13 @@ describe("the repository style", () => {
     const workflow = parseYaml(read(".github/workflows/docs.yml")) as {
       readonly on?: { readonly push?: { readonly branches?: readonly string[] } }
       readonly permissions?: Record<string, string>
+      readonly env?: Record<string, string>
       readonly jobs?: Record<string, {
         readonly needs?: string
         readonly if?: string
         readonly "runs-on"?: string
         readonly permissions?: Record<string, string>
+        readonly env?: Record<string, string>
         readonly steps?: readonly { readonly run?: string; readonly uses?: string }[]
       }>
     }
@@ -248,6 +250,9 @@ describe("the repository style", () => {
     expect(workflow.permissions?.["pages"]).toBeUndefined()
     const build = workflow.jobs?.["build"]
     expect(build?.["runs-on"]).toBe("boxd-public")
+    // Every `boxd-public` runner intercepts outbound TLS with a CA in the OS bundle; Node actions need
+    // `NODE_EXTRA_CA_CERTS` to trust it, so both `configure-pages` and `deploy-pages` receive the bundle path.
+    expect(build?.env?.NODE_EXTRA_CA_CERTS ?? workflow.env?.NODE_EXTRA_CA_CERTS).toBe("/etc/ssl/certs/ca-certificates.crt")
     // `configure-pages` reads the Pages configuration with the token, so the build job names both scopes itself; a
     // job-level block sets every scope it does not name to `none`.
     expect(build?.permissions).toEqual({ contents: "read", pages: "write" })
@@ -263,6 +268,7 @@ describe("the repository style", () => {
     expect(deploy?.needs).toBe("build")
     expect(deploy?.if).toBe("github.event_name == 'push' && github.ref == 'refs/heads/master'")
     expect(deploy?.permissions).toEqual({ pages: "write", "id-token": "write" })
+    expect(deploy?.env?.NODE_EXTRA_CA_CERTS ?? workflow.env?.NODE_EXTRA_CA_CERTS).toBe("/etc/ssl/certs/ca-certificates.crt")
     expect((deploy?.steps ?? []).map((step) => step.uses ?? "")).toContain("actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346")
   })
 

@@ -50,7 +50,8 @@ last line prints the version in use, so the log names the Bun that ran the suite
   above.
 - `docs.yml` runs on a push to `master` and on a manual run. Its `build` job builds the site strictly, proves the faces
   and uploads the artefact; its `deploy` job publishes to GitHub Pages only from a push to `master`, so a manual run
-  from another branch builds and stops.
+  from another branch builds and stops. It sets `NODE_EXTRA_CA_CERTS` to `/etc/ssl/certs/ca-certificates.crt` so
+  `actions/configure-pages` and `actions/deploy-pages` trust the `boxd-public` runner's egress proxy certificate.
 - `release.yml` runs on a tag `v*` and calls `reusable-plugin-release.yml`, which checks that the tag is on `master` and
   names `package.json`'s version, takes the conformance report from the committed `dist/`, writes `SHA256SUMS` by bare
   filename and creates a non-draft GitHub Release. See [Release](release.md).
