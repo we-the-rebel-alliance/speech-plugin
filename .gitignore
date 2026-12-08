@@ -4,7 +4,6 @@ node_modules/
 .env.*
 *.log
 .DS_Store
-dist-packages/
 .cache/
 site/
 .venv/

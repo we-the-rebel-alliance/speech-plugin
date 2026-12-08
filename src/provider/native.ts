@@ -1,19 +1,17 @@
 // The raw-binary installer for the pinned Aurum engine. It imports only Node built-ins. The plugin passes in its cache
-// root and its install command; the policy (who may download, and when) is enforced at the call site.
+// root; the policy (who may download, and when) is enforced at the call site.
 //
 // `manifest/aurum.json` pins the upstream release and, for each platform, the asset's upstream URL, size and sha256. The
 // binary is downloaded from that address and kept only when both match; nothing runs before the check passes.
 import { createHash, randomUUID } from "node:crypto"
 import { constants, createReadStream } from "node:fs"
-import { chmod, mkdir, open, readFile, rename, rm, stat } from "node:fs/promises"
+import { chmod, mkdir, open, rename, rm, stat } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { BINARY_NAME, MODULE } from "./platform.js"
 
 export type NativeCode =
-  | "NATIVE_MANIFEST_MISSING"
   | "NATIVE_MANIFEST_INVALID"
   | "NATIVE_UNSUPPORTED_PLATFORM"
-  | "NATIVE_NOT_INSTALLED"
   | "NATIVE_NETWORK"
   | "NATIVE_NOT_FOUND"
   | "NATIVE_HASH_MISMATCH"
@@ -56,14 +54,11 @@ export interface NativeOptions {
   readonly key: string
   /** The plugin's cache folder. The executable goes in `<cacheRoot>/native/<tag>/aurum/<key>/`. */
   readonly cacheRoot: string
-  /** The command a person runs to download it, named in the next step, for example `/speech-install`. */
-  readonly installCommand: string
   readonly signal?: AbortSignal
   /** The network seam. Tests pass a fake; the default is the global fetch. */
   readonly fetchImpl?: typeof fetch
   /** Longest silence, in milliseconds, before a download is abandoned. */
   readonly stallMs?: number
-  readonly log?: (message: string) => void
 }
 
 const HEX64 = /^[a-f0-9]{64}$/
@@ -132,25 +127,8 @@ export function parseNativeManifest(raw: unknown): NativeManifest {
   return { version, tag, commit, source, licence, assets }
 }
 
-/** The package's engine pin, or undefined when this copy has none (a development checkout). */
-export async function readNativeManifest(packageRoot: string): Promise<NativeManifest | undefined> {
-  let text: string
-  try {
-    text = await readFile(join(packageRoot, "manifest", "aurum.json"), "utf8")
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined
-    throw error
-  }
-  try {
-    return parseNativeManifest(JSON.parse(text))
-  } catch (error) {
-    if (error instanceof NativeError) throw error
-    return invalid("is not JSON")
-  }
-}
-
 /** The manifest entry for this platform key. */
-export function entryFor(options: Pick<NativeOptions, "manifest" | "key">): NativeAsset {
+function entryFor(options: Pick<NativeOptions, "manifest" | "key">): NativeAsset {
   const entry = options.manifest.assets[options.key]
   if (entry === undefined) {
     throw new NativeError(
@@ -178,7 +156,7 @@ async function sha256File(path: string): Promise<{ bytes: number; sha256: string
 }
 
 /** True when the file is the pinned size and sha256. A missing or unreadable file is not verified. */
-export async function verifiedFile(path: string, expected: { bytes: number; sha256: string }): Promise<boolean> {
+async function verifiedFile(path: string, expected: { bytes: number; sha256: string }): Promise<boolean> {
   try {
     const info = await stat(path)
     if (!info.isFile() || info.size !== expected.bytes) return false
@@ -188,19 +166,10 @@ export async function verifiedFile(path: string, expected: { bytes: number; sha2
   }
 }
 
-/** The cached, verified executable's path, or undefined when it must be downloaded. Downloads nothing. */
-export async function cachedNative(options: NativeOptions): Promise<string | undefined> {
-  const entry = entryFor(options)
-  const path = cachePath(options)
-  return (await verifiedFile(path, { bytes: entry.bytes, sha256: entry.sha256 })) ? path : undefined
-}
-
-function fail(code: NativeCode, what: string, options: NativeOptions): never {
+function fail(code: NativeCode, what: string): never {
   const next: Record<NativeCode, string> = {
-    NATIVE_MANIFEST_MISSING: "Set the plugin's binary path option to an executable of the pinned version, or install a release of the plugin.",
     NATIVE_MANIFEST_INVALID: "Reinstall the plugin from a copy whose manifest/aurum.json is valid.",
     NATIVE_UNSUPPORTED_PLATFORM: "Set the plugin's binary path option to an executable of the pinned version, or use a supported platform.",
-    NATIVE_NOT_INSTALLED: `Run ${options.installCommand}, which downloads and verifies it.`,
     NATIVE_NETWORK: "Check the network or proxy, then call the tool again.",
     NATIVE_NOT_FOUND: "The pinned upstream release is missing this file. Report it; do not retry.",
     NATIVE_HASH_MISMATCH: "The download was discarded. Call the tool again; if it persists, report that the upstream asset does not match its pin.",
@@ -221,19 +190,18 @@ export async function installNative(options: NativeOptions): Promise<{ path: str
   const target = cachePath(options)
   if (await verifiedFile(target, { bytes: entry.bytes, sha256: entry.sha256 })) return { path: target, downloaded: false }
 
-  if (options.signal?.aborted) fail("NATIVE_CANCELLED", `the download of ${entry.name} was cancelled before it started`, options)
+  if (options.signal?.aborted) fail("NATIVE_CANCELLED", `the download of ${entry.name} was cancelled before it started`)
   const dir = dirname(target)
   try {
     await mkdir(dir, { recursive: true, mode: 0o700 })
   } catch {
-    fail("NATIVE_WRITE_FAILED", `the cache folder ${dir} cannot be created`, options)
+    fail("NATIVE_WRITE_FAILED", `the cache folder ${dir} cannot be created`)
   }
   const partial = `${target}.${randomUUID()}.part`
   try {
     await download(options, entry, partial)
     await chmod(partial, 0o755)
     await rename(partial, target)
-    options.log?.(`installed ${entry.name} (${entry.bytes} bytes) for ${MODULE}`)
     return { path: target, downloaded: true }
   } finally {
     await rm(partial, { force: true })
@@ -251,27 +219,27 @@ async function download(options: NativeOptions, entry: NativeAsset, path: string
   }
   const failure = (error: unknown): never => {
     if (error instanceof NativeError) throw error
-    if (stall.signal.aborted) fail("NATIVE_STALLED", `the download of ${entry.name} stopped for ${Math.round(limit / 1000)} seconds`, options)
-    if (options.signal?.aborted) fail("NATIVE_CANCELLED", `the download of ${entry.name} was cancelled`, options)
-    fail("NATIVE_NETWORK", `the download of ${entry.name} failed (${(error as Error).message})`, options)
+    if (stall.signal.aborted) fail("NATIVE_STALLED", `the download of ${entry.name} stopped for ${Math.round(limit / 1000)} seconds`)
+    if (options.signal?.aborted) fail("NATIVE_CANCELLED", `the download of ${entry.name} was cancelled`)
+    fail("NATIVE_NETWORK", `the download of ${entry.name} failed (${(error as Error).message})`)
   }
   let handle: Awaited<ReturnType<typeof open>> | undefined
   try {
     const response = await (options.fetchImpl ?? fetch)(entry.url, { signal: request, redirect: "follow" }).catch(failure)
-    if (response.status === 404) fail("NATIVE_NOT_FOUND", `${entry.name} is not at the pinned upstream address`, options)
-    if (!response.ok || response.body === null) fail("NATIVE_NETWORK", `the download of ${entry.name} returned HTTP ${response.status}`, options)
+    if (response.status === 404) fail("NATIVE_NOT_FOUND", `${entry.name} is not at the pinned upstream address`)
+    if (!response.ok || response.body === null) fail("NATIVE_NETWORK", `the download of ${entry.name} returned HTTP ${response.status}`)
     handle = await open(path, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o600)
     const hash = createHash("sha256")
     let received = 0
     for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
       reset()
       received += chunk.byteLength
-      if (received > entry.bytes) fail("NATIVE_SIZE_MISMATCH", `${entry.name} is larger than its pinned ${entry.bytes} bytes`, options)
+      if (received > entry.bytes) fail("NATIVE_SIZE_MISMATCH", `${entry.name} is larger than its pinned ${entry.bytes} bytes`)
       hash.update(chunk)
       await handle.write(chunk)
     }
-    if (received !== entry.bytes) fail("NATIVE_SIZE_MISMATCH", `${entry.name} is ${received} bytes, not the pinned ${entry.bytes}`, options)
-    if (hash.digest("hex") !== entry.sha256) fail("NATIVE_HASH_MISMATCH", `${entry.name} does not match its pinned sha256, so it was discarded`, options)
+    if (received !== entry.bytes) fail("NATIVE_SIZE_MISMATCH", `${entry.name} is ${received} bytes, not the pinned ${entry.bytes}`)
+    if (hash.digest("hex") !== entry.sha256) fail("NATIVE_HASH_MISMATCH", `${entry.name} does not match its pinned sha256, so it was discarded`)
     await handle.sync()
   } catch (error) {
     failure(error)

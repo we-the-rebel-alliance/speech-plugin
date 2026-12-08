@@ -30,12 +30,6 @@ describe("the endpointer", () => {
     expect(quiet.state).toBe("no-speech")
   })
 
-  test("a key press ends the turn at once", () => {
-    const key = new Endpointer()
-    for (let index = 0; index < 10; index += 1) key.push(-20)
-    expect(key.finish()).toBe("end")
-  })
-
   test("at Aurum v0.0.24's 100 ms cadence, a half-second utterance is heard and ends after 1.2 s of silence", () => {
     const shortTurn = new Endpointer()
     // 0.5 s of speech = 5 events at 100 ms.

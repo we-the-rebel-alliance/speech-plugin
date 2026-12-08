@@ -20157,8 +20157,7 @@ var NEXT_STEPS = {
   TIMEOUT: "Try again, then run the doctor in /speech.",
   CANCELLED: "Nothing to do.",
   SIDECAR_FAILED: "Run the doctor in /speech, then try again.",
-  ENGINE_EXITED: "Run the doctor in /speech, then try again.",
-  UNSUPPORTED: "Use a supported platform and engine."
+  ENGINE_EXITED: "Run the doctor in /speech, then try again."
 };
 var EngineError = class extends Error {
   code;
@@ -20831,8 +20830,8 @@ function parseManifest(raw) {
 function sha256File(path) {
   return stat(path).then(async (info) => {
     if (!info.isFile()) throw new EngineError("MODEL_MISSING", "A speech model is not a regular file.");
-    const { readFile: readFile3 } = await import("node:fs/promises");
-    return createHash4("sha256").update(await readFile3(path)).digest("hex");
+    const { readFile: readFile2 } = await import("node:fs/promises");
+    return createHash4("sha256").update(await readFile2(path)).digest("hex");
   });
 }
 var ModelStore = class {
@@ -20841,15 +20840,12 @@ var ModelStore = class {
   constructor(input) {
     this.input = input;
   }
-  get cacheRoot() {
-    return this.input.cacheRoot;
-  }
   async manifest() {
     if (this.cached !== void 0) return this.cached;
-    const { readFile: readFile3 } = await import("node:fs/promises");
+    const { readFile: readFile2 } = await import("node:fs/promises");
     let raw;
     try {
-      raw = JSON.parse(await readFile3(this.input.manifestPath, "utf8"));
+      raw = JSON.parse(await readFile2(this.input.manifestPath, "utf8"));
     } catch {
       throw new EngineError("MODEL_MISSING", "The model manifest is missing from the package.");
     }
@@ -20883,11 +20879,6 @@ var ModelStore = class {
   /** The missing assets, by role, for the install action. */
   async missing() {
     return (await this.inspect()).filter((asset) => asset.state === "missing");
-  }
-  /** True when the model's role is present at the pinned size. */
-  async ready(role) {
-    const found = (await this.inspect()).find((asset) => asset.role === role);
-    return found !== void 0 && found.state !== "missing";
   }
   /**
    * Downloads one missing asset: bytes to a private temporary file in the same directory, never above the pinned size,
@@ -21042,7 +21033,7 @@ import { join as join4 } from "node:path";
 // src/provider/native.ts
 import { createHash as createHash5, randomUUID as randomUUID5 } from "node:crypto";
 import { constants as constants2, createReadStream } from "node:fs";
-import { chmod, mkdir as mkdir2, open as open3, readFile, rename as rename2, rm as rm2, stat as stat2 } from "node:fs/promises";
+import { chmod, mkdir as mkdir2, open as open3, rename as rename2, rm as rm2, stat as stat2 } from "node:fs/promises";
 import { dirname as dirname3, join as join3 } from "node:path";
 var NativeError = class extends Error {
   code;
@@ -21141,12 +21132,10 @@ async function verifiedFile(path, expected) {
     return false;
   }
 }
-function fail2(code, what, options) {
+function fail2(code, what) {
   const next = {
-    NATIVE_MANIFEST_MISSING: "Set the plugin's binary path option to an executable of the pinned version, or install a release of the plugin.",
     NATIVE_MANIFEST_INVALID: "Reinstall the plugin from a copy whose manifest/aurum.json is valid.",
     NATIVE_UNSUPPORTED_PLATFORM: "Set the plugin's binary path option to an executable of the pinned version, or use a supported platform.",
-    NATIVE_NOT_INSTALLED: `Run ${options.installCommand}, which downloads and verifies it.`,
     NATIVE_NETWORK: "Check the network or proxy, then call the tool again.",
     NATIVE_NOT_FOUND: "The pinned upstream release is missing this file. Report it; do not retry.",
     NATIVE_HASH_MISMATCH: "The download was discarded. Call the tool again; if it persists, report that the upstream asset does not match its pin.",
@@ -21161,19 +21150,18 @@ async function installNative(options) {
   const entry = entryFor(options);
   const target = cachePath(options);
   if (await verifiedFile(target, { bytes: entry.bytes, sha256: entry.sha256 })) return { path: target, downloaded: false };
-  if (options.signal?.aborted) fail2("NATIVE_CANCELLED", `the download of ${entry.name} was cancelled before it started`, options);
+  if (options.signal?.aborted) fail2("NATIVE_CANCELLED", `the download of ${entry.name} was cancelled before it started`);
   const dir = dirname3(target);
   try {
     await mkdir2(dir, { recursive: true, mode: 448 });
   } catch {
-    fail2("NATIVE_WRITE_FAILED", `the cache folder ${dir} cannot be created`, options);
+    fail2("NATIVE_WRITE_FAILED", `the cache folder ${dir} cannot be created`);
   }
   const partial2 = `${target}.${randomUUID5()}.part`;
   try {
     await download(options, entry, partial2);
     await chmod(partial2, 493);
     await rename2(partial2, target);
-    options.log?.(`installed ${entry.name} (${entry.bytes} bytes) for ${MODULE}`);
     return { path: target, downloaded: true };
   } finally {
     await rm2(partial2, { force: true });
@@ -21190,27 +21178,27 @@ async function download(options, entry, path) {
   };
   const failure3 = (error2) => {
     if (error2 instanceof NativeError) throw error2;
-    if (stall.signal.aborted) fail2("NATIVE_STALLED", `the download of ${entry.name} stopped for ${Math.round(limit / 1e3)} seconds`, options);
-    if (options.signal?.aborted) fail2("NATIVE_CANCELLED", `the download of ${entry.name} was cancelled`, options);
-    fail2("NATIVE_NETWORK", `the download of ${entry.name} failed (${error2.message})`, options);
+    if (stall.signal.aborted) fail2("NATIVE_STALLED", `the download of ${entry.name} stopped for ${Math.round(limit / 1e3)} seconds`);
+    if (options.signal?.aborted) fail2("NATIVE_CANCELLED", `the download of ${entry.name} was cancelled`);
+    fail2("NATIVE_NETWORK", `the download of ${entry.name} failed (${error2.message})`);
   };
   let handle;
   try {
     const response = await (options.fetchImpl ?? fetch)(entry.url, { signal: request, redirect: "follow" }).catch(failure3);
-    if (response.status === 404) fail2("NATIVE_NOT_FOUND", `${entry.name} is not at the pinned upstream address`, options);
-    if (!response.ok || response.body === null) fail2("NATIVE_NETWORK", `the download of ${entry.name} returned HTTP ${response.status}`, options);
+    if (response.status === 404) fail2("NATIVE_NOT_FOUND", `${entry.name} is not at the pinned upstream address`);
+    if (!response.ok || response.body === null) fail2("NATIVE_NETWORK", `the download of ${entry.name} returned HTTP ${response.status}`);
     handle = await open3(path, constants2.O_WRONLY | constants2.O_CREAT | constants2.O_EXCL | constants2.O_NOFOLLOW, 384);
     const hash2 = createHash5("sha256");
     let received = 0;
     for await (const chunk of response.body) {
       reset();
       received += chunk.byteLength;
-      if (received > entry.bytes) fail2("NATIVE_SIZE_MISMATCH", `${entry.name} is larger than its pinned ${entry.bytes} bytes`, options);
+      if (received > entry.bytes) fail2("NATIVE_SIZE_MISMATCH", `${entry.name} is larger than its pinned ${entry.bytes} bytes`);
       hash2.update(chunk);
       await handle.write(chunk);
     }
-    if (received !== entry.bytes) fail2("NATIVE_SIZE_MISMATCH", `${entry.name} is ${received} bytes, not the pinned ${entry.bytes}`, options);
-    if (hash2.digest("hex") !== entry.sha256) fail2("NATIVE_HASH_MISMATCH", `${entry.name} does not match its pinned sha256, so it was discarded`, options);
+    if (received !== entry.bytes) fail2("NATIVE_SIZE_MISMATCH", `${entry.name} is ${received} bytes, not the pinned ${entry.bytes}`);
+    if (hash2.digest("hex") !== entry.sha256) fail2("NATIVE_HASH_MISMATCH", `${entry.name} does not match its pinned sha256, so it was discarded`);
     await handle.sync();
   } catch (error2) {
     failure3(error2);
@@ -21221,12 +21209,9 @@ async function download(options, entry, path) {
 }
 
 // src/provider/release.ts
-var INSTALL_COMMAND = "/speech-install";
 var CODE_FOR = {
-  NATIVE_MANIFEST_MISSING: "ENGINE_MISSING",
   NATIVE_MANIFEST_INVALID: "ENGINE_MISSING",
   NATIVE_UNSUPPORTED_PLATFORM: "UNSUPPORTED_PLATFORM",
-  NATIVE_NOT_INSTALLED: "ENGINE_MISSING",
   NATIVE_NETWORK: "MODEL_DOWNLOAD_FAILED",
   NATIVE_NOT_FOUND: "MODEL_DOWNLOAD_FAILED",
   NATIVE_STALLED: "MODEL_DOWNLOAD_FAILED",
@@ -21285,7 +21270,7 @@ function pinnedEngine(packageRoot, platform = process.platform, arch = process.a
   return { manifest: manifest2, key, entry };
 }
 function engineOptions(cacheRoot, pinned) {
-  return { manifest: pinned.manifest, key: pinned.key, cacheRoot, installCommand: INSTALL_COMMAND };
+  return { manifest: pinned.manifest, key: pinned.key, cacheRoot };
 }
 function cachedEngine(cacheRoot, pinned) {
   const path = cachePath(engineOptions(cacheRoot, pinned));
@@ -21302,8 +21287,7 @@ async function installEngine(input) {
     const installed = await installNative({
       ...engineOptions(input.cacheRoot, pinned),
       signal: input.signal,
-      ...input.fetchImpl === void 0 ? {} : { fetchImpl: input.fetchImpl },
-      ...input.log === void 0 ? {} : { log: input.log }
+      ...input.fetchImpl === void 0 ? {} : { fetchImpl: input.fetchImpl }
     });
     return {
       path: installed.path,
@@ -21532,7 +21516,7 @@ function deviceName(checks, id) {
 
 // src/provider/index.ts
 import { randomUUID as randomUUID6 } from "node:crypto";
-import { mkdir as mkdir3, readdir, readFile as readFile2, rm as rm3 } from "node:fs/promises";
+import { mkdir as mkdir3, readdir, readFile, rm as rm3 } from "node:fs/promises";
 import { join as join5 } from "node:path";
 
 // src/provider/play.ts
@@ -21552,8 +21536,6 @@ var Player = class {
     if (this.playing) return Promise.reject(new EngineError("BUSY", "A reply is already playing."));
     if (signal?.aborted === true) return Promise.reject(new EngineError("CANCELLED", "Playback was stopped."));
     const args = ["play", path];
-    const rate = options.rate ?? this.options.rate;
-    if (rate !== void 0 && rate !== 1) args.push("--rate", String(rate));
     let child;
     try {
       child = spawn3(this.options.bin, args, { env: { ...process.env, ...this.options.env }, stdio: ["ignore", "ignore", "pipe"] });
@@ -21701,14 +21683,10 @@ var Recorder = class {
           const event = JSON.parse(line);
           if (typeof event !== "object" || event === null) return;
           const record3 = event;
-          let dbfs;
-          if (typeof record3.level_dbfs === "number") dbfs = record3.level_dbfs;
-          else if (record3.type === "level" && typeof record3.rms === "number") {
-            dbfs = record3.rms <= 0 ? Number.NEGATIVE_INFINITY : 20 * Math.log10(record3.rms);
-          }
-          if (dbfs === void 0) return;
+          if (record3.type !== "level" || typeof record3.rms !== "number") return;
+          const dbfs = record3.rms <= 0 ? Number.NEGATIVE_INFINITY : 20 * Math.log10(record3.rms);
           const at = typeof record3.t_ms === "number" ? record3.t_ms : void 0;
-          const delta = at !== void 0 && lastT !== void 0 ? Math.min(1e3, Math.max(20, at - lastT)) : typeof record3.level_dbfs === "number" ? 20 : 100;
+          const delta = at !== void 0 && lastT !== void 0 ? Math.min(1e3, Math.max(20, at - lastT)) : 100;
           if (at !== void 0) lastT = at;
           handlers.onLevel(dbfs, delta);
         } catch {
@@ -21717,8 +21695,7 @@ var Recorder = class {
     }
     if (child.stderr !== null) child.stderr.on("data", (chunk) => this.stderr.push(chunk.toString("utf8")));
     this.exited = new Promise((resolve3) => {
-      child.on("error", (error2) => {
-        this.options.log?.("warn", `recorder error: ${error2.message}`);
+      child.on("error", () => {
         handlers.onExit?.(new EngineError("ENGINE_MISSING", "The speech engine could not start."));
         resolve3(null);
       });
@@ -21786,7 +21763,6 @@ var TRANSCRIBE_TIMEOUT = 12e4;
 var SYNTHESIZE_TIMEOUT = 3e4;
 var STOP_GRACE = 2e3;
 var KILL_GRACE = 1e3;
-var STDERR_TAIL = 3;
 var isRecord5 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function sidecarArgs(options) {
   return [
@@ -21815,8 +21791,6 @@ var AurumSidecar = class {
   cancelEpoch = 0;
   ready;
   state = "idle";
-  stderrTail = [];
-  restarts = 0;
   stopping = false;
   closed = false;
   quarantined = false;
@@ -21826,9 +21800,6 @@ var AurumSidecar = class {
   readyTimer;
   constructor(options) {
     this.options = options;
-  }
-  get current() {
-    return this.state;
   }
   get caps() {
     return this.ready?.caps ?? [];
@@ -21842,8 +21813,7 @@ var AurumSidecar = class {
     this.state = next;
     try {
       this.options.onState?.(next);
-    } catch (error2) {
-      this.options.log?.("warn", `state listener failed: ${String(error2)}`);
+    } catch {
     }
   }
   /** Starts the sidecar and waits for `ready`. Safe to call again while ready. */
@@ -21900,11 +21870,7 @@ var AurumSidecar = class {
     }
     this.stdout = createInterface2({ input: child.stdout });
     this.stderr = createInterface2({ input: child.stderr });
-    this.stderr?.on("line", (line) => {
-      this.stderrTail.push(line);
-      if (this.stderrTail.length > STDERR_TAIL) this.stderrTail.shift();
-      this.options.log?.("debug", line);
-    });
+    this.stderr.on("line", () => void 0);
     this.stdout.on("line", (line) => {
       if (this.child !== child || this.closed || this.stopping || this.state === "failed") return;
       this.onLine(line);
@@ -21927,7 +21893,6 @@ var AurumSidecar = class {
     try {
       event = JSON.parse(line);
     } catch {
-      this.options.log?.("warn", "the speech engine wrote a line that is not JSON");
       return;
     }
     if (!isRecord5(event) || typeof event.type !== "string") return;
@@ -22073,18 +22038,8 @@ var AurumSidecar = class {
       { type: "transcribe", path }
     );
   }
-  /**
-   * Writes a WAV to an absolute path. It does not play it. A speaking rate is sent only when Aurum advertises the
-   * capability; otherwise a rate other than 1 is refused with UNSUPPORTED rather than silently ignored.
-   */
-  async synthesize(text4, path, options = {}) {
-    const rate = options.rate;
-    if (rate !== void 0 && rate !== 1) {
-      await this.start();
-      if (!this.caps.includes("synthesize_speaking_rate")) {
-        throw new EngineError("UNSUPPORTED", "This Aurum build cannot apply a speaking rate.");
-      }
-    }
+  /** Writes a WAV to an absolute path. It does not play it. */
+  async synthesize(text4, path) {
     return this.send(
       {
         type: "synthesize",
@@ -22098,7 +22053,7 @@ var AurumSidecar = class {
           voice: typeof event.voice === "string" ? event.voice : ""
         })
       },
-      { type: "synthesize", text: text4, path, ...rate === void 0 || rate === 1 ? {} : { speaking_rate: rate } }
+      { type: "synthesize", text: text4, path }
     );
   }
   /** Aborts the in-flight request, and any queued request issued before now, then tells the engine. */
@@ -22117,7 +22072,7 @@ var AurumSidecar = class {
       }
     }
   }
-  /** Fences this sidecar for good: no start, restart or dispatch, and every waiter rejects. */
+  /** Fences this sidecar for good: no start or dispatch, and every waiter rejects. */
   async close() {
     if (!this.closed) {
       this.closed = true;
@@ -22165,15 +22120,6 @@ var AurumSidecar = class {
     this.quarantined = false;
     this.stopping = false;
     this.setState("idle");
-  }
-  /** Restarts once after a crash; a second failure is reported as it is. */
-  async restart() {
-    if (this.closed) throw new EngineError("CANCELLED", "The engine has been shut down.");
-    if (this.restarts >= 1) throw new EngineError("SIDECAR_FAILED", "The speech engine failed twice; it will not be restarted again.");
-    this.restarts += 1;
-    await this.stop().catch(() => void 0);
-    this.failure = void 0;
-    await this.start();
   }
 };
 
@@ -22330,18 +22276,11 @@ var SpeechEngine = class {
     this.options = options;
     this.temp = join5(options.cacheRoot, "tmp", `${process.pid}-${randomUUID6()}`);
     this.sweeping = sweepStaleTemp(options.cacheRoot).catch(() => 0);
-    this.player = new Player({ bin: options.bin, ...options.env === void 0 ? {} : { env: options.env }, ...options.log === void 0 ? {} : { log: options.log } });
+    this.player = new Player({ bin: options.bin, ...options.env === void 0 ? {} : { env: options.env } });
   }
   /** The engine cache passed to Aurum as `--cache-dir`; it holds the models the plugin downloaded. */
   get cacheDir() {
     return join5(this.options.cacheRoot, "engine");
-  }
-  get state() {
-    return this.sidecar?.current ?? "idle";
-  }
-  /** The capabilities the running sidecar advertised; empty before it starts. */
-  get caps() {
-    return this.sidecar?.caps ?? [];
   }
   async preflight(role) {
     if (this.options.preflight === void 0 || this.checked.has(role)) return;
@@ -22387,9 +22326,6 @@ var SpeechEngine = class {
         voice: this.options.voice,
         cacheDir: this.cacheDir,
         ...this.options.env === void 0 ? {} : { env: this.options.env },
-        log: (level, message) => {
-          if (own2()) this.options.log?.(level, message);
-        },
         onState: (state) => {
           if (own2()) this.options.onState?.(state);
         },
@@ -22402,18 +22338,6 @@ var SpeechEngine = class {
     }
     if (this.disposed) throw new EngineError("CANCELLED", "The engine has been shut down.");
     return this.sidecar;
-  }
-  /** Starts the sidecar and loads the model, so the first dictation does not pay the cold start. */
-  async warmup() {
-    const sidecar = await this.ensureSidecar();
-    if (this.disposed) throw new EngineError("CANCELLED", "The engine has been shut down.");
-    try {
-      await sidecar.start();
-    } catch (error2) {
-      if (error2 instanceof EngineError && error2.code === "TIMEOUT") this.retireIfOwned(sidecar);
-      throw error2;
-    }
-    return { ready: true, state: sidecar.current };
   }
   async newPath(extension) {
     await mkdir3(this.temp, { recursive: true, mode: 448 });
@@ -22429,7 +22353,6 @@ var SpeechEngine = class {
       maxSeconds: this.options.maxRecordSeconds,
       cacheDir: this.cacheDir,
       ...this.options.env === void 0 ? {} : { env: this.options.env },
-      ...this.options.log === void 0 ? {} : { log: this.options.log },
       onEnd: () => {
         if (this.activeRecorder === recorder) this.activeRecorder = void 0;
       }
@@ -22443,7 +22366,7 @@ var SpeechEngine = class {
   async inspectWav(path) {
     let bytes;
     try {
-      bytes = await readFile2(path);
+      bytes = await readFile(path);
     } catch {
       throw new EngineError("BAD_AUDIO", "The recording could not be read.");
     }
@@ -22484,7 +22407,7 @@ var SpeechEngine = class {
       if (this.disposed || epoch !== this.renderEpoch) throw new EngineError("CANCELLED", "The render was cancelled.");
       sidecar = await this.ensureSidecar("tts");
       if (this.disposed || epoch !== this.renderEpoch) throw new EngineError("CANCELLED", "The render was cancelled.");
-      const result = await sidecar.synthesize(spoken, path, options.rate === void 0 ? {} : { rate: options.rate });
+      const result = await sidecar.synthesize(spoken, path);
       if (this.disposed || epoch !== this.renderEpoch) throw new EngineError("CANCELLED", "The render was cancelled.");
       return { path, spoken, durationMs: result.durationMs, voice: result.voice || this.options.voice };
     } catch (error2) {
@@ -22493,14 +22416,10 @@ var SpeechEngine = class {
       throw error2;
     }
   }
-  /** Plays a WAV, at an optional speaking rate, or rejects with `CANCELLED` when the caller aborts or the engine is
-   * already shut down. */
+  /** Plays a WAV, or rejects with `CANCELLED` when the caller aborts or the engine is already shut down. */
   async play(path, options = {}) {
     if (this.disposed) throw new EngineError("CANCELLED", "The engine has been shut down.");
-    await this.player.play(path, { ...options.signal === void 0 ? {} : { signal: options.signal }, ...options.rate === void 0 ? {} : { rate: options.rate } });
-  }
-  stopPlayback() {
-    this.player.stop();
+    await this.player.play(path, { ...options.signal === void 0 ? {} : { signal: options.signal } });
   }
   cancel() {
     this.renderEpoch += 1;
@@ -22669,18 +22588,10 @@ function createProvider(input) {
     return probe;
   };
   return {
-    packageRoot: input.packageRoot,
-    cacheRoot,
-    engineCacheDir,
     get engine() {
       if (engine === void 0 && !disposed) resolveNow();
       return engine;
     },
-    get engineInfo() {
-      if (engineInfo === void 0 && !disposed) resolveNow();
-      return engineInfo;
-    },
-    store,
     async facts() {
       resolveNow();
       const live = engineInfo === void 0 ? void 0 : await probeFor(engineInfo);

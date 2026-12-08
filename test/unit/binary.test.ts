@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest"
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { createHash } from "node:crypto"
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
-import { digestMatches, isCompatibleEngine, parseEngineVersion, probeEngine, resolveEngine } from "../../src/provider/binary.js"
+import { isCompatibleEngine, parseEngineVersion, probeEngine, resolveEngine } from "../../src/provider/binary.js"
 import { EXECUTABLE, packageWith, sha } from "../support/native-fixture.js"
 
 const FAKE = new URL("../fixtures/fake-aurum.mjs", import.meta.url).pathname
@@ -46,7 +47,7 @@ describe("engine resolution", () => {
       const info = resolveEngine({ packageRoot: root, cacheRoot: join(root, "cache"), env: {}, ...ON_PINNED })
       expect({ verified: info.verified, source: info.source, version: info.version }).toEqual({ verified: true, source: "download", version: "0.0.24" })
       expect(info.path).toBe(path)
-      expect(digestMatches(path, sha(EXECUTABLE))).toBe(true)
+      expect(createHash("sha256").update(readFileSync(path)).digest("hex")).toBe(sha(EXECUTABLE))
     } finally {
       rmSync(root, { recursive: true, force: true })
     }

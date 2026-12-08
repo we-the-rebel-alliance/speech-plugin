@@ -61,7 +61,6 @@ function harness(options: { mode?: "send" | "review"; holdRecorder?: boolean; fa
     cancel: () => undefined,
     synthesize: async () => ({ path: "/x/s.wav", spoken: "x", durationMs: 1, voice: "Luna" }),
     play: async () => undefined,
-    stopPlayback: () => undefined,
   } as unknown as SpeechEngine
   const flow = new DictationFlow({
     engine,

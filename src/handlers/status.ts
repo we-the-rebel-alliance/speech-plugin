@@ -7,7 +7,7 @@ import { buildDoctor, type DoctorInput } from "./doctor.js"
 
 const hostOf = (input: StatusInput) => (input.hostVersion === "" ? "unknown" : input.hostVersion)
 
-export interface StatusInput {
+interface StatusInput {
   readonly provider: Pick<Provider, "facts">
   readonly manifest: Manifest
   readonly version: string

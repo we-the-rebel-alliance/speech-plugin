@@ -10,9 +10,9 @@ import { NEXT_STEPS } from "../provider/errors.js"
 import { cut, oneLine, shortReason } from "../redact.js"
 
 /** The rich product state, beside the contract's closed three-value state. */
-export type DoctorState = "ready" | "not_configured" | "failed" | "host_untested"
+type DoctorState = "ready" | "not_configured" | "failed" | "host_untested"
 
-export interface ModelView {
+interface ModelView {
   readonly name: string
   readonly bytes: number
   readonly licence: string
@@ -20,7 +20,7 @@ export interface ModelView {
   readonly path: string
 }
 
-export interface DoctorEngine {
+interface DoctorEngine {
   readonly installed: boolean
   readonly version: string | null
   readonly path: string | null
@@ -73,7 +73,7 @@ export interface DoctorInput {
 }
 
 /** The facts `doctor` and `status` share, from the provider and the person's options. */
-export interface DerivedFacts extends EngineFacts {
+interface DerivedFacts extends EngineFacts {
   readonly options: Options
   readonly keybind: string
 }
@@ -92,7 +92,7 @@ const nextStepText = (text: string): string => cut(oneLine(shortReason(text) ?? 
  * The one next action: install the engine, install the models, grant the microphone, doctor a failure, or nothing.
  * The order follows what blocks the next thing a person would try.
  */
-export function nextStepOf(facts: DerivedFacts, engine: EngineInfo | undefined, stt: InspectedAsset | undefined, tts: InspectedAsset | undefined): string | null {
+function nextStepOf(facts: DerivedFacts, engine: EngineInfo | undefined, stt: InspectedAsset | undefined, tts: InspectedAsset | undefined): string | null {
   const failure: EngineError | undefined = facts.engineError
   if (failure !== undefined) return nextStepText(failure.next)
   if (facts.problems !== undefined && facts.problems.length > 0) return nextStepText(facts.problems[0]!)
@@ -121,7 +121,7 @@ export function nextStepOf(facts: DerivedFacts, engine: EngineInfo | undefined, 
 }
 
 /** The one status state, derived from the same facts: an absent optional engine is not an error. */
-export function doctorStateOf(facts: DerivedFacts, engine: EngineInfo | undefined, hostVersion: string): DoctorState {
+function doctorStateOf(facts: DerivedFacts, engine: EngineInfo | undefined, hostVersion: string): DoctorState {
   if (hostVersion !== "" && !hostInRange(hostVersion)) return "host_untested"
   const failure = facts.engineError
   if (failure !== undefined && failure.missing !== "not-installed") return "failed"
@@ -223,7 +223,7 @@ const MODEL = {
 } as const
 
 /** The doctor answer's schema. It is a read: local paths and device names are this person's own machine. */
-export const DOCTOR_SCHEMA: JsonSchema = {
+const DOCTOR_SCHEMA: JsonSchema = {
   type: "object",
   properties: {
     name: { type: "string", minLength: 1 },

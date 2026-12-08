@@ -3,14 +3,15 @@ import type { Dirent } from "node:fs"
 import { mkdir, readdir, readFile, rm } from "node:fs/promises"
 import { join } from "node:path"
 import { EngineError } from "./errors.js"
-import { MINIMUM_ENGINE, probeEngine } from "./binary.js"
+import { probeEngine } from "./binary.js"
+import { MINIMUM_ENGINE } from "./platform.js"
 import { Player } from "./play.js"
 import { Recorder } from "./record.js"
-import { AurumSidecar, sidecarArgs, type SidecarState } from "./sidecar.js"
+import { AurumSidecar, type SidecarState } from "./sidecar.js"
 import { isSilent, readWav, type WavInfo } from "./wav.js"
 import { speakable } from "./speakable.js"
 
-export interface SpeechEngineOptions {
+interface SpeechEngineOptions {
   readonly bin: string
   readonly model: string
   readonly language: string
@@ -18,14 +19,13 @@ export interface SpeechEngineOptions {
   readonly voice: string
   readonly maxRecordSeconds: number
   readonly env?: Readonly<Record<string, string | undefined>>
-  readonly log?: (level: "debug" | "warn" | "error", message: string) => void
   readonly onState?: (state: SidecarState) => void
   /** Verifies the models for a role before the engine reads them; called once per process for each role. */
   readonly preflight?: (role: "stt" | "tts") => Promise<void>
   readonly timeouts?: { readyMs?: number; transcribeMs?: number; synthesizeMs?: number; stopMs?: number }
 }
 
-export interface Transcript {
+interface Transcript {
   readonly text: string
   readonly silent: boolean
   readonly provider: string
@@ -97,21 +97,12 @@ export class SpeechEngine {
     this.options = options
     this.temp = join(options.cacheRoot, "tmp", `${process.pid}-${randomUUID()}`)
     this.sweeping = sweepStaleTemp(options.cacheRoot).catch(() => 0)
-    this.player = new Player({ bin: options.bin, ...(options.env === undefined ? {} : { env: options.env }), ...(options.log === undefined ? {} : { log: options.log }) })
+    this.player = new Player({ bin: options.bin, ...(options.env === undefined ? {} : { env: options.env }) })
   }
 
   /** The engine cache passed to Aurum as `--cache-dir`; it holds the models the plugin downloaded. */
   get cacheDir(): string {
     return join(this.options.cacheRoot, "engine")
-  }
-
-  get state(): SidecarState {
-    return this.sidecar?.current ?? "idle"
-  }
-
-  /** The capabilities the running sidecar advertised; empty before it starts. */
-  get caps(): readonly string[] {
-    return this.sidecar?.caps ?? []
   }
 
   private async preflight(role: "stt" | "tts") {
@@ -164,9 +155,6 @@ export class SpeechEngine {
         voice: this.options.voice,
         cacheDir: this.cacheDir,
         ...(this.options.env === undefined ? {} : { env: this.options.env }),
-        log: (level, message) => {
-          if (own()) this.options.log?.(level, message)
-        },
         onState: (state) => {
           if (own()) this.options.onState?.(state)
         },
@@ -181,18 +169,6 @@ export class SpeechEngine {
     return this.sidecar
   }
 
-  /** Starts the sidecar and loads the model, so the first dictation does not pay the cold start. */
-  async warmup(): Promise<{ ready: boolean; state: SidecarState }> {
-    const sidecar = await this.ensureSidecar()
-    if (this.disposed) throw new EngineError("CANCELLED", "The engine has been shut down.")
-    try {
-      await sidecar.start()
-    } catch (error) {
-      if (error instanceof EngineError && error.code === "TIMEOUT") this.retireIfOwned(sidecar)
-      throw error
-    }
-    return { ready: true, state: sidecar.current }
-  }
 
   private async newPath(extension: "wav"): Promise<string> {
     await mkdir(this.temp, { recursive: true, mode: 0o700 })
@@ -209,7 +185,6 @@ export class SpeechEngine {
       maxSeconds: this.options.maxRecordSeconds,
       cacheDir: this.cacheDir,
       ...(this.options.env === undefined ? {} : { env: this.options.env }),
-      ...(this.options.log === undefined ? {} : { log: this.options.log }),
       onEnd: () => {
         if (this.activeRecorder === recorder) this.activeRecorder = undefined
       },
@@ -257,7 +232,7 @@ export class SpeechEngine {
   }
 
   /** Synthesizes text to a temp WAV and returns its path; the caller plays it and calls `release`. */
-  async synthesize(text: string, options: { markdown?: boolean; rate?: number } = {}): Promise<{ path: string; spoken: string; durationMs: number; voice: string }> {
+  async synthesize(text: string, options: { markdown?: boolean } = {}): Promise<{ path: string; spoken: string; durationMs: number; voice: string }> {
     if (this.disposed) throw new EngineError("CANCELLED", "The engine has been shut down.")
     const epoch = this.renderEpoch
     const spoken = options.markdown === true ? speakable(text) : text.trim()
@@ -269,7 +244,7 @@ export class SpeechEngine {
       sidecar = await this.ensureSidecar("tts")
       // Stop, cancellation or a new request fenced this render while version/model preflight was awaited.
       if (this.disposed || epoch !== this.renderEpoch) throw new EngineError("CANCELLED", "The render was cancelled.")
-      const result = await sidecar.synthesize(spoken, path, options.rate === undefined ? {} : { rate: options.rate })
+      const result = await sidecar.synthesize(spoken, path)
       // A render that finishes after disposal must not hand a temp file to a caller that can no longer play it.
       if (this.disposed || epoch !== this.renderEpoch) throw new EngineError("CANCELLED", "The render was cancelled.")
       return { path, spoken, durationMs: result.durationMs, voice: result.voice || this.options.voice }
@@ -280,15 +255,10 @@ export class SpeechEngine {
     }
   }
 
-  /** Plays a WAV, at an optional speaking rate, or rejects with `CANCELLED` when the caller aborts or the engine is
-   * already shut down. */
-  async play(path: string, options: { signal?: AbortSignal; rate?: number } = {}): Promise<void> {
+  /** Plays a WAV, or rejects with `CANCELLED` when the caller aborts or the engine is already shut down. */
+  async play(path: string, options: { signal?: AbortSignal } = {}): Promise<void> {
     if (this.disposed) throw new EngineError("CANCELLED", "The engine has been shut down.")
-    await this.player.play(path, { ...(options.signal === undefined ? {} : { signal: options.signal }), ...(options.rate === undefined ? {} : { rate: options.rate }) })
-  }
-
-  stopPlayback(): void {
-    this.player.stop()
+    await this.player.play(path, { ...(options.signal === undefined ? {} : { signal: options.signal }) })
   }
 
   cancel(): void {
@@ -334,5 +304,3 @@ export class SpeechEngine {
     await rm(this.temp, { recursive: true, force: true }).catch(() => undefined)
   }
 }
-
-export { sidecarArgs }

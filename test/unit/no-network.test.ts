@@ -31,10 +31,8 @@ describe("local mode", () => {
       cacheRoot: join(dir, "cache"),
       voice: "Luna",
       maxRecordSeconds: 30,
-      readyMs: 5_000,
-      transcribeMs: 5_000,
-      synthesizeMs: 5_000,
-    } as never)
+      timeouts: { readyMs: 5_000, transcribeMs: 5_000, synthesizeMs: 5_000 },
+    })
     try {
       const wav = join(dir, "a.wav")
       writeFileSync(wav, tone(1.2))

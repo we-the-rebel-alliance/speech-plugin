@@ -17,7 +17,7 @@ npm run check
 
 `dist/` is committed: `npm run bundle` refreshes it and CI fails when the committed bundle differs from the source.
 
-`npm run check` runs every gate in order: bundle, typecheck, unit tests, the host test, the conformance recording,
+`npm run check` runs every gate in order: bundle, lint, typecheck, unit tests, the host test, the conformance recording,
 `plugin-kit check` (T0, T1 on 2.4.5, the unsupported-host refusal, docs drift, forbidden text, no bundled kit) and the
 pack test. Run the
 full check under the machine's lock when another check may be running:

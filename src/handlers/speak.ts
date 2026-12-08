@@ -4,7 +4,7 @@ import type { Options } from "../options.js"
 import type { Provider } from "../provider/create.js"
 import { engineFailure } from "../provider/errors.js"
 
-export interface SpeakInput {
+interface SpeakInput {
   readonly provider: Pick<Provider, "engine" | "readiness">
   readonly options: Pick<Options, "voice">
 }
@@ -30,7 +30,7 @@ const PREVIEW_INPUT = {
  * person confirmed and the voice it is read in, and, once committed, the receipt that it played and for how long.
  * `capabilities.actions[0].output` states the same shape, and a test holds the two equal.
  */
-export const SPEECH_OUTPUT = {
+const SPEECH_OUTPUT = {
   type: "object",
   properties: {
     text: { type: "string", minLength: 1, maxLength: 5_000 },

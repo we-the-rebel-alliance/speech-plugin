@@ -1,12 +1,12 @@
 import { Endpointer } from "../provider/endpoint.js"
 import type { SpeechEngine } from "../provider/index.js"
 import { asEngineError, isCancel } from "../provider/errors.js"
-import { label, type Phase } from "./state.js"
+import type { Phase } from "./state.js"
 
 export type ToastKind = "info" | "success" | "warning" | "error"
 
 /** What the flow needs from the TUI, so it can be tested without one. */
-export interface DictationHost {
+interface DictationHost {
   readonly engine: SpeechEngine
   activeSession(): string | undefined
   submit(sessionID: string, text: string): Promise<void>
@@ -209,7 +209,7 @@ export class DictationFlow {
   }
 
   /** Reads text aloud. `markdown` reduces a reply to speakable text first. */
-  async speak(text: string, options: { markdown?: boolean; rate?: number; signal?: AbortSignal } = {}): Promise<void> {
+  async speak(text: string, options: { markdown?: boolean } = {}): Promise<void> {
     if (this.active) {
       this.host.toast("Finish the dictation first", "warning")
       return
@@ -222,14 +222,11 @@ export class DictationFlow {
     this.set("playing")
     let path: string | undefined
     try {
-      const speech = await this.host.engine.synthesize(text, {
-        ...(options.markdown === true ? { markdown: true } : {}),
-        ...(options.rate === undefined ? {} : { rate: options.rate }),
-      })
+      const speech = await this.host.engine.synthesize(text, options.markdown === true ? { markdown: true } : {})
       path = speech.path
       // Stop, dispose or a new dictation fences this render: its completion must not start playback.
       if (generation !== this.generation) return
-      await this.host.engine.play(speech.path, { ...(options.signal === undefined ? {} : { signal: options.signal }), ...(options.rate === undefined ? {} : { rate: options.rate }) })
+      await this.host.engine.play(speech.path)
       if (generation !== this.generation) return
       this.set("idle")
     } catch (error) {
@@ -243,19 +240,4 @@ export class DictationFlow {
     }
   }
 
-  /** Stops rendering or playback and returns to idle. The child slot and render are fenced before a new turn. */
-  stop(): void {
-    if (this.phase === "playing") {
-      this.generation += 1
-      this.host.engine.cancel()
-      this.set("idle")
-      return
-    }
-    this.cancel()
-  }
-
-  /** The status line's text for the current phase. */
-  statusText(): string | undefined {
-    return this.phase === "idle" ? undefined : label(this.phase)
-  }
 }

@@ -3,21 +3,20 @@ import { chmod, stat } from "node:fs/promises"
 import { createInterface, type Interface } from "node:readline"
 import { EngineError } from "./errors.js"
 
-export interface RecorderOptions {
+interface RecorderOptions {
   readonly bin: string
   readonly path: string
   readonly maxSeconds: number
   /** The engine cache, passed through as `--cache-dir`. */
   readonly cacheDir?: string
   readonly env?: Readonly<Record<string, string | undefined>>
-  readonly log?: (level: "debug" | "warn" | "error", message: string) => void
   /** How long a graceful stop may take before the child is terminated. */
   readonly stopMs?: number
   /** Called once the recorder has ended, however it ended, so its owner can clear its reference. */
   readonly onEnd?: () => void
 }
 
-export interface Recording {
+interface Recording {
   readonly path: string
   readonly bytes: number
   readonly seconds: number
@@ -84,16 +83,12 @@ export class Recorder {
         try {
           const event: unknown = JSON.parse(line)
           if (typeof event !== "object" || event === null) return
-          const record = event as { type?: unknown; level_dbfs?: unknown; rms?: unknown; t_ms?: unknown }
-          let dbfs: number | undefined
-          if (typeof record.level_dbfs === "number") dbfs = record.level_dbfs
-          else if (record.type === "level" && typeof record.rms === "number") {
-            dbfs = record.rms <= 0 ? Number.NEGATIVE_INFINITY : 20 * Math.log10(record.rms)
-          }
-          if (dbfs === undefined) return
+          const record = event as { type?: unknown; rms?: unknown; t_ms?: unknown }
+          if (record.type !== "level" || typeof record.rms !== "number") return
+          const dbfs = record.rms <= 0 ? Number.NEGATIVE_INFINITY : 20 * Math.log10(record.rms)
           const at = typeof record.t_ms === "number" ? record.t_ms : undefined
           // Aurum v0.0.24 emits about ten level events a second with `t_ms`; pass each event's elapsed ms to the endpointer.
-          const delta = at !== undefined && lastT !== undefined ? Math.min(1_000, Math.max(20, at - lastT)) : typeof record.level_dbfs === "number" ? 20 : 100
+          const delta = at !== undefined && lastT !== undefined ? Math.min(1_000, Math.max(20, at - lastT)) : 100
           if (at !== undefined) lastT = at
           handlers.onLevel(dbfs, delta)
         } catch {
@@ -103,8 +98,7 @@ export class Recorder {
     }
     if (child.stderr !== null) child.stderr.on("data", (chunk: Buffer) => this.stderr.push(chunk.toString("utf8")))
     this.exited = new Promise((resolve) => {
-      child.on("error", (error) => {
-        this.options.log?.("warn", `recorder error: ${error.message}`)
+      child.on("error", () => {
         handlers.onExit?.(new EngineError("ENGINE_MISSING", "The speech engine could not start."))
         resolve(null)
       })

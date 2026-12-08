@@ -8,8 +8,11 @@ src/tui.tsx             terminal UI part: the window, the keymap, dictation and 
 src/handlers/           status, doctor and speak (preview and commit): schemas, answers, and the next step
 src/provider/           Aurum: the sidecar, the recorder, the player, models, the doctor, the pinned release
 src/dictation/          the one dictation flow and its pure state machine
+src/commands.ts         /speech-status and /speech-install, outside the method surface
 src/options.ts          the plugin's options, with the manifest's defaults
+src/constants.ts        the plugin and terminal UI ids, and the dictation key default
 src/manifest.ts         the capabilities manifest and the version, inlined at build time
+src/redact.ts           one line of external text, cut, with its credentials removed
 src/skills.ts           reads skills/speech/SKILL.md and registers it through ctx.skill
 ```
 
@@ -57,7 +60,8 @@ open with none); the server's `doctor` method answers the same model over door 3
 
 `aurum converse --stdio` is a long-lived JSONL process: `transcribe`, `synthesize`, `abort`, `shutdown`; events are
 `ready` with `caps`, `user_final`, `synthesized`, `error` and `shutdown`. The plugin keeps one request in flight, queues
-the rest, restarts once after a crash, and never lets a late event resolve a timed-out request.
+the rest, and never lets a late event resolve a timed-out request. When a request times out the plugin retires that
+child and starts a fresh one on the next request; a crash is never retried in place.
 
 `aurum record` owns the microphone, so the plugin needs no `ffmpeg`; `aurum play` owns the speaker, so it needs no
 `afplay`. `/speech-install` downloads the pinned engine from its upstream Aurum release into

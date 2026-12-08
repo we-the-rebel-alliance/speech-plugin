@@ -4,9 +4,9 @@ export interface HistoryEntry {
   readonly at: number
 }
 
-export const HISTORY_LIMIT = 20
+const HISTORY_LIMIT = 20
 
-export interface HistoryStore {
+interface HistoryStore {
   read(): readonly HistoryEntry[]
   write(entries: readonly HistoryEntry[]): Promise<void>
 }
@@ -20,10 +20,6 @@ export class TranscriptHistory {
 
   constructor(store: HistoryStore) {
     this.store = store
-  }
-
-  list(): readonly HistoryEntry[] {
-    return this.store.read()
   }
 
   count(): number {

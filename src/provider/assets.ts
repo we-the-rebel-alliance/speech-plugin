@@ -4,9 +4,9 @@ import { open, mkdir, rename, rm, stat, unlink } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { EngineError } from "./errors.js"
 
-export type AssetRole = "stt" | "tts-model" | "tts-voices" | "tts-config"
+type AssetRole = "stt" | "tts-model" | "tts-voices" | "tts-config"
 
-export interface ModelAsset {
+interface ModelAsset {
   readonly role: AssetRole
   readonly name: string
   /** The TTS model directory Aurum expects: `<cache>/tts/<group>/`. */
@@ -19,12 +19,12 @@ export interface ModelAsset {
   readonly revision: string
 }
 
-export interface ModelManifest {
+interface ModelManifest {
   readonly version: string
   readonly models: readonly ModelAsset[]
 }
 
-export type AssetState = "cached" | "pre-seeded" | "missing"
+type AssetState = "cached" | "pre-seeded" | "missing"
 
 export interface InspectedAsset extends ModelAsset {
   readonly path: string
@@ -82,7 +82,7 @@ export function parseManifest(raw: unknown): ModelManifest {
   return { version: raw.version, models }
 }
 
-export interface ModelStoreInput {
+interface ModelStoreInput {
   readonly cacheRoot: string
   readonly manifestPath: string
   readonly assetsDir?: string
@@ -90,7 +90,7 @@ export interface ModelStoreInput {
   readonly fetchImpl?: typeof fetch
 }
 
-export function sha256File(path: string): Promise<string> {
+function sha256File(path: string): Promise<string> {
   return stat(path).then(async (info) => {
     if (!info.isFile()) throw new EngineError("MODEL_MISSING", "A speech model is not a regular file.")
     const { readFile } = await import("node:fs/promises")
@@ -106,10 +106,6 @@ export class ModelStore {
 
   constructor(input: ModelStoreInput) {
     this.input = input
-  }
-
-  get cacheRoot() {
-    return this.input.cacheRoot
   }
 
   async manifest(): Promise<ModelManifest> {
@@ -159,11 +155,6 @@ export class ModelStore {
     return (await this.inspect()).filter((asset) => asset.state === "missing")
   }
 
-  /** True when the model's role is present at the pinned size. */
-  async ready(role: AssetRole): Promise<boolean> {
-    const found = (await this.inspect()).find((asset) => asset.role === role)
-    return found !== undefined && found.state !== "missing"
-  }
 
   /**
    * Downloads one missing asset: bytes to a private temporary file in the same directory, never above the pinned size,

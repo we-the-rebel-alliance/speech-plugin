@@ -1,11 +1,9 @@
 import { spawn, type ChildProcess } from "node:child_process"
 import { EngineError } from "./errors.js"
 
-export interface PlayerOptions {
+interface PlayerOptions {
   readonly bin: string
   readonly env?: Readonly<Record<string, string | undefined>>
-  readonly log?: (level: "debug" | "warn" | "error", message: string) => void
-  readonly rate?: number
 }
 
 /** One playback owns its child, its settlement and its cancellation listener; nothing outlives it. */
@@ -36,13 +34,11 @@ export class Player {
     return this.current !== undefined && this.current.child.exitCode === null
   }
 
-  play(path: string, options: { signal?: AbortSignal; rate?: number } = {}): Promise<void> {
+  play(path: string, options: { signal?: AbortSignal } = {}): Promise<void> {
     const { signal } = options
     if (this.playing) return Promise.reject(new EngineError("BUSY", "A reply is already playing."))
     if (signal?.aborted === true) return Promise.reject(new EngineError("CANCELLED", "Playback was stopped."))
     const args = ["play", path]
-    const rate = options.rate ?? this.options.rate
-    if (rate !== undefined && rate !== 1) args.push("--rate", String(rate))
     let child: ChildProcess
     try {
       child = spawn(this.options.bin, args, { env: { ...process.env, ...this.options.env }, stdio: ["ignore", "ignore", "pipe"] })

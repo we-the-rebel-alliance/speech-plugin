@@ -6,7 +6,7 @@ import { doctorHandler } from "./doctor.js"
 import { planSpeakHandler, speakHandler } from "./speak.js"
 import { statusHandler } from "./status.js"
 
-export interface HandlerInput {
+interface HandlerInput {
   readonly provider: Provider
   readonly manifest: Manifest
   readonly version: string

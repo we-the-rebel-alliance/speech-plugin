@@ -8,14 +8,14 @@
 import { EngineError } from "./errors.js"
 
 /** The wire format the engine accepts and the plugin records: 16 kHz, mono, 16-bit PCM. */
-export const WIRE_RATE = 16_000
-export const WIRE_CHANNELS = 1
-export const WIRE_BITS = 16
+const WIRE_RATE = 16_000
+const WIRE_CHANNELS = 1
+const WIRE_BITS = 16
 /** Peak below this is silence; a dead microphone never rises above zero. */
-export const SILENCE_PEAK_DBFS = -50
+const SILENCE_PEAK_DBFS = -50
 /** Voiced audio shorter than this is a click, not speech. */
-export const MIN_VOICED_MS = 160
-export const FRAME_MS = 20
+const MIN_VOICED_MS = 160
+const FRAME_MS = 20
 
 export interface WavInfo {
   readonly sampleRate: number
@@ -98,7 +98,7 @@ export function readWav(bytes: Uint8Array): WavInfo {
 export const isSilent = (info: WavInfo) => info.peakDbfs < SILENCE_PEAK_DBFS || info.voicedMs < MIN_VOICED_MS
 
 /** A 44-byte header for 16 kHz mono 16-bit PCM of the given data size. */
-export function wavHeader(dataBytes: number): Buffer {
+function wavHeader(dataBytes: number): Buffer {
   const header = Buffer.alloc(44)
   header.write("RIFF", 0, "ascii")
   header.writeUInt32LE(36 + dataBytes, 4)

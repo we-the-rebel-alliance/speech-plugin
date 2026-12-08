@@ -113,7 +113,6 @@ describe("fresh install without reload (VP-1)", () => {
 
       // Immediately after install, no reload: engine, doctor, preview and speak all work.
       expect(provider.engine).toBeDefined()
-      expect(provider.engineInfo?.verified).toBe(true)
 
       const afterDoctor = (await handlers.doctor.run({}, call())) as { state: string; engine: { installed: boolean; verified: boolean } }
       expect(afterDoctor.engine.installed).toBe(true)
@@ -140,7 +139,7 @@ describe("fresh install without reload (VP-1)", () => {
       // Simulate the server process running /speech-install while the TUI already holds its provider.
       const release = readRelease(packageRoot)
       if (release === undefined) throw new Error("expected a valid release pin")
-      const target = cachePath({ manifest: release, key, cacheRoot, installCommand: "/speech-install" })
+      const target = cachePath({ manifest: release, key, cacheRoot })
       mkdirSync(dirname(target), { recursive: true })
       writeFileSync(target, binary)
       chmodSync(target, 0o755)

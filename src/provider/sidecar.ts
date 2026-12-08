@@ -3,20 +3,21 @@
 //
 // The client for `aurum converse --stdio`: one JSON object per line on stdout, logs on stderr. Requests are strictly
 // serialised: a second request waits for the first to settle, so an event can never resolve the wrong promise. The
-// process is restarted once after a crash and is stopped with SIGTERM, then SIGKILL if it does not exit.
+// process is stopped with SIGTERM, then SIGKILL if it does not exit; the owner retires a sidecar whose request timed
+// out and starts a fresh child on the next request, so this class never restarts a child itself.
 import { spawn, type ChildProcess } from "node:child_process"
 import { createInterface, type Interface } from "node:readline"
 import { EngineError, fromSidecarCategory } from "./errors.js"
 
 export type SidecarState = "idle" | "starting" | "ready" | "busy" | "failed"
 
-export interface ReadyEvent {
+interface ReadyEvent {
   readonly sttProvider: string
   readonly ttsProvider: string
   readonly caps: readonly string[]
 }
 
-export interface SidecarOptions {
+interface SidecarOptions {
   readonly bin: string
   readonly model: string
   readonly language: string
@@ -24,7 +25,6 @@ export interface SidecarOptions {
   /** The plugin's `<cache>/engine`, passed as `--cache-dir`; it holds the models the plugin downloaded. */
   readonly cacheDir: string
   readonly env?: Readonly<Record<string, string | undefined>>
-  readonly log?: (level: "debug" | "warn" | "error", message: string) => void
   readonly onState?: (state: SidecarState) => void
   readonly readyMs?: number
   readonly transcribeMs?: number
@@ -47,7 +47,6 @@ const TRANSCRIBE_TIMEOUT = 120_000
 const SYNTHESIZE_TIMEOUT = 30_000
 const STOP_GRACE = 2_000
 const KILL_GRACE = 1_000
-const STDERR_TAIL = 3
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
@@ -81,8 +80,6 @@ export class AurumSidecar {
   private cancelEpoch = 0
   private ready: ReadyEvent | undefined
   private state: SidecarState = "idle"
-  private stderrTail: string[] = []
-  private restarts = 0
   private stopping = false
   private closed = false
   private quarantined = false
@@ -93,10 +90,6 @@ export class AurumSidecar {
 
   constructor(options: SidecarOptions) {
     this.options = options
-  }
-
-  get current(): SidecarState {
-    return this.state
   }
 
   get caps(): readonly string[] {
@@ -113,8 +106,8 @@ export class AurumSidecar {
     this.state = next
     try {
       this.options.onState?.(next)
-    } catch (error) {
-      this.options.log?.("warn", `state listener failed: ${String(error)}`)
+    } catch {
+      // A listener that throws must not take the sidecar's own state machine down with it.
     }
   }
 
@@ -175,11 +168,8 @@ export class AurumSidecar {
     }
     this.stdout = createInterface({ input: child.stdout })
     this.stderr = createInterface({ input: child.stderr })
-    this.stderr?.on("line", (line) => {
-      this.stderrTail.push(line)
-      if (this.stderrTail.length > STDERR_TAIL) this.stderrTail.shift()
-      this.options.log?.("debug", line)
-    })
+    // stderr is drained and dropped: the plugin keeps no copy, but an unread pipe would eventually block the child.
+    this.stderr.on("line", () => undefined)
     this.stdout.on("line", (line) => {
       // A retired or replaced child must not publish ready, error or a late response into this sidecar.
       if (this.child !== child || this.closed || this.stopping || this.state === "failed") return
@@ -204,7 +194,7 @@ export class AurumSidecar {
     try {
       event = JSON.parse(line)
     } catch {
-      this.options.log?.("warn", "the speech engine wrote a line that is not JSON")
+      // A line that is not JSON is not an event; the protocol carries one object per line.
       return
     }
     if (!isRecord(event) || typeof event.type !== "string") return
@@ -361,18 +351,8 @@ export class AurumSidecar {
     ) as Promise<{ text: string; provider: string; model: string }>
   }
 
-  /**
-   * Writes a WAV to an absolute path. It does not play it. A speaking rate is sent only when Aurum advertises the
-   * capability; otherwise a rate other than 1 is refused with UNSUPPORTED rather than silently ignored.
-   */
-  async synthesize(text: string, path: string, options: { rate?: number } = {}): Promise<{ path: string; durationMs: number; provider: string; model: string; voice: string }> {
-    const rate = options.rate
-    if (rate !== undefined && rate !== 1) {
-      await this.start()
-      if (!this.caps.includes("synthesize_speaking_rate")) {
-        throw new EngineError("UNSUPPORTED", "This Aurum build cannot apply a speaking rate.")
-      }
-    }
+  /** Writes a WAV to an absolute path. It does not play it. */
+  async synthesize(text: string, path: string): Promise<{ path: string; durationMs: number; provider: string; model: string; voice: string }> {
     return this.send(
       {
         type: "synthesize",
@@ -386,7 +366,7 @@ export class AurumSidecar {
           voice: typeof event.voice === "string" ? event.voice : "",
         }),
       },
-      { type: "synthesize", text, path, ...(rate === undefined || rate === 1 ? {} : { speaking_rate: rate }) },
+      { type: "synthesize", text, path },
     ) as Promise<{ path: string; durationMs: number; provider: string; model: string; voice: string }>
   }
 
@@ -407,7 +387,7 @@ export class AurumSidecar {
     }
   }
 
-  /** Fences this sidecar for good: no start, restart or dispatch, and every waiter rejects. */
+  /** Fences this sidecar for good: no start or dispatch, and every waiter rejects. */
   async close(): Promise<void> {
     if (!this.closed) {
       this.closed = true
@@ -460,13 +440,4 @@ export class AurumSidecar {
     this.setState("idle")
   }
 
-  /** Restarts once after a crash; a second failure is reported as it is. */
-  async restart(): Promise<void> {
-    if (this.closed) throw new EngineError("CANCELLED", "The engine has been shut down.")
-    if (this.restarts >= 1) throw new EngineError("SIDECAR_FAILED", "The speech engine failed twice; it will not be restarted again.")
-    this.restarts += 1
-    await this.stop().catch(() => undefined)
-    this.failure = undefined
-    await this.start()
-  }
 }
