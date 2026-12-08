@@ -243,14 +243,4 @@ export class DictationFlow {
     }
   }
 
-  /** Stops rendering or playback and returns to idle. The child slot and render are fenced before a new turn. */
-  stop(): void {
-    if (this.phase === "playing") {
-      this.generation += 1
-      this.host.engine.cancel()
-      this.set("idle")
-      return
-    }
-    this.cancel()
-  }
 }

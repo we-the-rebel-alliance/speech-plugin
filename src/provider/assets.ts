@@ -155,11 +155,6 @@ export class ModelStore {
     return (await this.inspect()).filter((asset) => asset.state === "missing")
   }
 
-  /** True when the model's role is present at the pinned size. */
-  async ready(role: AssetRole): Promise<boolean> {
-    const found = (await this.inspect()).find((asset) => asset.role === role)
-    return found !== undefined && found.state !== "missing"
-  }
 
   /**
    * Downloads one missing asset: bytes to a private temporary file in the same directory, never above the pinned size,

@@ -4,7 +4,9 @@
 import { describe, expect, test } from "vitest"
 import { createHash } from "node:crypto"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { posix } from "node:path"
 import { fileURLToPath } from "node:url"
+import ts from "typescript"
 import { parse as parseYaml } from "yaml"
 
 const root = fileURLToPath(new URL("../../", import.meta.url))
@@ -39,62 +41,103 @@ const LEGACY: readonly { readonly what: string; readonly pattern: RegExp }[] = [
 ]
 
 /**
- * A TypeScript file without its comments, so a name in a comment is not read as a reader of it. Both whole-line and
- * trailing `//` comments go, and a `//` inside a string literal is left alone.
+ * The exports of a TypeScript file, and the local modules it imports from.
+ *
+ * Both come from the TypeScript parser, not a regular expression: a string literal in a test that spells
+ * `import { sha256File } from "./assets.js"` is not an import, and a comment is not a declaration. An import counts only
+ * when the specifier resolves, relative to the importing file, to the exporting file: a name taken from a package or a
+ * Node built-in can never be a reader of the plugin's own export of the same name.
  */
-function stripComments(text: string): string {
-  return text
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(["'`])(?:\\.|(?!\1)[^\\\n])*\1|\/\/[^\n]*/g, (match, quote: string | undefined) => (quote === undefined ? "" : match))
+interface Source {
+  /** The local names the file exports, in declaration order. */
+  readonly exports: readonly string[]
+  /** The module specifiers it imports or re-exports from, as written. */
+  readonly imports: readonly { readonly name: string; readonly from: string }[]
 }
 
-/** One local binding a file takes: its name, and the module path it came from. */
-interface Binding {
-  readonly name: string
-  readonly from: string
-}
-
-/**
- * The bindings a file takes from an import or a re-export: `a` and `b` from `import { a, b as c }`, `d` from
- * `import d from`, and every name in `import * as e`. `const { a: c } = await import(...)` binds `c`, and the module
- * is the path beside it. A binding keeps its module so a name imported from a package cannot be read as a reader of
- * the plugin's own export of the same name.
- */
-function importedBindings(text: string): Binding[] {
-  const bindings: Binding[] = []
-  const clean = stripComments(text)
-  const named = (body: string | undefined, from: string | undefined) => {
-    for (const part of (body ?? "").split(",")) {
-      // `type D` marks a type-only binding: the local name is `D`, the same as any other.
-      const name = part.trim().replace(/^type\s+/, "").split(/\s+as\s+/)[0]?.trim() ?? ""
-      if (name !== "" && from !== undefined) bindings.push({ name, from })
+/** Parse one file: its exported names, and every import binding with the specifier it came from. */
+function parseSource(text: string): Source {
+  const file = ts.createSourceFile("source.ts", text, ts.ScriptTarget.ESNext, true, ts.ScriptKind.TSX)
+  const exports: string[] = []
+  const imports: { name: string; from: string }[] = []
+  const declare = (node: ts.Node) => {
+    const name = (node as ts.Node & { name?: ts.Identifier }).name
+    if (name !== undefined && ts.isIdentifier(name)) exports.push(name.text)
+  }
+  for (const statement of file.statements) {
+    if (ts.isImportDeclaration(statement)) {
+      const from = ts.isStringLiteral(statement.moduleSpecifier) ? statement.moduleSpecifier.text : undefined
+      const clause = statement.importClause
+      if (from === undefined || clause === undefined) continue
+      if (clause.name !== undefined) imports.push({ name: clause.name.text, from })
+      const bindings = clause.namedBindings
+      if (bindings !== undefined && ts.isNamedImports(bindings)) {
+        for (const element of bindings.elements) imports.push({ name: element.name.text, from })
+      } else if (bindings !== undefined && ts.isNamespaceImport(bindings)) {
+        imports.push({ name: bindings.name.text, from })
+      }
+      continue
+    }
+    if (ts.isExportDeclaration(statement)) {
+      // `export { a } from "./x.js"` both binds and re-exports; `export { b }` with no module re-exports a local name.
+      const from = statement.moduleSpecifier !== undefined && ts.isStringLiteral(statement.moduleSpecifier) ? statement.moduleSpecifier.text : undefined
+      const clause = statement.exportClause
+      if (clause !== undefined && ts.isNamedExports(clause)) {
+        for (const element of clause.elements) {
+          exports.push(element.name.text)
+          if (from !== undefined) imports.push({ name: element.propertyName?.text ?? element.name.text, from })
+        }
+      } else if (from !== undefined) {
+        exports.push("*")
+        imports.push({ name: "*", from })
+      }
+      continue
+    }
+    const exported =
+      "modifiers" in statement &&
+      (statement as ts.HasModifiers).modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) === true
+    if (exported) {
+      if (ts.isVariableStatement(statement)) for (const declaration of statement.declarationList.declarations) declare(declaration)
+      else declare(statement)
     }
   }
-  for (const match of clean.matchAll(/(?:import|export)\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g)) named(match[1], match[2])
-  // `const { a, b: c } = await import("…")` binds `a` and `c`.
-  for (const match of clean.matchAll(/const\s*\{([^}]*)\}\s*=\s*await\s+import\(\s*["']([^"']+)["']/g)) {
-    for (const part of (match[1] ?? "").split(",")) {
-      const name = part.trim().split(":").pop()?.trim() ?? ""
-      if (name !== "" && match[2] !== undefined) bindings.push({ name, from: match[2] })
+  // `const { a, b: c } = await import("./x.js")` binds `a` and `c` from that module, as a static import does. It can sit
+  // inside a `test(...)` callback, so every node is visited, not only a top-level statement.
+  const visit = (node: ts.Node) => {
+    if (ts.isVariableDeclaration(node) && ts.isObjectBindingPattern(node.name)) {
+      const initialiser = node.initializer
+      if (
+        initialiser !== undefined &&
+        ts.isAwaitExpression(initialiser) &&
+        ts.isCallExpression(initialiser.expression) &&
+        initialiser.expression.expression.kind === ts.SyntaxKind.ImportKeyword
+      ) {
+        const argument = initialiser.expression.arguments[0]
+        if (argument !== undefined && ts.isStringLiteral(argument)) {
+          for (const element of node.name.elements) {
+            if (ts.isIdentifier(element.name)) imports.push({ name: element.name.text, from: argument.text })
+          }
+        }
+      }
     }
+    ts.forEachChild(node, visit)
   }
-  for (const match of clean.matchAll(/import\s+\*\s+as\s+([A-Za-z0-9_]+)\s+from\s*["']([^"']+)["']/g)) {
-    if (match[1] !== undefined && match[2] !== undefined) bindings.push({ name: match[1], from: match[2] })
-  }
-  for (const match of clean.matchAll(/^import\s+([A-Za-z0-9_]+)(?:\s*,[^"]*)?\s+from\s*["']([^"']+)["']/gm)) {
-    if (match[1] !== undefined && match[2] !== undefined) bindings.push({ name: match[1], from: match[2] })
-  }
-  return bindings
+  visit(file)
+  return { exports, imports }
 }
 
-/** The local names a file binds, with their modules. */
-function importedNames(text: string): string[] {
-  return importedBindings(text).map((binding) => binding.name)
-}
-
-/** True when an import path names a file in this repository rather than a package or a Node built-in. */
+/** True when an import specifier is a path in this repository, not a package or a Node built-in. */
 function localModule(from: string): boolean {
   return from.startsWith("./") || from.startsWith("../")
+}
+
+/** The file a relative specifier names, with the extension the sources are written in, or undefined when it is outside. */
+function resolveModule(importer: string, from: string): string | undefined {
+  if (!localModule(from)) return undefined
+  const base = posix.normalize(posix.join(posix.dirname(importer), from))
+  if (base.startsWith("..")) return undefined
+  // The sources import `./x.js` for `x.ts`, and a test may import a `.mjs` fixture directly.
+  return base.replace(/\.js$/, ".ts").replace(/\.jsx$/, ".tsx")
 }
 
 /** The prose of a file: code blocks, HTML comments and inline code say nothing about a legacy word. */
@@ -538,53 +581,44 @@ describe("the repository style", () => {
     // Greenfield: a name that nothing else imports is dead weight in a bundle the host loads, or a seam kept for nobody.
     // A declaration exported only for its own file is not an export at all: it loses `export` and stays local.
     //
-    // The reader is a real import binding, not a word in the file: `Access: Microphone` in a format string, a local
-    // `sha256File` in another module, or a `ToastKind` declared twice must not count as a reader. `src/`, `test/` and
-    // `scripts/` are scanned, so a test seam is a reader while a name only prose mentions is not.
+    // The reader is a parsed import that resolves to the exporting file, not a word in the file: `Access: Microphone`
+    // in a format string, a local `sha256File` in another module, a `ToastKind` declared twice, or a string in a test
+    // that spells an import must none of them count. `src/`, `test/` and `scripts/` are scanned, so a test seam is a
+    // reader while a name only prose mentions is not.
     const sources = treeFiles("src").filter((path) => /\.tsx?$/.test(path))
     const binders = [...sources, ...treeFiles("test"), ...treeFiles("scripts")].filter((path) => /\.(?:tsx?|mjs)$/.test(path))
-    const imports = new Map(
-      binders.map((path) => [path, importedBindings(read(path)).filter((binding) => localModule(binding.from))]),
-    )
+    const parsed = new Map(binders.map((path) => [path, parseSource(read(path))]))
     const readers = (name: string, own: string) =>
-      binders.filter((path) => path !== own && imports.get(path)?.some((binding) => binding.name === name) === true)
+      binders.filter((path) =>
+        path !== own &&
+        parsed.get(path)?.imports.some((binding) => binding.name === name && resolveModule(path, binding.from) === own) === true,
+      )
     const orphans: string[] = []
     for (const path of sources) {
-      const text = stripComments(read(path))
-      for (const match of text.matchAll(
-        /^export\s+(?:default\s+)?(?:declare\s+)?(?:async\s+)?(?:const|function|class|interface|type|let)\s+([A-Za-z0-9_]+)/gm,
-      )) {
-        const name = match[1] ?? ""
-        if (name !== "" && readers(name, path).length === 0) orphans.push(`${path}: ${name}`)
-      }
-      for (const match of text.matchAll(/^export\s+\{([^}]*)\}/gm)) {
-        for (const part of (match[1] ?? "").split(",")) {
-          const name = part.trim().split(/\s+as\s+/).pop()?.trim() ?? ""
-          if (name !== "" && readers(name, path).length === 0) orphans.push(`${path}: ${name}`)
-        }
-      }
+      for (const name of parsed.get(path)?.exports ?? []) if (readers(name, path).length === 0) orphans.push(`${path}: ${name}`)
     }
     expect(orphans).toEqual([])
   })
 
-  test("the export guard reads an import, not a word in the file", () => {
-    // The guard's own proof: each line that a text match would have counted is not an import, and each real import is.
-    const binds = (text: string) => [...importedNames(text)].sort()
-    expect(binds('import { a, b as c, type D } from "./x.js"')).toEqual(["D", "a", "b"])
-    expect(binds('import type { E } from "./x.js"')).toEqual(["E"])
-    expect(binds('import f from "./x.js"')).toEqual(["f"])
-    expect(binds('import * as g from "./x.js"')).toEqual(["g"])
-    expect(binds('const { h } = await import("node:fs")')).toEqual(["h"])
-    expect(binds('export { i } from "./x.js"')).toEqual(["i"])
-    expect(binds("const s = `Access: ` + value // oneLine")).toEqual([])
-    expect(binds("type ToastKind = 'a' // ToastKind")).toEqual([])
-    expect(binds("function sha256File() {}")).toEqual([])
-    // A binding keeps its module, so an import from a package is not a reader of the plugin's own export.
-    expect(importedBindings('import { sha256File } from "some-package"')).toEqual([{ name: "sha256File", from: "some-package" }])
-    expect(importedBindings('import { sha256File } from "./assets.js"')).toEqual([{ name: "sha256File", from: "./assets.js" }])
-    expect(importedBindings('import { sha256File } from "./assets.js"').filter((binding) => localModule(binding.from))).toHaveLength(1)
-    expect(importedBindings('import { readFile } from "node:fs"').filter((binding) => localModule(binding.from))).toEqual([])
-    // A comment is not a reader, and a `//` inside a string is not a comment.
-    expect(stripComments('const a = 1 // b\nconst c = "x // y"')).toBe('const a = 1 \nconst c = "x // y"')
+  test("the export guard reads a parsed import that resolves to the file", () => {
+    // The guard's own proof, and its guards against the two ways it went wrong before: a regular expression that read
+    // the guard's own test strings as imports, and a match that ignored which module a name came from.
+    const source = (text: string) => parseSource(text)
+    expect(source('import { a, b as c, type D } from "./x.js"').imports.map((binding) => binding.name)).toEqual(["a", "c", "D"])
+    expect(source('import f from "./x.js"').imports).toEqual([{ name: "f", from: "./x.js" }])
+    expect(source('import * as g from "./x.js"').imports).toEqual([{ name: "g", from: "./x.js" }])
+    expect(source('export { i } from "./x.js"').exports).toEqual(["i"])
+    expect(source("export const h = 1").exports).toEqual(["h"])
+    expect(source("export type ToastKind = 1").exports).toEqual(["ToastKind"])
+    // A string literal is not an import, however it is spelled: this is the flaw the previous regex guard had.
+    expect(source('const s = \'import { sha256File } from "./assets.js"\'').imports).toEqual([])
+    expect(source('const s = `export const sha256File = 1`').exports).toEqual([])
+    expect(source("// import { sha256File } from \"./assets.js\"").imports).toEqual([])
+    // A binding counts only when it resolves, from the importing file, to the exporting file.
+    expect(resolveModule("test/unit/repository-style.test.ts", "../../src/provider/assets.js")).toBe("src/provider/assets.ts")
+    expect(resolveModule("src/provider/create.ts", "./assets.js")).toBe("src/provider/assets.ts")
+    expect(resolveModule("src/provider/create.ts", "some-package")).toBeUndefined()
+    expect(resolveModule("src/provider/create.ts", "node:fs")).toBeUndefined()
+    expect(resolveModule("src/index.ts", "../../outside.js")).toBeUndefined()
   })
 })

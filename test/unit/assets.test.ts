@@ -40,7 +40,6 @@ describe("the model manifest", () => {
       writeFileSync(join(root, "models.json"), JSON.stringify(manifest))
       const found = await store.inspect()
       expect(found[0]!.state).toBe("cached")
-      expect(await store.ready("stt")).toBe(true)
     } finally {
       rmSync(root, { recursive: true, force: true })
     }

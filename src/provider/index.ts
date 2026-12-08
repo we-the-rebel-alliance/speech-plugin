@@ -173,18 +173,6 @@ export class SpeechEngine {
     return this.sidecar
   }
 
-  /** Starts the sidecar and loads the model, so the first dictation does not pay the cold start. */
-  async warmup(): Promise<{ ready: boolean; state: SidecarState }> {
-    const sidecar = await this.ensureSidecar()
-    if (this.disposed) throw new EngineError("CANCELLED", "The engine has been shut down.")
-    try {
-      await sidecar.start()
-    } catch (error) {
-      if (error instanceof EngineError && error.code === "TIMEOUT") this.retireIfOwned(sidecar)
-      throw error
-    }
-    return { ready: true, state: sidecar.current }
-  }
 
   private async newPath(extension: "wav"): Promise<string> {
     await mkdir(this.temp, { recursive: true, mode: 0o700 })

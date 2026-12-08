@@ -39,7 +39,6 @@ function provider(): Provider {
       play: async () => undefined,
       release: async () => undefined,
     } as unknown as Provider["engine"],
-    engineInfo: undefined,
     installRequest: async () => ({ files: [], bytes: 0, hosts: [], engine: false }),
     install: async () => ({ downloaded: [], bytes: 0 }),
     facts: async () => ({ microphone: "authorized" }),

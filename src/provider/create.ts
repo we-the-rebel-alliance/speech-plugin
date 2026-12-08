@@ -50,7 +50,6 @@ interface SpeakReadiness {
 export interface Provider {
   /** Absent when the engine is not installed: the plugin's reads still work. */
   readonly engine: SpeechEngine | undefined
-  readonly engineInfo: EngineInfo | undefined
   /** What an install would fetch, for the one ask. */
   installRequest(): Promise<InstallRequest>
   /** Downloads the engine and the missing models after `ask` answers with yes. */
@@ -143,10 +142,6 @@ export function createProvider(input: ProviderInput): Provider {
     get engine(): SpeechEngine | undefined {
       if (engine === undefined && !disposed) resolveNow()
       return engine
-    },
-    get engineInfo(): EngineInfo | undefined {
-      if (engineInfo === undefined && !disposed) resolveNow()
-      return engineInfo
     },
     async facts(): Promise<EngineFacts> {
       resolveNow()

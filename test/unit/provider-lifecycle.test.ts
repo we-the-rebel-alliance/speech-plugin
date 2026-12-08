@@ -113,7 +113,6 @@ describe("fresh install without reload (VP-1)", () => {
 
       // Immediately after install, no reload: engine, doctor, preview and speak all work.
       expect(provider.engine).toBeDefined()
-      expect(provider.engineInfo?.verified).toBe(true)
 
       const afterDoctor = (await handlers.doctor.run({}, call())) as { state: string; engine: { installed: boolean; verified: boolean } }
       expect(afterDoctor.engine.installed).toBe(true)

@@ -50,7 +50,7 @@ describe("engine disposal during a held render", () => {
       timeouts: { stopMs: 100 },
     })
     try {
-      const error = await engine.warmup().then(
+      const error = await engine.synthesize("hello").then(
         () => undefined,
         (cause: unknown) => cause,
       )
@@ -94,7 +94,7 @@ describe("engine disposal during a held render", () => {
       timeouts,
     })
     try {
-      const first = engine.warmup().then(
+      const first = engine.synthesize("hello").then(
         () => undefined,
         (cause: unknown) => cause,
       )
@@ -104,7 +104,7 @@ describe("engine disposal during a held render", () => {
       unlinkSync(readyFile)
       // A replacement child must boot inside a budget no loaded machine can exhaust.
       timeouts.readyMs = 10_000
-      await engine.warmup()
+      await engine.synthesize("hello")
       // Two starts prove the replacement, whatever the first child managed to log before its 50 ms timeout.
       expect(states.filter((state) => state === "starting")).toHaveLength(2)
       expect(states.at(-1)).toBe("ready")
@@ -135,7 +135,6 @@ describe("engine disposal during a held render", () => {
       onState: (state) => void states.push(state),
     })
     try {
-      await engine.warmup()
       const first = engine.synthesize("old").then(
         () => undefined,
         (cause: unknown) => cause,
@@ -145,9 +144,11 @@ describe("engine disposal during a held render", () => {
       const error = await first
       expect(error).toBeInstanceOf(EngineError)
       expect((error as EngineError).code).toBe("CANCELLED")
-      await engine.warmup()
+      await engine.synthesize("new")
       await engine.dispose()
-      expect(states.filter((state) => state === "ready")).toHaveLength(2)
+      // Two children started: the cancelled one, and the replacement the new render needed.
+      expect(states.filter((state) => state === "starting")).toHaveLength(2)
+      // The retired child's idle never published, so nothing returned the engine to idle before disposal.
       expect(states.filter((state) => state === "idle")).toHaveLength(0)
       expect(states.at(-1)).toBe("ready")
     } finally {
@@ -354,7 +355,6 @@ describe("engine disposal during a held render", () => {
       timeouts,
     })
     try {
-      await engine.warmup()
       const first = engine.synthesize("first").then(
         () => undefined,
         (cause: unknown) => cause,

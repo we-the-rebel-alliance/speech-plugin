@@ -10917,16 +10917,6 @@ var DictationFlow = class {
       if (path !== void 0) await this.host.engine.release(path).catch(() => void 0);
     }
   }
-  /** Stops rendering or playback and returns to idle. The child slot and render are fenced before a new turn. */
-  stop() {
-    if (this.phase === "playing") {
-      this.generation += 1;
-      this.host.engine.cancel();
-      this.set("idle");
-      return;
-    }
-    this.cancel();
-  }
 };
 
 // src/dictation/history.ts
@@ -11305,11 +11295,6 @@ var ModelStore = class {
   /** The missing assets, by role, for the install action. */
   async missing() {
     return (await this.inspect()).filter((asset) => asset.state === "missing");
-  }
-  /** True when the model's role is present at the pinned size. */
-  async ready(role) {
-    const found = (await this.inspect()).find((asset) => asset.role === role);
-    return found !== void 0 && found.state !== "missing";
   }
   /**
    * Downloads one missing asset: bytes to a private temporary file in the same directory, never above the pinned size,
@@ -12797,18 +12782,6 @@ var SpeechEngine = class {
     if (this.disposed) throw new EngineError("CANCELLED", "The engine has been shut down.");
     return this.sidecar;
   }
-  /** Starts the sidecar and loads the model, so the first dictation does not pay the cold start. */
-  async warmup() {
-    const sidecar = await this.ensureSidecar();
-    if (this.disposed) throw new EngineError("CANCELLED", "The engine has been shut down.");
-    try {
-      await sidecar.start();
-    } catch (error2) {
-      if (error2 instanceof EngineError && error2.code === "TIMEOUT") this.retireIfOwned(sidecar);
-      throw error2;
-    }
-    return { ready: true, state: sidecar.current };
-  }
   async newPath(extension) {
     await mkdir3(this.temp, { recursive: true, mode: 448 });
     return join4(this.temp, `speech-${randomUUID3()}.${extension}`);
@@ -13063,10 +13036,6 @@ function createProvider(input) {
     get engine() {
       if (engine === void 0 && !disposed) resolveNow();
       return engine;
-    },
-    get engineInfo() {
-      if (engineInfo === void 0 && !disposed) resolveNow();
-      return engineInfo;
     },
     async facts() {
       resolveNow();

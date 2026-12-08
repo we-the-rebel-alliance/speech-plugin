@@ -60,7 +60,7 @@ describe("speak and dictation races", () => {
     const { flow, calls, resolveSynth } = harness()
     const speaking = flow.speak("hello")
     expect(flow.state).toBe("playing")
-    flow.stop()
+    flow.cancel()
     expect(flow.state).toBe("idle")
     expect(calls).toContain("cancel")
     resolveSynth(speech)
@@ -73,7 +73,7 @@ describe("speak and dictation races", () => {
   test("stale render cleanup does not reset a newer dictation's listening state", async () => {
     const { flow, calls, resolveSynth } = harness()
     const speaking = flow.speak("hello")
-    flow.stop()
+    flow.cancel()
     await flow.start()
     expect(flow.state).toBe("listening")
     resolveSynth(speech)
