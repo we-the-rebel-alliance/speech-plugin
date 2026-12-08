@@ -31,7 +31,7 @@ on the machine and a recording is never kept.
 | `npm ci` | installs dev tooling only; there are no runtime dependencies |
 | `npm run bundle` | writes the committed `dist/index.js` and `dist/tui.js` from the source |
 | `npm run check` | every gate in order: bundle, typecheck, unit, host, conformance recording, `plugin-kit check`, pack |
-| `npx plugin-kit check` | conformance: T0, T1 on 2.4.1, the unsupported-host refusal, docs drift, forbidden text, no bundled kit |
+| `npx plugin-kit check` | conformance: T0, T1 on 2.4.5, the unsupported-host refusal, docs drift, forbidden text, no bundled kit |
 | `npx plugin-kit docs` | regenerates the generated doc sections from the manifest |
 | `npx plugin-kit record` | replays the recording and redacts `fixtures/conformance.json` |
 | `npx plugin-kit release <version>` | local check plus a `0.0.x` tag; the owner pushes it, CI publishes |
@@ -50,13 +50,13 @@ src/provider/       the engine: binary resolution, models, sidecar, player, reco
 src/dictation/      the dictation flow and its pure state machine
 src/options.ts      options and the manifest's defaults
 src/manifest.ts     the manifest and the version, inlined at build time
-src/skills.ts       registers skills/speech/SKILL.md through ctx.skill (2.4.1 does not scan packages)
+src/skills.ts       registers skills/speech/SKILL.md through ctx.skill (2.4.5 does not scan packages)
 skills/speech/      the one skill
 docs/               the MkDocs site: getting started, guides, reference and development
 mkdocs.yml          the site's config, on the Material theme
 test/unit           handlers, provider mapping, options, docs, redaction, repository style
 test/conformance    writes fixtures/conformance.json from the handler table
-test/host           the built bundle in the real embedded 2.4.1 host
+test/host           the built bundle in the real embedded 2.4.5 host
 test/pack           the packed tarball installs and both entries load
 ```
 
@@ -79,7 +79,7 @@ test/pack           the packed tarball installs and both entries load
 8. **Greenfield:** no compatibility code, legacy paths, deprecated aliases, dead code or app-specific code.
 9. **One endpoint.** The engine binary, its release and the model pins are named only in `src/provider/` and
    `manifest/`.
-10. **Public OpenCode API only** (`@opencode/plugin` 2.4.1); the kit's forbidden list is final.
+10. **Public OpenCode API only** (`@opencode/plugin` 2.4.5); the kit's forbidden list is final.
 
 ## Contract wiring
 

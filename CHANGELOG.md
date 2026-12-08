@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.0.5] - 2026-12-08
+
+### Changed
+
+- The OpenCode host pin moves to **2.4.5**: `@opencode/client`, `@opencode/plugin` and `@opencode/sdk` are `2.4.5` from npm, and the manifest's tested list is `["2.4.5"]`. The supported range stays `>=2.4.1 <2.5.0`, so a 2.4.5 host is tested and 2.4.2 to 2.4.4 stay in range but untested.
+- The contract pin moves to `@we-the-rebel-alliance/plugin-contract` `v0.4.3`, commit `a1c2ddc6f4337d061285081cb70a884ce8891f90`. `dist/`, `fixtures/conformance.json`, `NOTICE` and the generated docs are rebuilt against it.
+- The organisation's reusable plugin CI and release workflows are called at the reviewed `.github` commit `9845d9676dc7424f09171cec82ebefa97e77b88a` (the commit after `#51`), and `ci.yml` and `release.yml` set `NODE_EXTRA_CA_CERTS` to the runner's CA bundle so the Node steps and `npm ci` trust the `boxd-public` proxy.
+- The install pins in the README and the docs move to `v0.0.5`.
+
 ## [0.0.4] - 2026-12-07
 
 ### Changed

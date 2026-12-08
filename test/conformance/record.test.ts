@@ -48,11 +48,11 @@ const call = {
 
 describe("the conformance recording", () => {
   test("writes the fixture the kit replays", async () => {
-    const handlers = createHandlers({ provider, manifest, version: pkg.version, options, keybind: "ctrl+space", hostVersion: "2.4.1" })
+    const handlers = createHandlers({ provider, manifest, version: pkg.version, options, keybind: "ctrl+space", hostVersion: "2.4.5" })
     const status = (await handlers.status.run({}, call)) as Record<string, unknown>
     const fixture = {
       $comment:
-        "Recorded from the plugin's own handler table with the pinned engine and models present: a tools-only plugin with no accounts, no sources, one local action and no bus events. rpc.calls records the LD-5 proof: speak is class write, and an allow rule with no ask and no grant is refused with PERMISSION_DENIED. test/host/plugin.test.ts proves the same refusal on the real 2.4.1 host, because plan_speak refuses at plan time on a machine with no engine and the kit's own replay cannot reach a plan there.",
+        "Recorded from the plugin's own handler table with the pinned engine and models present: a tools-only plugin with no accounts, no sources, one local action and no bus events. rpc.calls records the LD-5 proof: speak is class write, and an allow rule with no ask and no grant is refused with PERMISSION_DENIED. test/host/plugin.test.ts proves the same refusal on the real 2.4.5 host, because plan_speak refuses at plan time on a machine with no engine and the kit's own replay cannot reach a plan there.",
       plugin: pkg.name,
       namespace: manifest.plugin.summary,
       events: { emitted: [], status },
@@ -81,13 +81,13 @@ describe("the conformance recording", () => {
   })
 
   test("the recorded LD-5 input plans, and its commit is a write that refuses without an ask", async () => {
-    const handlers = createHandlers({ provider, manifest, version: pkg.version, options, keybind: "ctrl+space", hostVersion: "2.4.1" })
+    const handlers = createHandlers({ provider, manifest, version: pkg.version, options, keybind: "ctrl+space", hostVersion: "2.4.5" })
     // The recorded replay input is what a plan needs: on a machine with the engine it answers a plan, never a refusal.
     const planned = (await handlers.plan_speak.run({ text: "hello" }, call)) as Record<string, unknown>
     expect(planned["method"]).toBe("speak")
     expect(planned["output"]).toEqual({ text: "hello", voice: "Luna" })
     // The commit is class write, so the contract's RPC door refuses it with an allow rule and no ask or grant, before
-    // the handler runs. test/host/plugin.test.ts proves that refusal on the real 2.4.1 host.
+    // the handler runs. test/host/plugin.test.ts proves that refusal on the real 2.4.5 host.
     expect(manifest.methods["speak"]?.class).toBe("write")
     expect(manifest.methods["speak"]?.commits).toBe("plan_speak")
   })

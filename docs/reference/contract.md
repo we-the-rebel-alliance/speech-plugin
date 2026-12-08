@@ -46,11 +46,11 @@ downloads each from its pin in `manifest/`.
 
 ## Consumes
 
-- **`plugin-contract` v0.4.2**, the contract and the kit: tag `v0.4.2`, resolved to commit
-  `d6528fdf5b2a486424583473e294e491ba0255f9` in `package-lock.json`. It is a devDependency that the build bundles into
+- **`plugin-contract` v0.4.3**, the contract and the kit: tag `v0.4.3`, resolved to commit
+  `a1c2ddc6f4337d061285081cb70a884ce8891f90` in `package-lock.json`. It is a devDependency that the build bundles into
   the committed `dist/`, so an install has no runtime dependency. It carries the final declined-change refusal: a
   refused `speak` tells the agent the person declined it and not to try another way.
-- **OpenCode's plugin API 2.4.1**, tested within `>=2.4.1 <2.5.0`, through `@opencode/plugin` 2.4.1 from npm, pinned
+- **OpenCode's plugin API 2.4.5**, tested within `>=2.4.1 <2.5.0`, through `@opencode/plugin` 2.4.5 from npm, pinned
   by its SHA-512 integrity in `package-lock.json`.
 - **Aurum 0.0.24**, the speech engine: tag `v0.0.24`, commit `1a3c28c00becd5bcf05a02cb920c8400f5cf8696`, and each
   platform's asset pinned by byte size and SHA-256 in `manifest/aurum.json`. An install, from `/speech-install` or the

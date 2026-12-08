@@ -84,7 +84,7 @@ describe("fresh install without reload (VP-1)", () => {
     if (!parsed.ok) throw new Error("defaults must parse")
     const fetchImpl = (async () => new Response(binary, { status: 200 })) as unknown as typeof fetch
     const provider = createProvider({ packageRoot, cacheRoot, options: parsed.options, env: {}, fetchImpl })
-    const handlers = createHandlers({ provider, manifest, version: "0.0.0", options: parsed.options, keybind: "ctrl+space", hostVersion: "2.4.1" })
+    const handlers = createHandlers({ provider, manifest, version: "0.0.0", options: parsed.options, keybind: "ctrl+space", hostVersion: "2.4.5" })
 
     try {
       expect(provider.engine).toBeUndefined()

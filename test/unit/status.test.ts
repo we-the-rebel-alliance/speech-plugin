@@ -16,7 +16,7 @@ const input: DoctorInput = {
   version: "0.0.0",
   options,
   keybind: "ctrl+shift+space",
-  hostVersion: "2.4.1",
+  hostVersion: "2.4.5",
 }
 
 const ready: EngineFacts = {
@@ -36,7 +36,7 @@ describe("doctor", () => {
   test("answers the engine, models, microphone, key and next step", () => {
     const answer = buildDoctor(input, ready, [])
     expect(answer.name).toBe("speech")
-    expect(answer.host).toEqual({ version: "2.4.1", range: ">=2.4.1 <2.5.0", tested: true })
+    expect(answer.host).toEqual({ version: "2.4.5", range: ">=2.4.1 <2.5.0", tested: true })
     expect(answer.state).toBe("ready")
     expect(answer.engine).toMatchObject({ installed: true, version: "0.0.24", verified: true, compatible: true })
     expect(answer.models.stt?.state).toBe("cached")
@@ -98,7 +98,7 @@ describe("status", () => {
     const answer = buildStatus(input, ready, { ok: true, agents: ["build"] })
     expect(Object.keys(answer).sort()).toEqual(["accounts", "host", "name", "nextStep", "state", "unguardedAgents", "version"])
     expect(answer).toMatchObject({ name: "speech", version: "0.0.0", state: "ready", accounts: [], unguardedAgents: ["build"], nextStep: null })
-    expect(answer.host).toEqual({ version: "2.4.1", range: ">=2.4.1 <2.5.0", tested: ["2.4.1"] })
+    expect(answer.host).toEqual({ version: "2.4.5", range: ">=2.4.1 <2.5.0", tested: ["2.4.5"] })
   })
 
   test("a next step is the one problem, and the state is error until it is done", () => {

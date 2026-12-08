@@ -38,7 +38,7 @@ describe("the fixed context", () => {
       version: "0.0.0",
       options: DEFAULTS as unknown as Options,
       keybind: "ctrl+space",
-      hostVersion: "2.4.1",
+      hostVersion: "2.4.5",
     })
     expect(table.speak.description).toContain("planId")
     expect(table.speak.description).not.toContain("without asking")

@@ -60,7 +60,7 @@ const PLAN_FIELDS = ["method", "output", "reaches", "changes", "cost", "trust"] 
  * answer; a commit runs the handler with the plan its own preview stored and answers the handler's `{ output, trust }`.
  */
 function actHost(): ActHost {
-  const table = createHandlers({ provider: provider(), manifest: pkg.capabilities, version: pkg.version, options, keybind: "ctrl+space", hostVersion: "2.4.1" })
+  const table = createHandlers({ provider: provider(), manifest: pkg.capabilities, version: pkg.version, options, keybind: "ctrl+space", hostVersion: "2.4.5" })
   const plans = new Map<string, unknown>()
   let next = 0
   return {
@@ -126,7 +126,7 @@ describe("the speech.speak action through the contract's act", () => {
 
   test("the declared output, the preview's output and the commit's output are one shape", async () => {
     const declared = pkg.capabilities.actions.find((action) => action.id === ACTION)?.output as Record<string, unknown>
-    const table = createHandlers({ provider: provider(), manifest: pkg.capabilities, version: pkg.version, options, keybind: "ctrl+space", hostVersion: "2.4.1" })
+    const table = createHandlers({ provider: provider(), manifest: pkg.capabilities, version: pkg.version, options, keybind: "ctrl+space", hostVersion: "2.4.5" })
     // The action's output is the `output` of both the preview's answer and the commit's answer, so `act` checks one
     // schema for both. A property here that one answer omits must be optional in the declaration.
     const previewOutput = ((table["plan_speak"]!.output as Record<string, unknown>)["properties"] as Record<string, Record<string, unknown>>)["output"]

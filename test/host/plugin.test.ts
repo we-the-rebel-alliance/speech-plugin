@@ -1,4 +1,4 @@
-// One real host: the built bundle loads through OpenCode's own resolver in the embedded @opencode/sdk 2.4.1, registers
+// One real host: the built bundle loads through OpenCode's own resolver in the embedded @opencode/sdk 2.4.5, registers
 // its four tools, its one RPC id and its generated rules, answers a read, refuses a write over RPC without a
 // confirmation, and writes every call's event in the contract's one envelope. `aurumPath` names the fixture engine and
 // `assetsDir` holds a file of each pinned size, so `plan_speak` answers a plan on a machine that can speak and the RPC
@@ -39,11 +39,11 @@ afterAll(async () => {
   await run?.close()
 })
 
-describe("speech in the embedded 2.4.1 host", () => {
+describe("speech in the embedded 2.4.5 host", () => {
   test("loads, registers the namespace, the four tools and the speech RPC id", async () => {
     run = await createHost({
       directory: REPO,
-      version: "2.4.1",
+      version: "2.4.5",
       pluginId: manifest.plugin.name,
       options: { access: "all", aurumPath: machine.aurumPath, assetsDir: machine.assetsDir },
     })
@@ -71,7 +71,7 @@ describe("speech in the embedded 2.4.1 host", () => {
     const status = answer.output as Record<string, unknown>
     expect(status["name"]).toBe("speech")
     expect(status["accounts"]).toEqual([])
-    expect(status["host"]).toMatchObject({ range: ">=2.4.1 <2.5.0", tested: ["2.4.1"] })
+    expect(status["host"]).toMatchObject({ range: ">=2.4.1 <2.5.0", tested: ["2.4.5"] })
     expect(Array.isArray(status["unguardedAgents"])).toBe(true)
   }, 120_000)
 

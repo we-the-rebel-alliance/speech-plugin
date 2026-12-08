@@ -16,7 +16,7 @@ jobs after it:
 | `npm run lint` | Biome's recommended rules pass |
 | `npm run typecheck` | the sources and the tests typecheck under strict settings |
 | `npm test` | the unit tests, on Node through `vitest` |
-| `npm run test:host` | the built bundle in the real embedded OpenCode 2.4.1 host |
+| `npm run test:host` | the built bundle in the real embedded OpenCode 2.4.5 host |
 | `npm run conformance` | the conformance recording replays from the handler table |
 | `npx plugin-kit check` | conformance T0 and T1, the unsupported-host refusal, docs drift, forbidden text and no bundled kit |
 | `npm run test:pack` | the packed tarball installs and both entries load |
@@ -31,7 +31,7 @@ The committed bundle is part of the gate: CI fails when `dist/` differs from wha
 | --- | --- |
 | `test/unit` | the handlers, the provider mapping, the options, the docs, redaction and the repository style |
 | `test/conformance` | writes `fixtures/conformance.json` from the handler table |
-| `test/host` | the built bundle in the real embedded 2.4.1 host, in an isolated `HOME` |
+| `test/host` | the built bundle in the real embedded 2.4.5 host, in an isolated `HOME` |
 | `test/pack` | the packed tarball installs with OpenCode's own plugin manager and starts |
 
 The host tests never point at the machine's real OpenCode state, a real microphone, a real speaker or a provider.
