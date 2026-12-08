@@ -60,7 +60,8 @@ open with none); the server's `doctor` method answers the same model over door 3
 
 `aurum converse --stdio` is a long-lived JSONL process: `transcribe`, `synthesize`, `abort`, `shutdown`; events are
 `ready` with `caps`, `user_final`, `synthesized`, `error` and `shutdown`. The plugin keeps one request in flight, queues
-the rest, restarts once after a crash, and never lets a late event resolve a timed-out request.
+the rest, and never lets a late event resolve a timed-out request. When a request times out the plugin retires that
+child and starts a fresh one on the next request; a crash is never retried in place.
 
 `aurum record` owns the microphone, so the plugin needs no `ffmpeg`; `aurum play` owns the speaker, so it needs no
 `afplay`. `/speech-install` downloads the pinned engine from its upstream Aurum release into

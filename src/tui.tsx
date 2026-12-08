@@ -65,17 +65,14 @@ export default Plugin.define({
 
     const provider = createProvider({ packageRoot: PACKAGE_ROOT, options })
 
-    const [, setPhase] = createSignal<Phase>("idle")
     const [line, setLine] = createSignal<string | undefined>(undefined)
     const [conflict, setConflict] = createSignal<{ key: string; command: string } | undefined>(undefined)
 
     const toast = (message: string, variant: ToastKind = "info") => context.ui.toast.show({ message, variant })
     const status = (next: Phase, text?: string) => {
       if (next === "idle") {
-        setPhase("idle")
         setLine(undefined)
       } else {
-        setPhase(next)
         setLine(text === undefined ? label(next) : `${label(next)}${text === "pause" ? " · pause" : ""}`)
       }
     }

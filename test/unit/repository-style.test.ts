@@ -48,30 +48,53 @@ function stripComments(text: string): string {
     .replace(/(["'`])(?:\\.|(?!\1)[^\\\n])*\1|\/\/[^\n]*/g, (match, quote: string | undefined) => (quote === undefined ? "" : match))
 }
 
+/** One local binding a file takes: its name, and the module path it came from. */
+interface Binding {
+  readonly name: string
+  readonly from: string
+}
+
 /**
- * The local names a file binds from an import or a re-export: `a` and `b` from `import { a, b as c }`, `d` from
- * `import d from`, and every name in `import * as e`. `const { a: c } = await import(...)` binds `c`.
+ * The bindings a file takes from an import or a re-export: `a` and `b` from `import { a, b as c }`, `d` from
+ * `import d from`, and every name in `import * as e`. `const { a: c } = await import(...)` binds `c`, and the module
+ * is the path beside it. A binding keeps its module so a name imported from a package cannot be read as a reader of
+ * the plugin's own export of the same name.
  */
-function importedNames(text: string): Set<string> {
-  const names = new Set<string>()
+function importedBindings(text: string): Binding[] {
+  const bindings: Binding[] = []
   const clean = stripComments(text)
-  for (const match of clean.matchAll(/(?:import|export)\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["'][^"']+["']/g)) {
-    for (const part of match[1]!.split(",")) {
+  const named = (body: string | undefined, from: string | undefined) => {
+    for (const part of (body ?? "").split(",")) {
       // `type D` marks a type-only binding: the local name is `D`, the same as any other.
       const name = part.trim().replace(/^type\s+/, "").split(/\s+as\s+/)[0]?.trim() ?? ""
-      if (name !== "") names.add(name)
+      if (name !== "" && from !== undefined) bindings.push({ name, from })
     }
   }
+  for (const match of clean.matchAll(/(?:import|export)\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g)) named(match[1], match[2])
   // `const { a, b: c } = await import("…")` binds `a` and `c`.
-  for (const match of clean.matchAll(/const\s*\{([^}]*)\}\s*=\s*await\s+import\(/g)) {
-    for (const part of match[1]!.split(",")) {
+  for (const match of clean.matchAll(/const\s*\{([^}]*)\}\s*=\s*await\s+import\(\s*["']([^"']+)["']/g)) {
+    for (const part of (match[1] ?? "").split(",")) {
       const name = part.trim().split(":").pop()?.trim() ?? ""
-      if (name !== "") names.add(name)
+      if (name !== "" && match[2] !== undefined) bindings.push({ name, from: match[2] })
     }
   }
-  for (const match of clean.matchAll(/import\s+\*\s+as\s+([A-Za-z0-9_]+)/g)) names.add(match[1]!)
-  for (const match of clean.matchAll(/^import\s+([A-Za-z0-9_]+)(?:\s*,[^"]*)?\s+from\s*["']/gm)) names.add(match[1]!)
-  return names
+  for (const match of clean.matchAll(/import\s+\*\s+as\s+([A-Za-z0-9_]+)\s+from\s*["']([^"']+)["']/g)) {
+    if (match[1] !== undefined && match[2] !== undefined) bindings.push({ name: match[1], from: match[2] })
+  }
+  for (const match of clean.matchAll(/^import\s+([A-Za-z0-9_]+)(?:\s*,[^"]*)?\s+from\s*["']([^"']+)["']/gm)) {
+    if (match[1] !== undefined && match[2] !== undefined) bindings.push({ name: match[1], from: match[2] })
+  }
+  return bindings
+}
+
+/** The local names a file binds, with their modules. */
+function importedNames(text: string): string[] {
+  return importedBindings(text).map((binding) => binding.name)
+}
+
+/** True when an import path names a file in this repository rather than a package or a Node built-in. */
+function localModule(from: string): boolean {
+  return from.startsWith("./") || from.startsWith("../")
 }
 
 /** The prose of a file: code blocks, HTML comments and inline code say nothing about a legacy word. */
@@ -520,9 +543,11 @@ describe("the repository style", () => {
     // `scripts/` are scanned, so a test seam is a reader while a name only prose mentions is not.
     const sources = treeFiles("src").filter((path) => /\.tsx?$/.test(path))
     const binders = [...sources, ...treeFiles("test"), ...treeFiles("scripts")].filter((path) => /\.(?:tsx?|mjs)$/.test(path))
-    const imports = new Map(binders.map((path) => [path, importedNames(read(path))]))
+    const imports = new Map(
+      binders.map((path) => [path, importedBindings(read(path)).filter((binding) => localModule(binding.from))]),
+    )
     const readers = (name: string, own: string) =>
-      binders.filter((path) => path !== own && imports.get(path)?.has(name) === true)
+      binders.filter((path) => path !== own && imports.get(path)?.some((binding) => binding.name === name) === true)
     const orphans: string[] = []
     for (const path of sources) {
       const text = stripComments(read(path))
@@ -554,6 +579,11 @@ describe("the repository style", () => {
     expect(binds("const s = `Access: ` + value // oneLine")).toEqual([])
     expect(binds("type ToastKind = 'a' // ToastKind")).toEqual([])
     expect(binds("function sha256File() {}")).toEqual([])
+    // A binding keeps its module, so an import from a package is not a reader of the plugin's own export.
+    expect(importedBindings('import { sha256File } from "some-package"')).toEqual([{ name: "sha256File", from: "some-package" }])
+    expect(importedBindings('import { sha256File } from "./assets.js"')).toEqual([{ name: "sha256File", from: "./assets.js" }])
+    expect(importedBindings('import { sha256File } from "./assets.js"').filter((binding) => localModule(binding.from))).toHaveLength(1)
+    expect(importedBindings('import { readFile } from "node:fs"').filter((binding) => localModule(binding.from))).toEqual([])
     // A comment is not a reader, and a `//` inside a string is not a comment.
     expect(stripComments('const a = 1 // b\nconst c = "x // y"')).toBe('const a = 1 \nconst c = "x // y"')
   })

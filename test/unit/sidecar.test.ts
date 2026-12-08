@@ -87,11 +87,6 @@ describe("the sidecar protocol", () => {
         (cause: unknown) => cause as { code?: string },
       )
       expect(again?.code).toBe("CANCELLED")
-      const restart = await client.restart().then(
-        () => undefined,
-        (cause: unknown) => cause as { code?: string },
-      )
-      expect(restart?.code).toBe("CANCELLED")
     } finally {
       delete process.env.FAKE_AURUM_READY_DELAY_MS
     }

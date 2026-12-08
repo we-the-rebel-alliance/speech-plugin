@@ -48,14 +48,9 @@ interface SpeakReadiness {
 
 /** The one place the speech engine, the model cache and the pinned release are named. */
 export interface Provider {
-  readonly packageRoot: string
-  readonly cacheRoot: string
-  /** `<cacheRoot>/engine`, passed to every engine command as `--cache-dir`. */
-  readonly engineCacheDir: string
   /** Absent when the engine is not installed: the plugin's reads still work. */
   readonly engine: SpeechEngine | undefined
   readonly engineInfo: EngineInfo | undefined
-  readonly store: ModelStore
   /** What an install would fetch, for the one ask. */
   installRequest(): Promise<InstallRequest>
   /** Downloads the engine and the missing models after `ask` answers with yes. */
@@ -145,9 +140,6 @@ export function createProvider(input: ProviderInput): Provider {
   }
 
   return {
-    packageRoot: input.packageRoot,
-    cacheRoot,
-    engineCacheDir,
     get engine(): SpeechEngine | undefined {
       if (engine === undefined && !disposed) resolveNow()
       return engine
@@ -156,7 +148,6 @@ export function createProvider(input: ProviderInput): Provider {
       if (engineInfo === undefined && !disposed) resolveNow()
       return engineInfo
     },
-    store,
     async facts(): Promise<EngineFacts> {
       resolveNow()
       const live = engineInfo === undefined ? undefined : await probeFor(engineInfo)

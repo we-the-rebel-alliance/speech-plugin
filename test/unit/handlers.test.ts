@@ -34,12 +34,8 @@ interface Engine {
 
 function provider(engine: Engine | undefined, facts: Awaited<ReturnType<Provider["facts"]>> = { microphone: "authorized" }, readiness?: Provider["readiness"]): Provider {
   return {
-    packageRoot: "/x",
-    cacheRoot: "/cache",
-    engineCacheDir: "/cache/engine",
     engine: engine as unknown as Provider["engine"],
     engineInfo: undefined,
-    store: {} as Provider["store"],
     installRequest: async () => ({ files: [], bytes: 0, hosts: [], engine: false }),
     install: async () => ({ downloaded: [], bytes: 0 }),
     facts: async () => facts,

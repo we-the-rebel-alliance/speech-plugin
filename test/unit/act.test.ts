@@ -34,16 +34,12 @@ const call = (): MethodCall =>
 /** A provider whose engine plays the fixture WAV, so the commit runs without a speaker or a real engine. */
 function provider(): Provider {
   return {
-    packageRoot: "/x",
-    cacheRoot: "/cache",
-    engineCacheDir: "/cache/engine",
     engine: {
       synthesize: async (text: string) => ({ path: "/tmp/speech.wav", spoken: text, durationMs: 1_500, voice: "Luna" }),
       play: async () => undefined,
       release: async () => undefined,
     } as unknown as Provider["engine"],
     engineInfo: undefined,
-    store: {} as Provider["store"],
     installRequest: async () => ({ files: [], bytes: 0, hosts: [], engine: false }),
     install: async () => ({ downloaded: [], bytes: 0 }),
     facts: async () => ({ microphone: "authorized" }),

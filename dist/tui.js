@@ -12203,7 +12203,6 @@ var TRANSCRIBE_TIMEOUT = 12e4;
 var SYNTHESIZE_TIMEOUT = 3e4;
 var STOP_GRACE = 2e3;
 var KILL_GRACE = 1e3;
-var STDERR_TAIL = 3;
 var isRecord5 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function sidecarArgs(options) {
   return [
@@ -12232,8 +12231,6 @@ var AurumSidecar = class {
   cancelEpoch = 0;
   ready;
   state = "idle";
-  stderrTail = [];
-  restarts = 0;
   stopping = false;
   closed = false;
   quarantined = false;
@@ -12317,11 +12314,7 @@ var AurumSidecar = class {
     }
     this.stdout = createInterface2({ input: child.stdout });
     this.stderr = createInterface2({ input: child.stderr });
-    this.stderr?.on("line", (line) => {
-      this.stderrTail.push(line);
-      if (this.stderrTail.length > STDERR_TAIL) this.stderrTail.shift();
-      this.options.log?.("debug", line);
-    });
+    this.stderr?.on("line", (line) => this.options.log?.("debug", line));
     this.stdout.on("line", (line) => {
       if (this.child !== child || this.closed || this.stopping || this.state === "failed") return;
       this.onLine(line);
@@ -12534,7 +12527,7 @@ var AurumSidecar = class {
       }
     }
   }
-  /** Fences this sidecar for good: no start, restart or dispatch, and every waiter rejects. */
+  /** Fences this sidecar for good: no start or dispatch, and every waiter rejects. */
   async close() {
     if (!this.closed) {
       this.closed = true;
@@ -12582,15 +12575,6 @@ var AurumSidecar = class {
     this.quarantined = false;
     this.stopping = false;
     this.setState("idle");
-  }
-  /** Restarts once after a crash; a second failure is reported as it is. */
-  async restart() {
-    if (this.closed) throw new EngineError("CANCELLED", "The engine has been shut down.");
-    if (this.restarts >= 1) throw new EngineError("SIDECAR_FAILED", "The speech engine failed twice; it will not be restarted again.");
-    this.restarts += 1;
-    await this.stop().catch(() => void 0);
-    this.failure = void 0;
-    await this.start();
   }
 };
 
@@ -13076,9 +13060,6 @@ function createProvider(input) {
     return probe;
   };
   return {
-    packageRoot: input.packageRoot,
-    cacheRoot,
-    engineCacheDir,
     get engine() {
       if (engine === void 0 && !disposed) resolveNow();
       return engine;
@@ -13087,7 +13068,6 @@ function createProvider(input) {
       if (engineInfo === void 0 && !disposed) resolveNow();
       return engineInfo;
     },
-    store,
     async facts() {
       resolveNow();
       const live = engineInfo === void 0 ? void 0 : await probeFor(engineInfo);
@@ -13229,7 +13209,6 @@ var tui_default = Plugin.define({
       packageRoot: PACKAGE_ROOT,
       options
     });
-    const [, setPhase] = createSignal("idle");
     const [line, setLine] = createSignal(void 0);
     const [conflict, setConflict] = createSignal(void 0);
     const toast = (message, variant = "info") => context.ui.toast.show({
@@ -13238,10 +13217,8 @@ var tui_default = Plugin.define({
     });
     const status = (next, text3) => {
       if (next === "idle") {
-        setPhase("idle");
         setLine(void 0);
       } else {
-        setPhase(next);
         setLine(text3 === void 0 ? label(next) : `${label(next)}${text3 === "pause" ? " \xB7 pause" : ""}`);
       }
     };

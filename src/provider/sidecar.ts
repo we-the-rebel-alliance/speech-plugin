@@ -3,7 +3,8 @@
 //
 // The client for `aurum converse --stdio`: one JSON object per line on stdout, logs on stderr. Requests are strictly
 // serialised: a second request waits for the first to settle, so an event can never resolve the wrong promise. The
-// process is restarted once after a crash and is stopped with SIGTERM, then SIGKILL if it does not exit.
+// process is stopped with SIGTERM, then SIGKILL if it does not exit; the owner retires a sidecar whose request timed
+// out and starts a fresh child on the next request, so this class never restarts a child itself.
 import { spawn, type ChildProcess } from "node:child_process"
 import { createInterface, type Interface } from "node:readline"
 import { EngineError, fromSidecarCategory } from "./errors.js"
@@ -47,7 +48,6 @@ const TRANSCRIBE_TIMEOUT = 120_000
 const SYNTHESIZE_TIMEOUT = 30_000
 const STOP_GRACE = 2_000
 const KILL_GRACE = 1_000
-const STDERR_TAIL = 3
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
@@ -81,8 +81,6 @@ export class AurumSidecar {
   private cancelEpoch = 0
   private ready: ReadyEvent | undefined
   private state: SidecarState = "idle"
-  private stderrTail: string[] = []
-  private restarts = 0
   private stopping = false
   private closed = false
   private quarantined = false
@@ -175,11 +173,7 @@ export class AurumSidecar {
     }
     this.stdout = createInterface({ input: child.stdout })
     this.stderr = createInterface({ input: child.stderr })
-    this.stderr?.on("line", (line) => {
-      this.stderrTail.push(line)
-      if (this.stderrTail.length > STDERR_TAIL) this.stderrTail.shift()
-      this.options.log?.("debug", line)
-    })
+    this.stderr?.on("line", (line) => this.options.log?.("debug", line))
     this.stdout.on("line", (line) => {
       // A retired or replaced child must not publish ready, error or a late response into this sidecar.
       if (this.child !== child || this.closed || this.stopping || this.state === "failed") return
@@ -407,7 +401,7 @@ export class AurumSidecar {
     }
   }
 
-  /** Fences this sidecar for good: no start, restart or dispatch, and every waiter rejects. */
+  /** Fences this sidecar for good: no start or dispatch, and every waiter rejects. */
   async close(): Promise<void> {
     if (!this.closed) {
       this.closed = true
@@ -460,13 +454,4 @@ export class AurumSidecar {
     this.setState("idle")
   }
 
-  /** Restarts once after a crash; a second failure is reported as it is. */
-  async restart(): Promise<void> {
-    if (this.closed) throw new EngineError("CANCELLED", "The engine has been shut down.")
-    if (this.restarts >= 1) throw new EngineError("SIDECAR_FAILED", "The speech engine failed twice; it will not be restarted again.")
-    this.restarts += 1
-    await this.stop().catch(() => undefined)
-    this.failure = undefined
-    await this.start()
-  }
 }
