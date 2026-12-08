@@ -90,7 +90,7 @@ interface ModelStoreInput {
   readonly fetchImpl?: typeof fetch
 }
 
-export function sha256File(path: string): Promise<string> {
+function sha256File(path: string): Promise<string> {
   return stat(path).then(async (info) => {
     if (!info.isFile()) throw new EngineError("MODEL_MISSING", "A speech model is not a regular file.")
     const { readFile } = await import("node:fs/promises")
@@ -106,10 +106,6 @@ export class ModelStore {
 
   constructor(input: ModelStoreInput) {
     this.input = input
-  }
-
-  get cacheRoot() {
-    return this.input.cacheRoot
   }
 
   async manifest(): Promise<ModelManifest> {

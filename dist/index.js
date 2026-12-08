@@ -20841,9 +20841,6 @@ var ModelStore = class {
   constructor(input) {
     this.input = input;
   }
-  get cacheRoot() {
-    return this.input.cacheRoot;
-  }
   async manifest() {
     if (this.cached !== void 0) return this.cached;
     const { readFile: readFile2 } = await import("node:fs/promises");
@@ -22331,13 +22328,6 @@ var SpeechEngine = class {
   get cacheDir() {
     return join5(this.options.cacheRoot, "engine");
   }
-  get state() {
-    return this.sidecar?.current ?? "idle";
-  }
-  /** The capabilities the running sidecar advertised; empty before it starts. */
-  get caps() {
-    return this.sidecar?.caps ?? [];
-  }
   async preflight(role) {
     if (this.options.preflight === void 0 || this.checked.has(role)) return;
     await this.options.preflight(role);
@@ -22493,9 +22483,6 @@ var SpeechEngine = class {
   async play(path, options = {}) {
     if (this.disposed) throw new EngineError("CANCELLED", "The engine has been shut down.");
     await this.player.play(path, { ...options.signal === void 0 ? {} : { signal: options.signal }, ...options.rate === void 0 ? {} : { rate: options.rate } });
-  }
-  stopPlayback() {
-    this.player.stop();
   }
   cancel() {
     this.renderEpoch += 1;

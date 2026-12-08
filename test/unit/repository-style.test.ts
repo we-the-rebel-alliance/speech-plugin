@@ -38,9 +38,40 @@ const LEGACY: readonly { readonly what: string; readonly pattern: RegExp }[] = [
   { what: "history", pattern: /\b(?:split from|formerly|moved from|renamed from)\b/i },
 ]
 
-/** A TypeScript file without its comments, so a name in a comment is not read as a reader of it. */
+/**
+ * A TypeScript file without its comments, so a name in a comment is not read as a reader of it. Both whole-line and
+ * trailing `//` comments go, and a `//` inside a string literal is left alone.
+ */
 function stripComments(text: string): string {
-  return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(["'`])(?:\\.|(?!\1)[^\\\n])*\1|\/\/[^\n]*/g, (match, quote: string | undefined) => (quote === undefined ? "" : match))
+}
+
+/**
+ * The local names a file binds from an import or a re-export: `a` and `b` from `import { a, b as c }`, `d` from
+ * `import d from`, and every name in `import * as e`. `const { a: c } = await import(...)` binds `c`.
+ */
+function importedNames(text: string): Set<string> {
+  const names = new Set<string>()
+  const clean = stripComments(text)
+  for (const match of clean.matchAll(/(?:import|export)\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["'][^"']+["']/g)) {
+    for (const part of match[1]!.split(",")) {
+      // `type D` marks a type-only binding: the local name is `D`, the same as any other.
+      const name = part.trim().replace(/^type\s+/, "").split(/\s+as\s+/)[0]?.trim() ?? ""
+      if (name !== "") names.add(name)
+    }
+  }
+  // `const { a, b: c } = await import("…")` binds `a` and `c`.
+  for (const match of clean.matchAll(/const\s*\{([^}]*)\}\s*=\s*await\s+import\(/g)) {
+    for (const part of match[1]!.split(",")) {
+      const name = part.trim().split(":").pop()?.trim() ?? ""
+      if (name !== "") names.add(name)
+    }
+  }
+  for (const match of clean.matchAll(/import\s+\*\s+as\s+([A-Za-z0-9_]+)/g)) names.add(match[1]!)
+  for (const match of clean.matchAll(/^import\s+([A-Za-z0-9_]+)(?:\s*,[^"]*)?\s+from\s*["']/gm)) names.add(match[1]!)
+  return names
 }
 
 /** The prose of a file: code blocks, HTML comments and inline code say nothing about a legacy word. */
@@ -480,33 +511,50 @@ describe("the repository style", () => {
     expect(workflows).not.toContain("npm publish")
   })
 
-  test("every export in src is read outside the file that declares it", () => {
-    // Greenfield: a name that nothing else reads is dead weight in a bundle the host loads, or a seam kept for nobody.
+  test("every export in src is imported by another file", () => {
+    // Greenfield: a name that nothing else imports is dead weight in a bundle the host loads, or a seam kept for nobody.
     // A declaration exported only for its own file is not an export at all: it loses `export` and stays local.
+    //
+    // The reader is a real import binding, not a word in the file: `Access: Microphone` in a format string, a local
+    // `sha256File` in another module, or a `ToastKind` declared twice must not count as a reader. `src/`, `test/` and
+    // `scripts/` are scanned, so a test seam is a reader while a name only prose mentions is not.
     const sources = treeFiles("src").filter((path) => /\.tsx?$/.test(path))
-    const texts = new Map(
-      [...sources, ...treeFiles("test"), ...treeFiles("scripts")]
-        .filter((path) => /\.(?:tsx?|mjs)$/.test(path))
-        .map((path) => [path, stripComments(read(path))]),
-    )
+    const binders = [...sources, ...treeFiles("test"), ...treeFiles("scripts")].filter((path) => /\.(?:tsx?|mjs)$/.test(path))
+    const imports = new Map(binders.map((path) => [path, importedNames(read(path))]))
     const readers = (name: string, own: string) =>
-      [...texts.keys()].filter((path) => path !== own && new RegExp(`\\b${name}\\b`).test(texts.get(path)!))
+      binders.filter((path) => path !== own && imports.get(path)?.has(name) === true)
     const orphans: string[] = []
     for (const path of sources) {
-      const text = texts.get(path)!
+      const text = stripComments(read(path))
       for (const match of text.matchAll(
         /^export\s+(?:default\s+)?(?:declare\s+)?(?:async\s+)?(?:const|function|class|interface|type|let)\s+([A-Za-z0-9_]+)/gm,
       )) {
-        const name = match[1]!
-        if (readers(name, path).length === 0) orphans.push(`${path}: ${name}`)
+        const name = match[1] ?? ""
+        if (name !== "" && readers(name, path).length === 0) orphans.push(`${path}: ${name}`)
       }
       for (const match of text.matchAll(/^export\s+\{([^}]*)\}/gm)) {
-        for (const part of match[1]!.split(",")) {
+        for (const part of (match[1] ?? "").split(",")) {
           const name = part.trim().split(/\s+as\s+/).pop()?.trim() ?? ""
           if (name !== "" && readers(name, path).length === 0) orphans.push(`${path}: ${name}`)
         }
       }
     }
     expect(orphans).toEqual([])
+  })
+
+  test("the export guard reads an import, not a word in the file", () => {
+    // The guard's own proof: each line that a text match would have counted is not an import, and each real import is.
+    const binds = (text: string) => [...importedNames(text)].sort()
+    expect(binds('import { a, b as c, type D } from "./x.js"')).toEqual(["D", "a", "b"])
+    expect(binds('import type { E } from "./x.js"')).toEqual(["E"])
+    expect(binds('import f from "./x.js"')).toEqual(["f"])
+    expect(binds('import * as g from "./x.js"')).toEqual(["g"])
+    expect(binds('const { h } = await import("node:fs")')).toEqual(["h"])
+    expect(binds('export { i } from "./x.js"')).toEqual(["i"])
+    expect(binds("const s = `Access: ` + value // oneLine")).toEqual([])
+    expect(binds("type ToastKind = 'a' // ToastKind")).toEqual([])
+    expect(binds("function sha256File() {}")).toEqual([])
+    // A comment is not a reader, and a `//` inside a string is not a comment.
+    expect(stripComments('const a = 1 // b\nconst c = "x // y"')).toBe('const a = 1 \nconst c = "x // y"')
   })
 })

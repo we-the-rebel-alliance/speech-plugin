@@ -1,5 +1,5 @@
 // The raw-binary installer for the pinned Aurum engine. It imports only Node built-ins. The plugin passes in its cache
-// root and its install command; the policy (who may download, and when) is enforced at the call site.
+// root; the policy (who may download, and when) is enforced at the call site.
 //
 // `manifest/aurum.json` pins the upstream release and, for each platform, the asset's upstream URL, size and sha256. The
 // binary is downloaded from that address and kept only when both match; nothing runs before the check passes.

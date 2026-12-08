@@ -21,7 +21,6 @@ interface EndpointOptions {
   readonly minThresholdDbfs?: number
   readonly maxThresholdDbfs?: number
   readonly minSpeechMs?: number
-  readonly resumeSpeechMs?: number
   readonly pauseMs?: number
   readonly initialFloorDbfs?: number
 }
@@ -39,7 +38,6 @@ const DEFAULT_ENDPOINT: Required<Omit<EndpointOptions, "initialFloorDbfs">> = {
   minThresholdDbfs: -45,
   maxThresholdDbfs: -30,
   minSpeechMs: 160,
-  resumeSpeechMs: 60,
   pauseMs: 400,
 }
 
@@ -55,7 +53,6 @@ export class Endpointer {
   private lastVoicedMs = 0
   private silenceMs = 0
   private current: EndpointState = "listening"
-  private loudest = -Infinity
 
   constructor(options: EndpointOptions = {}) {
     const { initialFloorDbfs, ...rest } = options
@@ -80,10 +77,6 @@ export class Endpointer {
     return this.threshold
   }
 
-  get loudestDbfs(): number {
-    return this.loudest
-  }
-
   private thresholdFor(floor: number) {
     return Math.min(this.options.maxThresholdDbfs, Math.max(this.options.minThresholdDbfs, floor + this.options.speechMarginDb))
   }
@@ -97,7 +90,6 @@ export class Endpointer {
     const options = this.options
     const stepMs = Number.isFinite(frameMs) && frameMs > 0 ? frameMs : options.frameMs
     this.elapsedMs += stepMs
-    this.loudest = Math.max(this.loudest, levelDbfs)
 
     const voiced = levelDbfs > this.threshold
     if (!voiced) {
@@ -144,10 +136,5 @@ export class Endpointer {
   finish(): EndpointState {
     if (this.current === "speech" || this.current === "pause") this.current = "end"
     return this.current
-  }
-
-  /** The silence before the end, for a status line: how much of the hangover has passed. */
-  get pauseMs(): number {
-    return this.silenceMs
   }
 }

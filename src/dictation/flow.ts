@@ -1,7 +1,7 @@
 import { Endpointer } from "../provider/endpoint.js"
 import type { SpeechEngine } from "../provider/index.js"
 import { asEngineError, isCancel } from "../provider/errors.js"
-import { label, type Phase } from "./state.js"
+import type { Phase } from "./state.js"
 
 export type ToastKind = "info" | "success" | "warning" | "error"
 
@@ -252,10 +252,5 @@ export class DictationFlow {
       return
     }
     this.cancel()
-  }
-
-  /** The status line's text for the current phase. */
-  statusText(): string | undefined {
-    return this.phase === "idle" ? undefined : label(this.phase)
   }
 }

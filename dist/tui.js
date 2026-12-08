@@ -10555,7 +10555,6 @@ var DEFAULT_ENDPOINT = {
   minThresholdDbfs: -45,
   maxThresholdDbfs: -30,
   minSpeechMs: 160,
-  resumeSpeechMs: 60,
   pauseMs: 400
 };
 var FLOOR_MIN_DBFS = -100;
@@ -10569,7 +10568,6 @@ var Endpointer = class {
   lastVoicedMs = 0;
   silenceMs = 0;
   current = "listening";
-  loudest = -Infinity;
   constructor(options = {}) {
     const { initialFloorDbfs, ...rest } = options;
     this.options = { ...DEFAULT_ENDPOINT, ...rest };
@@ -10589,9 +10587,6 @@ var Endpointer = class {
   get thresholdDbfs() {
     return this.threshold;
   }
-  get loudestDbfs() {
-    return this.loudest;
-  }
   thresholdFor(floor) {
     return Math.min(this.options.maxThresholdDbfs, Math.max(this.options.minThresholdDbfs, floor + this.options.speechMarginDb));
   }
@@ -10604,7 +10599,6 @@ var Endpointer = class {
     const options = this.options;
     const stepMs = Number.isFinite(frameMs) && frameMs > 0 ? frameMs : options.frameMs;
     this.elapsedMs += stepMs;
-    this.loudest = Math.max(this.loudest, levelDbfs);
     const voiced = levelDbfs > this.threshold;
     if (!voiced) {
       const sample = Math.max(FLOOR_MIN_DBFS, levelDbfs);
@@ -10644,10 +10638,6 @@ var Endpointer = class {
   finish() {
     if (this.current === "speech" || this.current === "pause") this.current = "end";
     return this.current;
-  }
-  /** The silence before the end, for a status line: how much of the hangover has passed. */
-  get pauseMs() {
-    return this.silenceMs;
   }
 };
 
@@ -10733,28 +10723,6 @@ function engineFailure(error2) {
     what: what.replace(/^[A-Z][A-Z0-9_]*:\s*/, "").replace(/ Next step: [\s\S]*$/, "").replace(/[.\s]+$/, ""),
     next: failure2.next
   };
-}
-
-// src/dictation/state.ts
-function label(phase) {
-  switch (phase) {
-    case "preparing":
-      return "preparing";
-    case "listening":
-      return "listening";
-    case "transcribing":
-      return "transcribing";
-    case "sending":
-      return "sending";
-    case "reviewing":
-      return "review";
-    case "playing":
-      return "speaking";
-    case "failed":
-      return "failed";
-    default:
-      return "idle";
-  }
 }
 
 // src/dictation/flow.ts
@@ -10959,10 +10927,6 @@ var DictationFlow = class {
     }
     this.cancel();
   }
-  /** The status line's text for the current phase. */
-  statusText() {
-    return this.phase === "idle" ? void 0 : label(this.phase);
-  }
 };
 
 // src/dictation/history.ts
@@ -10989,6 +10953,28 @@ var TranscriptHistory = class {
     return this.store.write([]);
   }
 };
+
+// src/dictation/state.ts
+function label(phase) {
+  switch (phase) {
+    case "preparing":
+      return "preparing";
+    case "listening":
+      return "listening";
+    case "transcribing":
+      return "transcribing";
+    case "sending":
+      return "sending";
+    case "reviewing":
+      return "review";
+    case "playing":
+      return "speaking";
+    case "failed":
+      return "failed";
+    default:
+      return "idle";
+  }
+}
 
 // src/handlers/doctor.ts
 var modelOf = (models, role) => models?.find((asset) => asset.role === role);
@@ -11279,9 +11265,6 @@ var ModelStore = class {
   input;
   constructor(input) {
     this.input = input;
-  }
-  get cacheRoot() {
-    return this.input.cacheRoot;
   }
   async manifest() {
     if (this.cached !== void 0) return this.cached;
@@ -12770,13 +12753,6 @@ var SpeechEngine = class {
   get cacheDir() {
     return join4(this.options.cacheRoot, "engine");
   }
-  get state() {
-    return this.sidecar?.current ?? "idle";
-  }
-  /** The capabilities the running sidecar advertised; empty before it starts. */
-  get caps() {
-    return this.sidecar?.caps ?? [];
-  }
   async preflight(role) {
     if (this.options.preflight === void 0 || this.checked.has(role)) return;
     await this.options.preflight(role);
@@ -12932,9 +12908,6 @@ var SpeechEngine = class {
   async play(path, options = {}) {
     if (this.disposed) throw new EngineError("CANCELLED", "The engine has been shut down.");
     await this.player.play(path, { ...options.signal === void 0 ? {} : { signal: options.signal }, ...options.rate === void 0 ? {} : { rate: options.rate } });
-  }
-  stopPlayback() {
-    this.player.stop();
   }
   cancel() {
     this.renderEpoch += 1;

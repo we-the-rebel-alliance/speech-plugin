@@ -1,5 +1,5 @@
 /** How much the plugin's methods may do without asking. The contract's `access` option; a user's later rule wins. */
-export type Access = "all" | "ask-changes" | "read-only"
+type Access = "all" | "ask-changes" | "read-only"
 
 type SubmitMode = "send" | "review"
 type StatusIndicator = "toast" | "footer"

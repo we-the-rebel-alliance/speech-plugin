@@ -4,7 +4,7 @@ import { TextAttributes } from "@opentui/core"
 import { createSignal } from "solid-js"
 import { unguardedAgents, rulesFor } from "@we-the-rebel-alliance/plugin-contract/access"
 import { assertHost } from "@we-the-rebel-alliance/plugin-contract/register"
-import { DictationFlow } from "./dictation/flow.js"
+import { DictationFlow, type ToastKind } from "./dictation/flow.js"
 import { TranscriptHistory, type HistoryEntry } from "./dictation/history.js"
 import { label, type Phase } from "./dictation/state.js"
 import { buildDoctor, formatDoctor, type DoctorAnswer } from "./handlers/doctor.js"
@@ -17,8 +17,6 @@ import { cut, oneLine } from "./redact.js"
 
 const PACKAGE_ROOT = fileURLToPath(new URL("..", import.meta.url))
 const TITLE = "Speech status"
-
-type ToastKind = "info" | "success" | "warning" | "error"
 
 interface Settings {
   submit: "send" | "review"

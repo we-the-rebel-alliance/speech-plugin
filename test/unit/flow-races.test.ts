@@ -24,7 +24,6 @@ function harness() {
     play: async () => void calls.push("play"),
     release: async () => void calls.push("release"),
     cancel: () => void calls.push("cancel"),
-    stopPlayback: () => void calls.push("stopPlayback"),
     recorder: async () => ({
       path: "/x/rec.wav",
       recorder: {

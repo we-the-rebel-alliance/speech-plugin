@@ -106,15 +106,6 @@ export class SpeechEngine {
     return join(this.options.cacheRoot, "engine")
   }
 
-  get state(): SidecarState {
-    return this.sidecar?.current ?? "idle"
-  }
-
-  /** The capabilities the running sidecar advertised; empty before it starts. */
-  get caps(): readonly string[] {
-    return this.sidecar?.caps ?? []
-  }
-
   private async preflight(role: "stt" | "tts") {
     if (this.options.preflight === undefined || this.checked.has(role)) return
     await this.options.preflight(role)
@@ -286,10 +277,6 @@ export class SpeechEngine {
   async play(path: string, options: { signal?: AbortSignal; rate?: number } = {}): Promise<void> {
     if (this.disposed) throw new EngineError("CANCELLED", "The engine has been shut down.")
     await this.player.play(path, { ...(options.signal === undefined ? {} : { signal: options.signal }), ...(options.rate === undefined ? {} : { rate: options.rate }) })
-  }
-
-  stopPlayback(): void {
-    this.player.stop()
   }
 
   cancel(): void {
