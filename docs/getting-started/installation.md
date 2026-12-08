@@ -2,7 +2,7 @@
 
 ## What you need
 
-- OpenCode `>=2.4.1 <2.5.0`, tested on 2.4.1.
+- OpenCode `>=2.4.1 <2.5.0`, tested on 2.4.5.
 - macOS on Apple silicon, or Linux on x64 or arm64.
 - On Linux, glibc 2.39 or newer (Ubuntu 24.04, Debian 13) and the ALSA runtime: `libasound2`, or `libasound2t64` on
   Ubuntu 24.04.
@@ -14,11 +14,11 @@ runs `/speech-install` or the window's install.
 ## Add the plugin
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.4
+opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.5
 opencode reload
 ```
 
-The tag is the release you install, and `v0.0.4` is the latest release. The built entries are committed, so the
+The tag is the release you install, and `v0.0.5` is the latest release. The built entries are committed, so the
 install needs no build step.
 
 ## Download the engine and models

@@ -1,13 +1,13 @@
 // The standard's pack row: the packed plugin installs with OpenCode's own plugin manager from a local path and starts.
 // `opencode plugin add` takes an npm or Git specifier, so the path is a Git checkout with the committed `dist/`,
-// installed as `git+file://<checkout>#<sha>` on the stock 2.4.1 CLI in an isolated HOME. The service then answers the
+// installed as `git+file://<checkout>#<sha>` on the stock 2.4.5 CLI in an isolated HOME. The service then answers the
 // plugin's status RPC and lists its skill.
 //
 // npm "prepares" a git dependency that declares `build`, `prepack`, `prepare`, `preinstall`, `install` or `postinstall`
-// by running `npm install` inside it, and that fails in the 2.4.1 CLI ("git dep preparation failed"). The committed
+// by running `npm install` inside it, and that fails in the 2.4.5 CLI ("git dep preparation failed"). The committed
 // bundle is what makes a checkout installable, so the test also asserts none of those scripts is declared.
 //
-// The stock CLI is `OPENCODE_BIN` when it names 2.4.1, an `opencode` 2.4.1 on PATH (this development machine), or an
+// The stock CLI is `OPENCODE_BIN` when it names 2.4.5, an `opencode` 2.4.5 on PATH (this development machine), or an
 // npm install into a temp prefix (CI). The plugin install itself always runs in the isolated HOME.
 import { describe, expect, test } from "bun:test"
 import { spawnSync } from "node:child_process"

@@ -27,7 +27,7 @@ the shared code inlined and only the host's modules external.
    `POST /api/rpc/speech/<method>`. The same call generates the access rules from `methods` and `access`, and builds the
    bus writer (`call.bus`) even though this plugin declares no events. `plan_speak` and `speak` are the preview and the
    commit of the one `speech.speak` action.
-3. The packaged `skills/speech/SKILL.md` is registered in setup through `ctx.skill.transform`: OpenCode 2.4.1 does not
+3. The packaged `skills/speech/SKILL.md` is registered in setup through `ctx.skill.transform`: OpenCode 2.4.5 does not
    scan an installed plugin package for skills, so a package that only ships the file lists no skill.
 4. `/speech-status` and `/speech-install` are person-facing commands, registered with `ctx.command`; they are outside
    `capabilities`.
@@ -105,7 +105,7 @@ what and next step, and `doctor` names them precisely.
 
 ## Platform facts
 
-- OpenCode 2.4.1 has no composer API in the terminal UI. A transcript reaches the prompt either by
+- OpenCode 2.4.5 has no composer API in the terminal UI. A transcript reaches the prompt either by
   `client.session.prompt` (send) or by a prefilled `ui.dialog.prompt` (review).
 - A TUI plugin registers a key with `keymap.layer`; the OS may take a combination before the plugin sees it. macOS uses
   `ctrl+space` for input-source switching, hence the shift form there.

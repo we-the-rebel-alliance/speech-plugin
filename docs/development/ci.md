@@ -7,7 +7,7 @@ job uses a GitHub-hosted runner, and every action is pinned by commit.
 
 The plugins' CI and release live once, in
 [we-the-rebel-alliance/.github](https://github.com/we-the-rebel-alliance/.github), and this repository calls them at the
-commit it reviewed, `494b0603415be54b4028b4c33e4f64b1a3d98266`. They are documented in that repository's
+commit it reviewed, `9845d9676dc7424f09171cec82ebefa97e77b88a`. They are documented in that repository's
 [reusable workflows reference](https://github.com/we-the-rebel-alliance/.github/blob/master/docs/reference/reusable-workflows.md).
 
 A called workflow reports its checks as `<caller> / <callee>`. The organisation's ruleset requires a check named exactly
@@ -47,14 +47,16 @@ last line prints the version in use, so the log names the Bun that ran the suite
 ## The workflows
 
 - `ci.yml` runs on every pull request, on a push to `master` and in the merge queue (`merge_group`). Its five jobs are
-  above.
+  above. It sets `NODE_EXTRA_CA_CERTS` to `/etc/ssl/certs/ca-certificates.crt` at the workflow level, so the Node
+  setup, `npm ci` and the bundle check trust the `boxd-public` runner's egress proxy certificate.
 - `docs.yml` runs on a push to `master` and on a manual run. Its `build` job builds the site strictly, proves the faces
   and uploads the artefact; its `deploy` job publishes to GitHub Pages only from a push to `master`, so a manual run
   from another branch builds and stops. It sets `NODE_EXTRA_CA_CERTS` to `/etc/ssl/certs/ca-certificates.crt` so
   `actions/configure-pages` and `actions/deploy-pages` trust the `boxd-public` runner's egress proxy certificate.
 - `release.yml` runs on a tag `v*` and calls `reusable-plugin-release.yml`, which checks that the tag is on `master` and
   names `package.json`'s version, takes the conformance report from the committed `dist/`, writes `SHA256SUMS` by bare
-  filename and creates a non-draft GitHub Release. See [Release](release.md).
+  filename and creates a non-draft GitHub Release. It sets the same `NODE_EXTRA_CA_CERTS` for the same reason. See
+  [Release](release.md).
 
 ## Pull requests
 

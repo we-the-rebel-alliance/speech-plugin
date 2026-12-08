@@ -30,6 +30,13 @@ on:
 permissions:
   contents: read
 
+# Every `boxd-public` runner intercepts outbound TLS with its own CA, which the OS bundle trusts at
+# `/etc/ssl/certs/ca-certificates.crt`. Node and its actions (`setup-node`, `npm ci`, the bundle check) ignore the OS
+# bundle unless `NODE_EXTRA_CA_CERTS` points at it, failing with `self-signed certificate in certificate chain`. The
+# `bun` job also reads it: bun's installer and `npm ci` run under Node's HTTP client before Bun is on `PATH`.
+env:
+  NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
@@ -37,7 +44,7 @@ concurrency:
 jobs:
   plugin:
     name: plugin
-    uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@494b0603415be54b4028b4c33e4f64b1a3d98266
+    uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@9845d9676dc7424f09171cec82ebefa97e77b88a
     with:
       runner: boxd-public
       install: true

@@ -28,7 +28,7 @@ plugin already owns is reported once in the window, and the other command keeps 
 | `send` (default) | the transcript is sent to the active session at once |
 | `review` | a prefilled window opens, and you edit it before it is sent |
 
-There is no composer API in OpenCode 2.4.1's terminal UI, so `send` calls the session prompt and `review` opens the
+There is no composer API in OpenCode 2.4.5's terminal UI, so `send` calls the session prompt and `review` opens the
 prefilled prompt window.
 
 ## The transcript history
