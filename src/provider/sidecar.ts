@@ -25,7 +25,6 @@ interface SidecarOptions {
   /** The plugin's `<cache>/engine`, passed as `--cache-dir`; it holds the models the plugin downloaded. */
   readonly cacheDir: string
   readonly env?: Readonly<Record<string, string | undefined>>
-  readonly log?: (level: "debug" | "warn" | "error", message: string) => void
   readonly onState?: (state: SidecarState) => void
   readonly readyMs?: number
   readonly transcribeMs?: number
@@ -111,8 +110,8 @@ export class AurumSidecar {
     this.state = next
     try {
       this.options.onState?.(next)
-    } catch (error) {
-      this.options.log?.("warn", `state listener failed: ${String(error)}`)
+    } catch {
+      // A listener that throws must not take the sidecar's own state machine down with it.
     }
   }
 
@@ -173,7 +172,8 @@ export class AurumSidecar {
     }
     this.stdout = createInterface({ input: child.stdout })
     this.stderr = createInterface({ input: child.stderr })
-    this.stderr?.on("line", (line) => this.options.log?.("debug", line))
+    // stderr is drained and dropped: the plugin keeps no copy, but an unread pipe would eventually block the child.
+    this.stderr.on("line", () => undefined)
     this.stdout.on("line", (line) => {
       // A retired or replaced child must not publish ready, error or a late response into this sidecar.
       if (this.child !== child || this.closed || this.stopping || this.state === "failed") return
@@ -198,7 +198,7 @@ export class AurumSidecar {
     try {
       event = JSON.parse(line)
     } catch {
-      this.options.log?.("warn", "the speech engine wrote a line that is not JSON")
+      // A line that is not JSON is not an event; the protocol carries one object per line.
       return
     }
     if (!isRecord(event) || typeof event.type !== "string") return

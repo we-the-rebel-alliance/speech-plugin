@@ -59,7 +59,6 @@ export interface NativeOptions {
   readonly fetchImpl?: typeof fetch
   /** Longest silence, in milliseconds, before a download is abandoned. */
   readonly stallMs?: number
-  readonly log?: (message: string) => void
 }
 
 const HEX64 = /^[a-f0-9]{64}$/
@@ -203,7 +202,6 @@ export async function installNative(options: NativeOptions): Promise<{ path: str
     await download(options, entry, partial)
     await chmod(partial, 0o755)
     await rename(partial, target)
-    options.log?.(`installed ${entry.name} (${entry.bytes} bytes) for ${MODULE}`)
     return { path: target, downloaded: true }
   } finally {
     await rm(partial, { force: true })

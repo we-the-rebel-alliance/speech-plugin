@@ -132,9 +132,4 @@ export class Endpointer {
     return this.current
   }
 
-  /** A key press ends the turn at once, whatever the silence has said. */
-  finish(): EndpointState {
-    if (this.current === "speech" || this.current === "pause") this.current = "end"
-    return this.current
-  }
 }

@@ -19,7 +19,6 @@ interface SpeechEngineOptions {
   readonly voice: string
   readonly maxRecordSeconds: number
   readonly env?: Readonly<Record<string, string | undefined>>
-  readonly log?: (level: "debug" | "warn" | "error", message: string) => void
   readonly onState?: (state: SidecarState) => void
   /** Verifies the models for a role before the engine reads them; called once per process for each role. */
   readonly preflight?: (role: "stt" | "tts") => Promise<void>
@@ -98,7 +97,7 @@ export class SpeechEngine {
     this.options = options
     this.temp = join(options.cacheRoot, "tmp", `${process.pid}-${randomUUID()}`)
     this.sweeping = sweepStaleTemp(options.cacheRoot).catch(() => 0)
-    this.player = new Player({ bin: options.bin, ...(options.env === undefined ? {} : { env: options.env }), ...(options.log === undefined ? {} : { log: options.log }) })
+    this.player = new Player({ bin: options.bin, ...(options.env === undefined ? {} : { env: options.env }) })
   }
 
   /** The engine cache passed to Aurum as `--cache-dir`; it holds the models the plugin downloaded. */
@@ -156,9 +155,6 @@ export class SpeechEngine {
         voice: this.options.voice,
         cacheDir: this.cacheDir,
         ...(this.options.env === undefined ? {} : { env: this.options.env }),
-        log: (level, message) => {
-          if (own()) this.options.log?.(level, message)
-        },
         onState: (state) => {
           if (own()) this.options.onState?.(state)
         },
@@ -189,7 +185,6 @@ export class SpeechEngine {
       maxSeconds: this.options.maxRecordSeconds,
       cacheDir: this.cacheDir,
       ...(this.options.env === undefined ? {} : { env: this.options.env }),
-      ...(this.options.log === undefined ? {} : { log: this.options.log }),
       onEnd: () => {
         if (this.activeRecorder === recorder) this.activeRecorder = undefined
       },

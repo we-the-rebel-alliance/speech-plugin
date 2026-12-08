@@ -10,7 +10,6 @@ interface RecorderOptions {
   /** The engine cache, passed through as `--cache-dir`. */
   readonly cacheDir?: string
   readonly env?: Readonly<Record<string, string | undefined>>
-  readonly log?: (level: "debug" | "warn" | "error", message: string) => void
   /** How long a graceful stop may take before the child is terminated. */
   readonly stopMs?: number
   /** Called once the recorder has ended, however it ended, so its owner can clear its reference. */
@@ -103,8 +102,7 @@ export class Recorder {
     }
     if (child.stderr !== null) child.stderr.on("data", (chunk: Buffer) => this.stderr.push(chunk.toString("utf8")))
     this.exited = new Promise((resolve) => {
-      child.on("error", (error) => {
-        this.options.log?.("warn", `recorder error: ${error.message}`)
+      child.on("error", () => {
         handlers.onExit?.(new EngineError("ENGINE_MISSING", "The speech engine could not start."))
         resolve(null)
       })

@@ -21163,7 +21163,6 @@ async function installNative(options) {
     await download(options, entry, partial2);
     await chmod(partial2, 493);
     await rename2(partial2, target);
-    options.log?.(`installed ${entry.name} (${entry.bytes} bytes) for ${MODULE}`);
     return { path: target, downloaded: true };
   } finally {
     await rm2(partial2, { force: true });
@@ -21289,8 +21288,7 @@ async function installEngine(input) {
     const installed = await installNative({
       ...engineOptions(input.cacheRoot, pinned),
       signal: input.signal,
-      ...input.fetchImpl === void 0 ? {} : { fetchImpl: input.fetchImpl },
-      ...input.log === void 0 ? {} : { log: input.log }
+      ...input.fetchImpl === void 0 ? {} : { fetchImpl: input.fetchImpl }
     });
     return {
       path: installed.path,
@@ -21539,8 +21537,7 @@ var Player = class {
     if (this.playing) return Promise.reject(new EngineError("BUSY", "A reply is already playing."));
     if (signal?.aborted === true) return Promise.reject(new EngineError("CANCELLED", "Playback was stopped."));
     const args = ["play", path];
-    const rate = options.rate ?? this.options.rate;
-    if (rate !== void 0 && rate !== 1) args.push("--rate", String(rate));
+    if (options.rate !== void 0 && options.rate !== 1) args.push("--rate", String(options.rate));
     let child;
     try {
       child = spawn3(this.options.bin, args, { env: { ...process.env, ...this.options.env }, stdio: ["ignore", "ignore", "pipe"] });
@@ -21704,8 +21701,7 @@ var Recorder = class {
     }
     if (child.stderr !== null) child.stderr.on("data", (chunk) => this.stderr.push(chunk.toString("utf8")));
     this.exited = new Promise((resolve3) => {
-      child.on("error", (error2) => {
-        this.options.log?.("warn", `recorder error: ${error2.message}`);
+      child.on("error", () => {
         handlers.onExit?.(new EngineError("ENGINE_MISSING", "The speech engine could not start."));
         resolve3(null);
       });
@@ -21826,8 +21822,7 @@ var AurumSidecar = class {
     this.state = next;
     try {
       this.options.onState?.(next);
-    } catch (error2) {
-      this.options.log?.("warn", `state listener failed: ${String(error2)}`);
+    } catch {
     }
   }
   /** Starts the sidecar and waits for `ready`. Safe to call again while ready. */
@@ -21884,7 +21879,7 @@ var AurumSidecar = class {
     }
     this.stdout = createInterface2({ input: child.stdout });
     this.stderr = createInterface2({ input: child.stderr });
-    this.stderr?.on("line", (line) => this.options.log?.("debug", line));
+    this.stderr.on("line", () => void 0);
     this.stdout.on("line", (line) => {
       if (this.child !== child || this.closed || this.stopping || this.state === "failed") return;
       this.onLine(line);
@@ -21907,7 +21902,6 @@ var AurumSidecar = class {
     try {
       event = JSON.parse(line);
     } catch {
-      this.options.log?.("warn", "the speech engine wrote a line that is not JSON");
       return;
     }
     if (!isRecord5(event) || typeof event.type !== "string") return;
@@ -22301,7 +22295,7 @@ var SpeechEngine = class {
     this.options = options;
     this.temp = join5(options.cacheRoot, "tmp", `${process.pid}-${randomUUID6()}`);
     this.sweeping = sweepStaleTemp(options.cacheRoot).catch(() => 0);
-    this.player = new Player({ bin: options.bin, ...options.env === void 0 ? {} : { env: options.env }, ...options.log === void 0 ? {} : { log: options.log } });
+    this.player = new Player({ bin: options.bin, ...options.env === void 0 ? {} : { env: options.env } });
   }
   /** The engine cache passed to Aurum as `--cache-dir`; it holds the models the plugin downloaded. */
   get cacheDir() {
@@ -22351,9 +22345,6 @@ var SpeechEngine = class {
         voice: this.options.voice,
         cacheDir: this.cacheDir,
         ...this.options.env === void 0 ? {} : { env: this.options.env },
-        log: (level, message) => {
-          if (own2()) this.options.log?.(level, message);
-        },
         onState: (state) => {
           if (own2()) this.options.onState?.(state);
         },
@@ -22381,7 +22372,6 @@ var SpeechEngine = class {
       maxSeconds: this.options.maxRecordSeconds,
       cacheDir: this.cacheDir,
       ...this.options.env === void 0 ? {} : { env: this.options.env },
-      ...this.options.log === void 0 ? {} : { log: this.options.log },
       onEnd: () => {
         if (this.activeRecorder === recorder) this.activeRecorder = void 0;
       }

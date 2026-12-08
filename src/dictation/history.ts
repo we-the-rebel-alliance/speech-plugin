@@ -22,10 +22,6 @@ export class TranscriptHistory {
     this.store = store
   }
 
-  list(): readonly HistoryEntry[] {
-    return this.store.read()
-  }
-
   count(): number {
     return this.store.read().length
   }

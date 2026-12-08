@@ -125,7 +125,6 @@ interface InstallEngineInput {
   readonly signal: AbortSignal
   /** The network seam: a test passes a fake, and the default is the global fetch. */
   readonly fetchImpl?: typeof fetch
-  readonly log?: (message: string) => void
 }
 
 interface InstalledEngine {
@@ -145,7 +144,6 @@ export async function installEngine(input: InstallEngineInput): Promise<Installe
       ...engineOptions(input.cacheRoot, pinned),
       signal: input.signal,
       ...(input.fetchImpl === undefined ? {} : { fetchImpl: input.fetchImpl }),
-      ...(input.log === undefined ? {} : { log: input.log }),
     })
     return {
       path: installed.path,

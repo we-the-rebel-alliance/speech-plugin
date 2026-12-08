@@ -55,6 +55,16 @@ interface Source {
   readonly imports: readonly { readonly name: string; readonly from: string }[]
 }
 
+/**
+ * The name an import element reads from its module: the property name when the binding is aliased
+ * (`import { b as c }`, `const { b: c } = await import(...)`), and the local name when it is not.
+ */
+function importedName(element: ts.ImportSpecifier | ts.BindingElement): string {
+  const property = element.propertyName
+  if (property !== undefined && ts.isIdentifier(property)) return property.text
+  return ts.isIdentifier(element.name) ? element.name.text : ""
+}
+
 /** Parse one file: its exported names, and every import binding with the specifier it came from. */
 function parseSource(text: string): Source {
   const file = ts.createSourceFile("source.ts", text, ts.ScriptTarget.ESNext, true, ts.ScriptKind.TSX)
@@ -72,7 +82,8 @@ function parseSource(text: string): Source {
       if (clause.name !== undefined) imports.push({ name: clause.name.text, from })
       const bindings = clause.namedBindings
       if (bindings !== undefined && ts.isNamedImports(bindings)) {
-        for (const element of bindings.elements) imports.push({ name: element.name.text, from })
+        // `import { b as c }` binds the local `c`, but the name it reads from the module is `b`.
+        for (const element of bindings.elements) imports.push({ name: importedName(element), from })
       } else if (bindings !== undefined && ts.isNamespaceImport(bindings)) {
         imports.push({ name: bindings.name.text, from })
       }
@@ -101,8 +112,9 @@ function parseSource(text: string): Source {
       else declare(statement)
     }
   }
-  // `const { a, b: c } = await import("./x.js")` binds `a` and `c` from that module, as a static import does. It can sit
-  // inside a `test(...)` callback, so every node is visited, not only a top-level statement.
+  // `const { a, b: c } = await import("./x.js")` reads `a` and `b` from that module, as a static import does: the
+  // property name is the exported symbol and the local alias is beside it. It can sit inside a `test(...)` callback,
+  // so every node is visited, not only a top-level statement.
   const visit = (node: ts.Node) => {
     if (ts.isVariableDeclaration(node) && ts.isObjectBindingPattern(node.name)) {
       const initialiser = node.initializer
@@ -115,7 +127,7 @@ function parseSource(text: string): Source {
         const argument = initialiser.expression.arguments[0]
         if (argument !== undefined && ts.isStringLiteral(argument)) {
           for (const element of node.name.elements) {
-            if (ts.isIdentifier(element.name)) imports.push({ name: element.name.text, from: argument.text })
+            if (ts.isIdentifier(element.name)) imports.push({ name: importedName(element), from: argument.text })
           }
         }
       }
@@ -604,7 +616,10 @@ describe("the repository style", () => {
     // The guard's own proof, and its guards against the two ways it went wrong before: a regular expression that read
     // the guard's own test strings as imports, and a match that ignored which module a name came from.
     const source = (text: string) => parseSource(text)
-    expect(source('import { a, b as c, type D } from "./x.js"').imports.map((binding) => binding.name)).toEqual(["a", "c", "D"])
+    // An alias reads the exported symbol, not the local name: this is the bug the regex and the first AST versions had.
+    expect(source('import { a, b as c, type D } from "./x.js"').imports.map((binding) => binding.name)).toEqual(["a", "b", "D"])
+    expect(source('const { a, b: c } = await import("./x.js")').imports.map((binding) => binding.name)).toEqual(["a", "b"])
+    expect(source('const { a } = await import("./x.js")').imports.map((binding) => binding.name)).toEqual(["a"])
     expect(source('import f from "./x.js"').imports).toEqual([{ name: "f", from: "./x.js" }])
     expect(source('import * as g from "./x.js"').imports).toEqual([{ name: "g", from: "./x.js" }])
     expect(source('export { i } from "./x.js"').exports).toEqual(["i"])

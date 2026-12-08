@@ -4,8 +4,6 @@ import { EngineError } from "./errors.js"
 interface PlayerOptions {
   readonly bin: string
   readonly env?: Readonly<Record<string, string | undefined>>
-  readonly log?: (level: "debug" | "warn" | "error", message: string) => void
-  readonly rate?: number
 }
 
 /** One playback owns its child, its settlement and its cancellation listener; nothing outlives it. */
@@ -41,8 +39,7 @@ export class Player {
     if (this.playing) return Promise.reject(new EngineError("BUSY", "A reply is already playing."))
     if (signal?.aborted === true) return Promise.reject(new EngineError("CANCELLED", "Playback was stopped."))
     const args = ["play", path]
-    const rate = options.rate ?? this.options.rate
-    if (rate !== undefined && rate !== 1) args.push("--rate", String(rate))
+    if (options.rate !== undefined && options.rate !== 1) args.push("--rate", String(options.rate))
     let child: ChildProcess
     try {
       child = spawn(this.options.bin, args, { env: { ...process.env, ...this.options.env }, stdio: ["ignore", "ignore", "pipe"] })
