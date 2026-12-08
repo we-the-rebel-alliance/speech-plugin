@@ -232,7 +232,7 @@ export class SpeechEngine {
   }
 
   /** Synthesizes text to a temp WAV and returns its path; the caller plays it and calls `release`. */
-  async synthesize(text: string, options: { markdown?: boolean; rate?: number } = {}): Promise<{ path: string; spoken: string; durationMs: number; voice: string }> {
+  async synthesize(text: string, options: { markdown?: boolean } = {}): Promise<{ path: string; spoken: string; durationMs: number; voice: string }> {
     if (this.disposed) throw new EngineError("CANCELLED", "The engine has been shut down.")
     const epoch = this.renderEpoch
     const spoken = options.markdown === true ? speakable(text) : text.trim()
@@ -244,7 +244,7 @@ export class SpeechEngine {
       sidecar = await this.ensureSidecar("tts")
       // Stop, cancellation or a new request fenced this render while version/model preflight was awaited.
       if (this.disposed || epoch !== this.renderEpoch) throw new EngineError("CANCELLED", "The render was cancelled.")
-      const result = await sidecar.synthesize(spoken, path, options.rate === undefined ? {} : { rate: options.rate })
+      const result = await sidecar.synthesize(spoken, path)
       // A render that finishes after disposal must not hand a temp file to a caller that can no longer play it.
       if (this.disposed || epoch !== this.renderEpoch) throw new EngineError("CANCELLED", "The render was cancelled.")
       return { path, spoken, durationMs: result.durationMs, voice: result.voice || this.options.voice }
@@ -255,11 +255,10 @@ export class SpeechEngine {
     }
   }
 
-  /** Plays a WAV, at an optional speaking rate, or rejects with `CANCELLED` when the caller aborts or the engine is
-   * already shut down. */
-  async play(path: string, options: { signal?: AbortSignal; rate?: number } = {}): Promise<void> {
+  /** Plays a WAV, or rejects with `CANCELLED` when the caller aborts or the engine is already shut down. */
+  async play(path: string, options: { signal?: AbortSignal } = {}): Promise<void> {
     if (this.disposed) throw new EngineError("CANCELLED", "The engine has been shut down.")
-    await this.player.play(path, { ...(options.signal === undefined ? {} : { signal: options.signal }), ...(options.rate === undefined ? {} : { rate: options.rate }) })
+    await this.player.play(path, { ...(options.signal === undefined ? {} : { signal: options.signal }) })
   }
 
   cancel(): void {

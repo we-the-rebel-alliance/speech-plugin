@@ -83,16 +83,12 @@ export class Recorder {
         try {
           const event: unknown = JSON.parse(line)
           if (typeof event !== "object" || event === null) return
-          const record = event as { type?: unknown; level_dbfs?: unknown; rms?: unknown; t_ms?: unknown }
-          let dbfs: number | undefined
-          if (typeof record.level_dbfs === "number") dbfs = record.level_dbfs
-          else if (record.type === "level" && typeof record.rms === "number") {
-            dbfs = record.rms <= 0 ? Number.NEGATIVE_INFINITY : 20 * Math.log10(record.rms)
-          }
-          if (dbfs === undefined) return
+          const record = event as { type?: unknown; rms?: unknown; t_ms?: unknown }
+          if (record.type !== "level" || typeof record.rms !== "number") return
+          const dbfs = record.rms <= 0 ? Number.NEGATIVE_INFINITY : 20 * Math.log10(record.rms)
           const at = typeof record.t_ms === "number" ? record.t_ms : undefined
           // Aurum v0.0.24 emits about ten level events a second with `t_ms`; pass each event's elapsed ms to the endpointer.
-          const delta = at !== undefined && lastT !== undefined ? Math.min(1_000, Math.max(20, at - lastT)) : typeof record.level_dbfs === "number" ? 20 : 100
+          const delta = at !== undefined && lastT !== undefined ? Math.min(1_000, Math.max(20, at - lastT)) : 100
           if (at !== undefined) lastT = at
           handlers.onLevel(dbfs, delta)
         } catch {

@@ -92,10 +92,6 @@ export class AurumSidecar {
     this.options = options
   }
 
-  get current(): SidecarState {
-    return this.state
-  }
-
   get caps(): readonly string[] {
     return this.ready?.caps ?? []
   }
@@ -355,18 +351,8 @@ export class AurumSidecar {
     ) as Promise<{ text: string; provider: string; model: string }>
   }
 
-  /**
-   * Writes a WAV to an absolute path. It does not play it. A speaking rate is sent only when Aurum advertises the
-   * capability; otherwise a rate other than 1 is refused with UNSUPPORTED rather than silently ignored.
-   */
-  async synthesize(text: string, path: string, options: { rate?: number } = {}): Promise<{ path: string; durationMs: number; provider: string; model: string; voice: string }> {
-    const rate = options.rate
-    if (rate !== undefined && rate !== 1) {
-      await this.start()
-      if (!this.caps.includes("synthesize_speaking_rate")) {
-        throw new EngineError("UNSUPPORTED", "This Aurum build cannot apply a speaking rate.")
-      }
-    }
+  /** Writes a WAV to an absolute path. It does not play it. */
+  async synthesize(text: string, path: string): Promise<{ path: string; durationMs: number; provider: string; model: string; voice: string }> {
     return this.send(
       {
         type: "synthesize",
@@ -380,7 +366,7 @@ export class AurumSidecar {
           voice: typeof event.voice === "string" ? event.voice : "",
         }),
       },
-      { type: "synthesize", text, path, ...(rate === undefined || rate === 1 ? {} : { speaking_rate: rate }) },
+      { type: "synthesize", text, path },
     ) as Promise<{ path: string; durationMs: number; provider: string; model: string; voice: string }>
   }
 

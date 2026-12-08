@@ -34,12 +34,11 @@ export class Player {
     return this.current !== undefined && this.current.child.exitCode === null
   }
 
-  play(path: string, options: { signal?: AbortSignal; rate?: number } = {}): Promise<void> {
+  play(path: string, options: { signal?: AbortSignal } = {}): Promise<void> {
     const { signal } = options
     if (this.playing) return Promise.reject(new EngineError("BUSY", "A reply is already playing."))
     if (signal?.aborted === true) return Promise.reject(new EngineError("CANCELLED", "Playback was stopped."))
     const args = ["play", path]
-    if (options.rate !== undefined && options.rate !== 1) args.push("--rate", String(options.rate))
     let child: ChildProcess
     try {
       child = spawn(this.options.bin, args, { env: { ...process.env, ...this.options.env }, stdio: ["ignore", "ignore", "pipe"] })

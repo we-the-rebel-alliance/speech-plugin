@@ -20157,8 +20157,7 @@ var NEXT_STEPS = {
   TIMEOUT: "Try again, then run the doctor in /speech.",
   CANCELLED: "Nothing to do.",
   SIDECAR_FAILED: "Run the doctor in /speech, then try again.",
-  ENGINE_EXITED: "Run the doctor in /speech, then try again.",
-  UNSUPPORTED: "Use a supported platform and engine."
+  ENGINE_EXITED: "Run the doctor in /speech, then try again."
 };
 var EngineError = class extends Error {
   code;
@@ -21537,7 +21536,6 @@ var Player = class {
     if (this.playing) return Promise.reject(new EngineError("BUSY", "A reply is already playing."));
     if (signal?.aborted === true) return Promise.reject(new EngineError("CANCELLED", "Playback was stopped."));
     const args = ["play", path];
-    if (options.rate !== void 0 && options.rate !== 1) args.push("--rate", String(options.rate));
     let child;
     try {
       child = spawn3(this.options.bin, args, { env: { ...process.env, ...this.options.env }, stdio: ["ignore", "ignore", "pipe"] });
@@ -21685,14 +21683,10 @@ var Recorder = class {
           const event = JSON.parse(line);
           if (typeof event !== "object" || event === null) return;
           const record3 = event;
-          let dbfs;
-          if (typeof record3.level_dbfs === "number") dbfs = record3.level_dbfs;
-          else if (record3.type === "level" && typeof record3.rms === "number") {
-            dbfs = record3.rms <= 0 ? Number.NEGATIVE_INFINITY : 20 * Math.log10(record3.rms);
-          }
-          if (dbfs === void 0) return;
+          if (record3.type !== "level" || typeof record3.rms !== "number") return;
+          const dbfs = record3.rms <= 0 ? Number.NEGATIVE_INFINITY : 20 * Math.log10(record3.rms);
           const at = typeof record3.t_ms === "number" ? record3.t_ms : void 0;
-          const delta = at !== void 0 && lastT !== void 0 ? Math.min(1e3, Math.max(20, at - lastT)) : typeof record3.level_dbfs === "number" ? 20 : 100;
+          const delta = at !== void 0 && lastT !== void 0 ? Math.min(1e3, Math.max(20, at - lastT)) : 100;
           if (at !== void 0) lastT = at;
           handlers.onLevel(dbfs, delta);
         } catch {
@@ -21806,9 +21800,6 @@ var AurumSidecar = class {
   readyTimer;
   constructor(options) {
     this.options = options;
-  }
-  get current() {
-    return this.state;
   }
   get caps() {
     return this.ready?.caps ?? [];
@@ -22047,18 +22038,8 @@ var AurumSidecar = class {
       { type: "transcribe", path }
     );
   }
-  /**
-   * Writes a WAV to an absolute path. It does not play it. A speaking rate is sent only when Aurum advertises the
-   * capability; otherwise a rate other than 1 is refused with UNSUPPORTED rather than silently ignored.
-   */
-  async synthesize(text4, path, options = {}) {
-    const rate = options.rate;
-    if (rate !== void 0 && rate !== 1) {
-      await this.start();
-      if (!this.caps.includes("synthesize_speaking_rate")) {
-        throw new EngineError("UNSUPPORTED", "This Aurum build cannot apply a speaking rate.");
-      }
-    }
+  /** Writes a WAV to an absolute path. It does not play it. */
+  async synthesize(text4, path) {
     return this.send(
       {
         type: "synthesize",
@@ -22072,7 +22053,7 @@ var AurumSidecar = class {
           voice: typeof event.voice === "string" ? event.voice : ""
         })
       },
-      { type: "synthesize", text: text4, path, ...rate === void 0 || rate === 1 ? {} : { speaking_rate: rate } }
+      { type: "synthesize", text: text4, path }
     );
   }
   /** Aborts the in-flight request, and any queued request issued before now, then tells the engine. */
@@ -22426,7 +22407,7 @@ var SpeechEngine = class {
       if (this.disposed || epoch !== this.renderEpoch) throw new EngineError("CANCELLED", "The render was cancelled.");
       sidecar = await this.ensureSidecar("tts");
       if (this.disposed || epoch !== this.renderEpoch) throw new EngineError("CANCELLED", "The render was cancelled.");
-      const result = await sidecar.synthesize(spoken, path, options.rate === void 0 ? {} : { rate: options.rate });
+      const result = await sidecar.synthesize(spoken, path);
       if (this.disposed || epoch !== this.renderEpoch) throw new EngineError("CANCELLED", "The render was cancelled.");
       return { path, spoken, durationMs: result.durationMs, voice: result.voice || this.options.voice };
     } catch (error2) {
@@ -22435,11 +22416,10 @@ var SpeechEngine = class {
       throw error2;
     }
   }
-  /** Plays a WAV, at an optional speaking rate, or rejects with `CANCELLED` when the caller aborts or the engine is
-   * already shut down. */
+  /** Plays a WAV, or rejects with `CANCELLED` when the caller aborts or the engine is already shut down. */
   async play(path, options = {}) {
     if (this.disposed) throw new EngineError("CANCELLED", "The engine has been shut down.");
-    await this.player.play(path, { ...options.signal === void 0 ? {} : { signal: options.signal }, ...options.rate === void 0 ? {} : { rate: options.rate } });
+    await this.player.play(path, { ...options.signal === void 0 ? {} : { signal: options.signal } });
   }
   cancel() {
     this.renderEpoch += 1;

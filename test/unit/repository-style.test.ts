@@ -85,7 +85,8 @@ function parseSource(text: string): Source {
         // `import { b as c }` binds the local `c`, but the name it reads from the module is `b`.
         for (const element of bindings.elements) imports.push({ name: importedName(element), from })
       } else if (bindings !== undefined && ts.isNamespaceImport(bindings)) {
-        imports.push({ name: bindings.name.text, from })
+        // `import * as g from "./x.js"` reads every export of that module, so it is a reader of any name in it.
+        imports.push({ name: "*", from })
       }
       continue
     }
@@ -603,7 +604,9 @@ describe("the repository style", () => {
     const readers = (name: string, own: string) =>
       binders.filter((path) =>
         path !== own &&
-        parsed.get(path)?.imports.some((binding) => binding.name === name && resolveModule(path, binding.from) === own) === true,
+        parsed
+          .get(path)
+          ?.imports.some((binding) => (binding.name === name || binding.name === "*") && resolveModule(path, binding.from) === own) === true,
       )
     const orphans: string[] = []
     for (const path of sources) {
@@ -621,7 +624,7 @@ describe("the repository style", () => {
     expect(source('const { a, b: c } = await import("./x.js")').imports.map((binding) => binding.name)).toEqual(["a", "b"])
     expect(source('const { a } = await import("./x.js")').imports.map((binding) => binding.name)).toEqual(["a"])
     expect(source('import f from "./x.js"').imports).toEqual([{ name: "f", from: "./x.js" }])
-    expect(source('import * as g from "./x.js"').imports).toEqual([{ name: "g", from: "./x.js" }])
+    expect(source('import * as g from "./x.js"').imports).toEqual([{ name: "*", from: "./x.js" }])
     expect(source('export { i } from "./x.js"').exports).toEqual(["i"])
     expect(source("export const h = 1").exports).toEqual(["h"])
     expect(source("export type ToastKind = 1").exports).toEqual(["ToastKind"])

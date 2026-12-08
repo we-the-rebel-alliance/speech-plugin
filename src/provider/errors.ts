@@ -26,7 +26,6 @@ export const NEXT_STEPS: Readonly<Record<string, string>> = {
   CANCELLED: "Nothing to do.",
   SIDECAR_FAILED: "Run the doctor in /speech, then try again.",
   ENGINE_EXITED: "Run the doctor in /speech, then try again.",
-  UNSUPPORTED: "Use a supported platform and engine.",
 }
 
 /** Why an engine is absent. Only `not-installed` is the normal, optional empty release cache. */
@@ -39,7 +38,6 @@ export type EngineCode =
   | "ENGINE_INCOMPATIBLE"
   | "ENGINE_EXITED"
   | "UNSUPPORTED_PLATFORM"
-  | "UNSUPPORTED"
   | "MODEL_MISSING"
   | "MODEL_DOWNLOAD_FAILED"
   | "INTEGRITY_MISMATCH"

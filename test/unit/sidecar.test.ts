@@ -38,7 +38,7 @@ describe("the sidecar protocol", () => {
       expect(synthesized.durationMs).toBe(1200)
       expect(synthesized.voice).toBe("Luna")
       await client.stop()
-      expect(client.current).toBe("idle")
+      expect((client as unknown as { state?: string }).state).toBe("idle")
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
@@ -118,7 +118,7 @@ describe("the sidecar protocol", () => {
       expect(error?.code).toBe("CANCELLED")
       ;(client as unknown as { onLine: (line: string) => void }).onLine(JSON.stringify({ v: 1, type: "ready", caps: ["transcribe"] }))
       expect(states).not.toContain("ready")
-      expect(client.current).toBe("idle")
+      expect((client as unknown as { state?: string }).state).toBe("idle")
     } finally {
       delete process.env.FAKE_AURUM_READY_DELAY_MS
       delete process.env.FAKE_AURUM_IGNORE_SHUTDOWN
@@ -151,7 +151,7 @@ describe("the sidecar protocol", () => {
       expect(error?.code).toBe("TIMEOUT")
       ;(client as unknown as { onLine: (line: string) => void }).onLine(JSON.stringify({ v: 1, type: "ready", caps: ["transcribe"] }))
       expect(states).not.toContain("ready")
-      expect(client.current).toBe("failed")
+      expect((client as unknown as { state?: string }).state).toBe("failed")
       const refused = await client.transcribe(wav).then(
         () => undefined,
         (cause: unknown) => cause as { code?: string },
@@ -190,7 +190,7 @@ describe("the sidecar protocol", () => {
       await client.close()
       expect(child?.exitCode !== null || child?.signalCode !== null).toBe(true)
       expect((client as unknown as { child?: unknown }).child).toBeUndefined()
-      expect(client.current).toBe("idle")
+      expect((client as unknown as { state?: string }).state).toBe("idle")
     } finally {
       delete process.env.FAKE_AURUM_READY_DELAY_MS
       delete process.env.FAKE_AURUM_IGNORE_SHUTDOWN
@@ -222,7 +222,7 @@ describe("the sidecar protocol", () => {
       expect(error?.code).toBe("CANCELLED")
       expect(closing).toBeDefined()
       await closing
-      expect(client.current).toBe("idle")
+      expect((client as unknown as { state?: string }).state).toBe("idle")
       const owned = client as unknown as { child?: unknown; waiters: unknown[]; readyTimer?: unknown }
       expect(owned.child).toBeUndefined()
       expect(owned.waiters).toHaveLength(0)
@@ -257,7 +257,7 @@ describe("the sidecar protocol", () => {
       const started = Date.now()
       await client.close()
       expect(Date.now() - started).toBeLessThan(2_000)
-      expect(client.current).toBe("idle")
+      expect((client as unknown as { state?: string }).state).toBe("idle")
       expect((client as unknown as { child?: unknown }).child).toBeUndefined()
     } finally {
       rmSync(dir, { recursive: true, force: true })
@@ -294,26 +294,6 @@ describe("the sidecar arguments and queue", () => {
       await client.stop()
     } finally {
       delete process.env.FAKE_AURUM_DELAY_MS
-      rmSync(dir, { recursive: true, force: true })
-    }
-  }, 30_000)
-
-  test("a speaking rate is applied when the build advertises the cap, and refused when it does not", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "speech-sidecar-"))
-    try {
-      const speech = join(dir, "out.wav")
-      const client = sidecar()
-      const result = await client.synthesize("hello", speech, { rate: 2 })
-      expect(result.durationMs).toBe(600)
-      await client.stop()
-
-      process.env.FAKE_AURUM_CAPS = "transcribe,synthesize,abort,long_audio"
-      const bare = sidecar()
-      const error = await bare.synthesize("hello", speech, { rate: 2 }).then(() => undefined, (cause: unknown) => cause as { code?: string })
-      expect(error?.code).toBe("UNSUPPORTED")
-      await bare.stop()
-    } finally {
-      delete process.env.FAKE_AURUM_CAPS
       rmSync(dir, { recursive: true, force: true })
     }
   }, 30_000)
