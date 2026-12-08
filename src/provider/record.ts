@@ -3,7 +3,7 @@ import { chmod, stat } from "node:fs/promises"
 import { createInterface, type Interface } from "node:readline"
 import { EngineError } from "./errors.js"
 
-export interface RecorderOptions {
+interface RecorderOptions {
   readonly bin: string
   readonly path: string
   readonly maxSeconds: number
@@ -17,7 +17,7 @@ export interface RecorderOptions {
   readonly onEnd?: () => void
 }
 
-export interface Recording {
+interface Recording {
   readonly path: string
   readonly bytes: number
   readonly seconds: number

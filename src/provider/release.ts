@@ -14,15 +14,10 @@ import {
 import { EngineError, type EngineCode } from "./errors.js"
 import { MINIMUM_ENGINE, platformKey, platformLabel, type PlatformKey } from "./platform.js"
 
-/** The command that downloads the pinned engine, named in each next step that needs it. */
-export const INSTALL_COMMAND = "/speech-install"
-
 /** The shared installer's codes, as this plugin's codes. Each refusal keeps the installer's next step. */
 const CODE_FOR: Partial<Record<NativeCode, EngineCode>> = {
-  NATIVE_MANIFEST_MISSING: "ENGINE_MISSING",
   NATIVE_MANIFEST_INVALID: "ENGINE_MISSING",
   NATIVE_UNSUPPORTED_PLATFORM: "UNSUPPORTED_PLATFORM",
-  NATIVE_NOT_INSTALLED: "ENGINE_MISSING",
   NATIVE_NETWORK: "MODEL_DOWNLOAD_FAILED",
   NATIVE_NOT_FOUND: "MODEL_DOWNLOAD_FAILED",
   NATIVE_STALLED: "MODEL_DOWNLOAD_FAILED",
@@ -39,7 +34,7 @@ export function toEngineError(error: unknown): unknown {
 }
 
 /** True when the file is the pinned SHA-256. A missing or unreadable file is not verified. */
-export function digestMatches(path: string, expected: string): boolean {
+function digestMatches(path: string, expected: string): boolean {
   try {
     return createHash("sha256").update(readFileSync(path)).digest("hex") === expected
   } catch {
@@ -75,7 +70,7 @@ export function pinnedVersion(packageRoot: string): string | null {
   }
 }
 
-export interface PinnedEngine {
+interface PinnedEngine {
   readonly manifest: NativeManifest
   readonly key: PlatformKey
   readonly entry: NativeAsset
@@ -104,8 +99,8 @@ export function pinnedEngine(packageRoot: string, platform: string = process.pla
 }
 
 /** The installer's options for the engine: this platform's key and the cache folder. */
-export function engineOptions(cacheRoot: string, pinned: Pick<PinnedEngine, "manifest" | "key">): NativeOptions {
-  return { manifest: pinned.manifest, key: pinned.key, cacheRoot, installCommand: INSTALL_COMMAND }
+function engineOptions(cacheRoot: string, pinned: Pick<PinnedEngine, "manifest" | "key">): NativeOptions {
+  return { manifest: pinned.manifest, key: pinned.key, cacheRoot }
 }
 
 /**
@@ -122,7 +117,7 @@ export function cachedEngine(cacheRoot: string, pinned: PinnedEngine): string | 
   return path
 }
 
-export interface InstallEngineInput {
+interface InstallEngineInput {
   readonly packageRoot: string
   readonly cacheRoot: string
   readonly platform?: string
@@ -133,7 +128,7 @@ export interface InstallEngineInput {
   readonly log?: (message: string) => void
 }
 
-export interface InstalledEngine {
+interface InstalledEngine {
   readonly path: string
   readonly asset: { readonly name: string; readonly bytes: number; readonly sha256: string }
   readonly downloaded: boolean

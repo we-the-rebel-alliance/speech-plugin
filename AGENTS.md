@@ -30,7 +30,7 @@ on the machine and a recording is never kept.
 |---|---|
 | `npm ci` | installs dev tooling only; there are no runtime dependencies |
 | `npm run bundle` | writes the committed `dist/index.js` and `dist/tui.js` from the source |
-| `npm run check` | every gate in order: bundle, typecheck, unit, host, conformance recording, `plugin-kit check`, pack |
+| `npm run check` | every gate in order: bundle, lint, typecheck, unit, host, conformance recording, `plugin-kit check`, pack |
 | `npx plugin-kit check` | conformance: T0, T1 on 2.4.5, the unsupported-host refusal, docs drift, forbidden text, no bundled kit |
 | `npx plugin-kit docs` | regenerates the generated doc sections from the manifest |
 | `npx plugin-kit record` | replays the recording and redacts `fixtures/conformance.json` |
@@ -48,8 +48,11 @@ src/tui.tsx         the second plugin, id "speech-tui": window, keymap, dictatio
 src/handlers/       status, doctor and speak (plan_speak previews, speak commits); the handler table in index.ts
 src/provider/       the engine: binary resolution, models, sidecar, player, recorder, doctor, release
 src/dictation/      the dictation flow and its pure state machine
+src/commands.ts     /speech-status and /speech-install, outside the method surface
 src/options.ts      options and the manifest's defaults
+src/constants.ts    the plugin and terminal UI ids, and the dictation key default
 src/manifest.ts     the manifest and the version, inlined at build time
+src/redact.ts       one line of external text, cut, with its credentials removed
 src/skills.ts       registers skills/speech/SKILL.md through ctx.skill (2.4.5 does not scan packages)
 skills/speech/      the one skill
 docs/               the MkDocs site: getting started, guides, reference and development
@@ -68,7 +71,7 @@ test/pack           the packed tarball installs and both entries load
    `ctx.permission.assert` or `ctx.mcp`; the register owns the doors.
 3. **Classify truthfully.** `status`, `doctor` and the `plan_speak` preview are `read`; `speak` is `write` and commits
    `plan_speak`. Every write-capable method is a declared action, with a titled input schema. No `pinned`, no
-   `agent: false`, no `operations` (there is no provider API).
+   `agent: false`. `operations` names the method's own operation id, the same one it declares in the manifest.
 4. **Status is closed.** `status` answers exactly `STATUS_SCHEMA` through `statusAnswer` from `accounts`. The product
    facts go in `doctor`, never in `status`.
 5. **Errors** read `CODE: What happened. Next step: What to do.` Use the contract's codes only. The internal speech

@@ -20831,8 +20831,8 @@ function parseManifest(raw) {
 function sha256File(path) {
   return stat(path).then(async (info) => {
     if (!info.isFile()) throw new EngineError("MODEL_MISSING", "A speech model is not a regular file.");
-    const { readFile: readFile3 } = await import("node:fs/promises");
-    return createHash4("sha256").update(await readFile3(path)).digest("hex");
+    const { readFile: readFile2 } = await import("node:fs/promises");
+    return createHash4("sha256").update(await readFile2(path)).digest("hex");
   });
 }
 var ModelStore = class {
@@ -20846,10 +20846,10 @@ var ModelStore = class {
   }
   async manifest() {
     if (this.cached !== void 0) return this.cached;
-    const { readFile: readFile3 } = await import("node:fs/promises");
+    const { readFile: readFile2 } = await import("node:fs/promises");
     let raw;
     try {
-      raw = JSON.parse(await readFile3(this.input.manifestPath, "utf8"));
+      raw = JSON.parse(await readFile2(this.input.manifestPath, "utf8"));
     } catch {
       throw new EngineError("MODEL_MISSING", "The model manifest is missing from the package.");
     }
@@ -21042,7 +21042,7 @@ import { join as join4 } from "node:path";
 // src/provider/native.ts
 import { createHash as createHash5, randomUUID as randomUUID5 } from "node:crypto";
 import { constants as constants2, createReadStream } from "node:fs";
-import { chmod, mkdir as mkdir2, open as open3, readFile, rename as rename2, rm as rm2, stat as stat2 } from "node:fs/promises";
+import { chmod, mkdir as mkdir2, open as open3, rename as rename2, rm as rm2, stat as stat2 } from "node:fs/promises";
 import { dirname as dirname3, join as join3 } from "node:path";
 var NativeError = class extends Error {
   code;
@@ -21141,12 +21141,10 @@ async function verifiedFile(path, expected) {
     return false;
   }
 }
-function fail2(code, what, options) {
+function fail2(code, what) {
   const next = {
-    NATIVE_MANIFEST_MISSING: "Set the plugin's binary path option to an executable of the pinned version, or install a release of the plugin.",
     NATIVE_MANIFEST_INVALID: "Reinstall the plugin from a copy whose manifest/aurum.json is valid.",
     NATIVE_UNSUPPORTED_PLATFORM: "Set the plugin's binary path option to an executable of the pinned version, or use a supported platform.",
-    NATIVE_NOT_INSTALLED: `Run ${options.installCommand}, which downloads and verifies it.`,
     NATIVE_NETWORK: "Check the network or proxy, then call the tool again.",
     NATIVE_NOT_FOUND: "The pinned upstream release is missing this file. Report it; do not retry.",
     NATIVE_HASH_MISMATCH: "The download was discarded. Call the tool again; if it persists, report that the upstream asset does not match its pin.",
@@ -21161,12 +21159,12 @@ async function installNative(options) {
   const entry = entryFor(options);
   const target = cachePath(options);
   if (await verifiedFile(target, { bytes: entry.bytes, sha256: entry.sha256 })) return { path: target, downloaded: false };
-  if (options.signal?.aborted) fail2("NATIVE_CANCELLED", `the download of ${entry.name} was cancelled before it started`, options);
+  if (options.signal?.aborted) fail2("NATIVE_CANCELLED", `the download of ${entry.name} was cancelled before it started`);
   const dir = dirname3(target);
   try {
     await mkdir2(dir, { recursive: true, mode: 448 });
   } catch {
-    fail2("NATIVE_WRITE_FAILED", `the cache folder ${dir} cannot be created`, options);
+    fail2("NATIVE_WRITE_FAILED", `the cache folder ${dir} cannot be created`);
   }
   const partial2 = `${target}.${randomUUID5()}.part`;
   try {
@@ -21190,27 +21188,27 @@ async function download(options, entry, path) {
   };
   const failure3 = (error2) => {
     if (error2 instanceof NativeError) throw error2;
-    if (stall.signal.aborted) fail2("NATIVE_STALLED", `the download of ${entry.name} stopped for ${Math.round(limit / 1e3)} seconds`, options);
-    if (options.signal?.aborted) fail2("NATIVE_CANCELLED", `the download of ${entry.name} was cancelled`, options);
-    fail2("NATIVE_NETWORK", `the download of ${entry.name} failed (${error2.message})`, options);
+    if (stall.signal.aborted) fail2("NATIVE_STALLED", `the download of ${entry.name} stopped for ${Math.round(limit / 1e3)} seconds`);
+    if (options.signal?.aborted) fail2("NATIVE_CANCELLED", `the download of ${entry.name} was cancelled`);
+    fail2("NATIVE_NETWORK", `the download of ${entry.name} failed (${error2.message})`);
   };
   let handle;
   try {
     const response = await (options.fetchImpl ?? fetch)(entry.url, { signal: request, redirect: "follow" }).catch(failure3);
-    if (response.status === 404) fail2("NATIVE_NOT_FOUND", `${entry.name} is not at the pinned upstream address`, options);
-    if (!response.ok || response.body === null) fail2("NATIVE_NETWORK", `the download of ${entry.name} returned HTTP ${response.status}`, options);
+    if (response.status === 404) fail2("NATIVE_NOT_FOUND", `${entry.name} is not at the pinned upstream address`);
+    if (!response.ok || response.body === null) fail2("NATIVE_NETWORK", `the download of ${entry.name} returned HTTP ${response.status}`);
     handle = await open3(path, constants2.O_WRONLY | constants2.O_CREAT | constants2.O_EXCL | constants2.O_NOFOLLOW, 384);
     const hash2 = createHash5("sha256");
     let received = 0;
     for await (const chunk of response.body) {
       reset();
       received += chunk.byteLength;
-      if (received > entry.bytes) fail2("NATIVE_SIZE_MISMATCH", `${entry.name} is larger than its pinned ${entry.bytes} bytes`, options);
+      if (received > entry.bytes) fail2("NATIVE_SIZE_MISMATCH", `${entry.name} is larger than its pinned ${entry.bytes} bytes`);
       hash2.update(chunk);
       await handle.write(chunk);
     }
-    if (received !== entry.bytes) fail2("NATIVE_SIZE_MISMATCH", `${entry.name} is ${received} bytes, not the pinned ${entry.bytes}`, options);
-    if (hash2.digest("hex") !== entry.sha256) fail2("NATIVE_HASH_MISMATCH", `${entry.name} does not match its pinned sha256, so it was discarded`, options);
+    if (received !== entry.bytes) fail2("NATIVE_SIZE_MISMATCH", `${entry.name} is ${received} bytes, not the pinned ${entry.bytes}`);
+    if (hash2.digest("hex") !== entry.sha256) fail2("NATIVE_HASH_MISMATCH", `${entry.name} does not match its pinned sha256, so it was discarded`);
     await handle.sync();
   } catch (error2) {
     failure3(error2);
@@ -21221,12 +21219,9 @@ async function download(options, entry, path) {
 }
 
 // src/provider/release.ts
-var INSTALL_COMMAND = "/speech-install";
 var CODE_FOR = {
-  NATIVE_MANIFEST_MISSING: "ENGINE_MISSING",
   NATIVE_MANIFEST_INVALID: "ENGINE_MISSING",
   NATIVE_UNSUPPORTED_PLATFORM: "UNSUPPORTED_PLATFORM",
-  NATIVE_NOT_INSTALLED: "ENGINE_MISSING",
   NATIVE_NETWORK: "MODEL_DOWNLOAD_FAILED",
   NATIVE_NOT_FOUND: "MODEL_DOWNLOAD_FAILED",
   NATIVE_STALLED: "MODEL_DOWNLOAD_FAILED",
@@ -21285,7 +21280,7 @@ function pinnedEngine(packageRoot, platform = process.platform, arch = process.a
   return { manifest: manifest2, key, entry };
 }
 function engineOptions(cacheRoot, pinned) {
-  return { manifest: pinned.manifest, key: pinned.key, cacheRoot, installCommand: INSTALL_COMMAND };
+  return { manifest: pinned.manifest, key: pinned.key, cacheRoot };
 }
 function cachedEngine(cacheRoot, pinned) {
   const path = cachePath(engineOptions(cacheRoot, pinned));
@@ -21532,7 +21527,7 @@ function deviceName(checks, id) {
 
 // src/provider/index.ts
 import { randomUUID as randomUUID6 } from "node:crypto";
-import { mkdir as mkdir3, readdir, readFile as readFile2, rm as rm3 } from "node:fs/promises";
+import { mkdir as mkdir3, readdir, readFile, rm as rm3 } from "node:fs/promises";
 import { join as join5 } from "node:path";
 
 // src/provider/play.ts
@@ -22443,7 +22438,7 @@ var SpeechEngine = class {
   async inspectWav(path) {
     let bytes;
     try {
-      bytes = await readFile2(path);
+      bytes = await readFile(path);
     } catch {
       throw new EngineError("BAD_AUDIO", "The recording could not be read.");
     }

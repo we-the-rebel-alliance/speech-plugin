@@ -152,7 +152,7 @@ npm ci --ignore-scripts
 npm run check
 ```
 
-`npm run check` runs the whole gate: lint, typecheck, bundle, the unit tests, the host test, the conformance recording,
+`npm run check` runs the whole gate: bundle, lint, typecheck, the unit tests, the host test, the conformance recording,
 `plugin-kit check` and the pack test. The site builds with the pinned requirements:
 
 ```sh

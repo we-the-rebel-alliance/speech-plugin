@@ -4,9 +4,9 @@ import { open, mkdir, rename, rm, stat, unlink } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { EngineError } from "./errors.js"
 
-export type AssetRole = "stt" | "tts-model" | "tts-voices" | "tts-config"
+type AssetRole = "stt" | "tts-model" | "tts-voices" | "tts-config"
 
-export interface ModelAsset {
+interface ModelAsset {
   readonly role: AssetRole
   readonly name: string
   /** The TTS model directory Aurum expects: `<cache>/tts/<group>/`. */
@@ -19,12 +19,12 @@ export interface ModelAsset {
   readonly revision: string
 }
 
-export interface ModelManifest {
+interface ModelManifest {
   readonly version: string
   readonly models: readonly ModelAsset[]
 }
 
-export type AssetState = "cached" | "pre-seeded" | "missing"
+type AssetState = "cached" | "pre-seeded" | "missing"
 
 export interface InspectedAsset extends ModelAsset {
   readonly path: string
@@ -82,7 +82,7 @@ export function parseManifest(raw: unknown): ModelManifest {
   return { version: raw.version, models }
 }
 
-export interface ModelStoreInput {
+interface ModelStoreInput {
   readonly cacheRoot: string
   readonly manifestPath: string
   readonly assetsDir?: string

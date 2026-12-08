@@ -10,13 +10,13 @@ import { EngineError, fromSidecarCategory } from "./errors.js"
 
 export type SidecarState = "idle" | "starting" | "ready" | "busy" | "failed"
 
-export interface ReadyEvent {
+interface ReadyEvent {
   readonly sttProvider: string
   readonly ttsProvider: string
   readonly caps: readonly string[]
 }
 
-export interface SidecarOptions {
+interface SidecarOptions {
   readonly bin: string
   readonly model: string
   readonly language: string

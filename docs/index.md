@@ -17,7 +17,11 @@ read out without an account, an API key or a cloud speech provider. Speech is a 
 - [Speaking aloud](guides/speaking.md): the `speech.speak` action, `/speech-speak` and auto-speak.
 - [The engine and models](guides/engine.md): the pinned engine, the cache and the overrides.
 - [Capabilities](capabilities.md): the four methods, their classes and the one action.
+- [Accounts](accounts.md): why there is nothing to sign in to.
+- [Automations](automations.md): calling the `speech.speak` action from a session's rules.
 - [Security](security.md): what stays on the machine.
+- [The contract](reference/contract.md): what it is for, what it publishes and what it consumes.
+- [Errors](reference/errors.md): the codes a call can answer, and the next step for each.
 
 ## The two paths
 

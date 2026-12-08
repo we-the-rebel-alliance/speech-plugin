@@ -3,14 +3,15 @@ import type { Dirent } from "node:fs"
 import { mkdir, readdir, readFile, rm } from "node:fs/promises"
 import { join } from "node:path"
 import { EngineError } from "./errors.js"
-import { MINIMUM_ENGINE, probeEngine } from "./binary.js"
+import { probeEngine } from "./binary.js"
+import { MINIMUM_ENGINE } from "./platform.js"
 import { Player } from "./play.js"
 import { Recorder } from "./record.js"
-import { AurumSidecar, sidecarArgs, type SidecarState } from "./sidecar.js"
+import { AurumSidecar, type SidecarState } from "./sidecar.js"
 import { isSilent, readWav, type WavInfo } from "./wav.js"
 import { speakable } from "./speakable.js"
 
-export interface SpeechEngineOptions {
+interface SpeechEngineOptions {
   readonly bin: string
   readonly model: string
   readonly language: string
@@ -25,7 +26,7 @@ export interface SpeechEngineOptions {
   readonly timeouts?: { readyMs?: number; transcribeMs?: number; synthesizeMs?: number; stopMs?: number }
 }
 
-export interface Transcript {
+interface Transcript {
   readonly text: string
   readonly silent: boolean
   readonly provider: string
@@ -334,5 +335,3 @@ export class SpeechEngine {
     await rm(this.temp, { recursive: true, force: true }).catch(() => undefined)
   }
 }
-
-export { sidecarArgs }

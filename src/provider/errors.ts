@@ -1,7 +1,7 @@
 import { shortReason } from "../redact.js"
 
 /** The one error shape: `CODE: what happened. Next step: What to do.` Both parts are sentences. */
-export const errorText = (code: string, message: string, nextStep: string) => `${code}: ${message.replace(/[.\s]+$/, "")}. Next step: ${nextStep}`
+const errorText = (code: string, message: string, nextStep: string) => `${code}: ${message.replace(/[.\s]+$/, "")}. Next step: ${nextStep}`
 
 /**
  * The next step for each internal code. These codes never cross the contract's doors: a handler maps them to
@@ -30,7 +30,7 @@ export const NEXT_STEPS: Readonly<Record<string, string>> = {
 }
 
 /** Why an engine is absent. Only `not-installed` is the normal, optional empty release cache. */
-export type EngineMissingReason = "not-installed" | "override" | "manifest"
+type EngineMissingReason = "not-installed" | "override" | "manifest"
 
 /** Every code the plugin's speech path can raise. None is a contract code: see the module comment. */
 export type EngineCode =
@@ -96,7 +96,7 @@ export function fromSidecarCategory(category: string, message: string): EngineEr
 }
 
 /** What a failed engine call means to a person, without the internal code: the what, and the one next step. */
-export interface EngineFailure {
+interface EngineFailure {
   readonly what: string
   readonly next: string
 }

@@ -17,7 +17,7 @@ A redirect away from the pinned host is refused. A digest mismatch discards the 
 
 ## What is stored
 
-- The engine and the models under `<cache>/speech-plugin`, on this machine.
+- The engine and the models in the plugin's cache folder, `speech-plugin` in the platform cache folder, on this machine.
 - A recording in a private `0700` temp folder (`<cache>/tmp/<pid>-*`) inside the same cache root, mode `0600` when it
   closes, deleted after the turn on success, failure and cancel. On startup, the plugin also sweeps any orphaned
   `<cache>/tmp/<pid>-*` folders whose owning process has exited, so crashed hosts leave no raw microphone WAVs behind.

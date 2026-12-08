@@ -1,8 +1,8 @@
 /** How much the plugin's methods may do without asking. The contract's `access` option; a user's later rule wins. */
 export type Access = "all" | "ask-changes" | "read-only"
 
-export type SubmitMode = "send" | "review"
-export type StatusIndicator = "toast" | "footer"
+type SubmitMode = "send" | "review"
+type StatusIndicator = "toast" | "footer"
 
 export interface Options {
   /** Developer or organisation override for the engine binary. It is labelled unverified unless its digest matches. */
@@ -33,14 +33,14 @@ export interface Options {
   readonly access: Access
 }
 
-export interface OptionsError {
+interface OptionsError {
   readonly code: "OPTIONS_INVALID"
   readonly field: string
   readonly message: string
   readonly next: string
 }
 
-export type ParsedOptions =
+type ParsedOptions =
   | { readonly ok: true; readonly options: Options }
   | { readonly ok: false; readonly error: OptionsError }
 

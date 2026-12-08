@@ -6,7 +6,7 @@ import { label, type Phase } from "./state.js"
 export type ToastKind = "info" | "success" | "warning" | "error"
 
 /** What the flow needs from the TUI, so it can be tested without one. */
-export interface DictationHost {
+interface DictationHost {
   readonly engine: SpeechEngine
   activeSession(): string | undefined
   submit(sessionID: string, text: string): Promise<void>

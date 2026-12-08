@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process"
 import { EngineError } from "./errors.js"
 
-export interface PlayerOptions {
+interface PlayerOptions {
   readonly bin: string
   readonly env?: Readonly<Record<string, string | undefined>>
   readonly log?: (level: "debug" | "warn" | "error", message: string) => void

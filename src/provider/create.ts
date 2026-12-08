@@ -25,7 +25,7 @@ export interface EngineFacts {
   readonly problems?: readonly string[] | undefined
 }
 
-export interface ProviderInput {
+interface ProviderInput {
   readonly packageRoot: string
   readonly options: Options
   readonly cacheRoot?: string
@@ -38,7 +38,7 @@ export interface ProviderInput {
 }
 
 /** What a speak would need on this machine, answered without starting the engine. */
-export interface SpeakReadiness {
+interface SpeakReadiness {
   readonly ok: boolean
   /** When not ok: the redacted fact, without an internal code. Empty when ok. */
   readonly what: string

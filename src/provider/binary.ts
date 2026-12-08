@@ -3,9 +3,7 @@ import { existsSync } from "node:fs"
 import { resolve } from "node:path"
 import { EngineError } from "./errors.js"
 import { MINIMUM_ENGINE, platformKey, platformLabel } from "./platform.js"
-import { cachedEngine, digestMatches, pinnedVersion, readRelease, toEngineError } from "./release.js"
-
-export { digestMatches, MINIMUM_ENGINE }
+import { cachedEngine, pinnedVersion, readRelease, toEngineError } from "./release.js"
 
 export interface EngineInfo {
   readonly path: string
@@ -16,7 +14,7 @@ export interface EngineInfo {
   readonly supported: boolean
 }
 
-export interface ResolveInput {
+interface ResolveInput {
   readonly packageRoot: string
   readonly optionPath?: string
   /** The plugin cache; a downloaded, pinned engine is looked up in `<cacheRoot>/native/…` (release.ts). */

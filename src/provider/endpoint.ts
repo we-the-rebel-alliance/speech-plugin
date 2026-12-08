@@ -7,9 +7,9 @@
 // an extra 1.2 s while the utterance is still short, for a mid-thought pause. The noise floor adapts on every frame
 // that is not voiced: it falls fast and rises slowly, so speech never raises it.
 
-export type EndpointState = "listening" | "speech" | "pause" | "end" | "no-speech"
+type EndpointState = "listening" | "speech" | "pause" | "end" | "no-speech"
 
-export interface EndpointOptions {
+interface EndpointOptions {
   readonly frameMs?: number
   readonly endpointSilenceMs?: number
   readonly thinkingPauseMs?: number
@@ -26,7 +26,7 @@ export interface EndpointOptions {
   readonly initialFloorDbfs?: number
 }
 
-export const DEFAULT_ENDPOINT: Required<Omit<EndpointOptions, "initialFloorDbfs">> = {
+const DEFAULT_ENDPOINT: Required<Omit<EndpointOptions, "initialFloorDbfs">> = {
   frameMs: 20,
   endpointSilenceMs: 700,
   thinkingPauseMs: 1200,

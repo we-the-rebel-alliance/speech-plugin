@@ -8,8 +8,11 @@ src/tui.tsx             terminal UI part: the window, the keymap, dictation and 
 src/handlers/           status, doctor and speak (preview and commit): schemas, answers, and the next step
 src/provider/           Aurum: the sidecar, the recorder, the player, models, the doctor, the pinned release
 src/dictation/          the one dictation flow and its pure state machine
+src/commands.ts         /speech-status and /speech-install, outside the method surface
 src/options.ts          the plugin's options, with the manifest's defaults
+src/constants.ts        the plugin and terminal UI ids, and the dictation key default
 src/manifest.ts         the capabilities manifest and the version, inlined at build time
+src/redact.ts           one line of external text, cut, with its credentials removed
 src/skills.ts           reads skills/speech/SKILL.md and registers it through ctx.skill
 ```
 

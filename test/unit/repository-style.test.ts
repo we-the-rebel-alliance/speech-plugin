@@ -38,6 +38,11 @@ const LEGACY: readonly { readonly what: string; readonly pattern: RegExp }[] = [
   { what: "history", pattern: /\b(?:split from|formerly|moved from|renamed from)\b/i },
 ]
 
+/** A TypeScript file without its comments, so a name in a comment is not read as a reader of it. */
+function stripComments(text: string): string {
+  return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")
+}
+
 /** The prose of a file: code blocks, HTML comments and inline code say nothing about a legacy word. */
 function prose(text: string): string {
   return text
@@ -473,5 +478,35 @@ describe("the repository style", () => {
     expect(exists(".npmrc")).toBe(false)
     const workflows = treeFiles(".github/workflows").map(read).join("\n")
     expect(workflows).not.toContain("npm publish")
+  })
+
+  test("every export in src is read outside the file that declares it", () => {
+    // Greenfield: a name that nothing else reads is dead weight in a bundle the host loads, or a seam kept for nobody.
+    // A declaration exported only for its own file is not an export at all: it loses `export` and stays local.
+    const sources = treeFiles("src").filter((path) => /\.tsx?$/.test(path))
+    const texts = new Map(
+      [...sources, ...treeFiles("test"), ...treeFiles("scripts")]
+        .filter((path) => /\.(?:tsx?|mjs)$/.test(path))
+        .map((path) => [path, stripComments(read(path))]),
+    )
+    const readers = (name: string, own: string) =>
+      [...texts.keys()].filter((path) => path !== own && new RegExp(`\\b${name}\\b`).test(texts.get(path)!))
+    const orphans: string[] = []
+    for (const path of sources) {
+      const text = texts.get(path)!
+      for (const match of text.matchAll(
+        /^export\s+(?:default\s+)?(?:declare\s+)?(?:async\s+)?(?:const|function|class|interface|type|let)\s+([A-Za-z0-9_]+)/gm,
+      )) {
+        const name = match[1]!
+        if (readers(name, path).length === 0) orphans.push(`${path}: ${name}`)
+      }
+      for (const match of text.matchAll(/^export\s+\{([^}]*)\}/gm)) {
+        for (const part of match[1]!.split(",")) {
+          const name = part.trim().split(/\s+as\s+/).pop()?.trim() ?? ""
+          if (name !== "" && readers(name, path).length === 0) orphans.push(`${path}: ${name}`)
+        }
+      }
+    }
+    expect(orphans).toEqual([])
   })
 })
