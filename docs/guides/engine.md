@@ -22,9 +22,10 @@ The engine and the models live under the platform cache folder, in `speech-plugi
 - macOS: `~/Library/Caches/speech-plugin`
 - Linux: `${XDG_CACHE_HOME:-~/.cache}/speech-plugin`
 
-`<cache>/engine` holds the models in the layout Aurum expects (`models/` and `tts/`) and is passed to every engine
-command as `--cache-dir`. The engine itself goes under `<cache>/native/<tag>/aurum/<platform>/`. Deleting the folder
-removes the engine and the models, and the next install downloads them again.
+`<cache>/engine` holds the models in the layout Aurum expects (`models/` and `tts/`) and is passed to the engine commands
+that read them (`converse --stdio`, `record` and `doctor`) as `--cache-dir`. The engine itself goes under
+`<cache>/native/<tag>/aurum/<platform>/`. Deleting the folder removes the engine and the models, and the next install
+downloads them again.
 
 ## Overrides
 
@@ -39,8 +40,9 @@ removes the engine and the models, and the next install downloads them again.
 
 `/speech-install`, or the window's install with `i`, asks once and names the files, the total size and the hosts. Then it
 downloads the engine from the upstream Aurum release and each model from the host its pin names, following at most
-three redirects on that host. A redirect away from the pinned host is refused. Every file is checked against its size
-and SHA-256, and a mismatch is discarded and reported; it never runs. Installs serialise on a lock file. Once an
+three redirects (a model pinned at `huggingface.co` may follow one to its own CDN under `hf.co`). A redirect anywhere
+else is refused. Every file is checked against its size and SHA-256, and a mismatch is discarded and reported; it never
+runs. Installs serialise on a lock file. Once an
 install completes, the provider refreshes its engine resolution lazily so `speak`, `doctor` and TUI dictation work
 immediately without reloading OpenCode.
 
