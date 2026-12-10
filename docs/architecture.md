@@ -84,9 +84,10 @@ a crashed host leaves no temporary microphone WAVs behind.
 ## The models
 
 Models are downloaded, never shipped. `manifest/models.json` pins each file by exact size, SHA-256 and revision. Files
-live under `<cache>/engine/{models,tts}`, the layout Aurum expects, and that folder is passed to every engine command as
-`--cache-dir`, so the file `/speech-install` writes is the file the sidecar reads. Each role's files are hashed again
-before the engine first reads them. `assetsDir` takes precedence for a pre-seeded install and forbids downloading.
+live under `<cache>/engine/{models,tts}`, the layout Aurum expects, and that folder is passed to the engine commands that
+read them (`converse --stdio`, `record` and `doctor`) as `--cache-dir`, so the file `/speech-install` writes is the file
+the sidecar reads. Each role's files are hashed again before the engine first reads them. `assetsDir` takes precedence
+for a pre-seeded install and forbids downloading.
 
 ## Status and doctor
 

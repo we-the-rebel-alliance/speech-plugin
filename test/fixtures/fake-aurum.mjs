@@ -62,11 +62,6 @@ if (args[0] === "doctor") {
   process.exit(0)
 }
 
-if (args[0] === "models" || (args[0] === "tts" && args[1] === "models")) {
-  process.stdout.write(JSON.stringify({ models: [] }) + "\n")
-  process.exit(0)
-}
-
 if (args[0] === "play") {
   const path = args[1]
   log("play", { path })
@@ -140,7 +135,7 @@ if (args[0] === "converse") {
   process.on("exit", () => log("converse-exit", {}))
   if (process.env.FAKE_AURUM_IGNORE_TERM === "1") process.on("SIGTERM", () => undefined)
   const reader = (await import("node:readline")).createInterface({ input: process.stdin })
-  const caps = (process.env.FAKE_AURUM_CAPS ?? "transcribe,synthesize,abort,long_audio,synthesize_speaking_rate").split(",")
+  const caps = ["transcribe", "synthesize", "abort", "long_audio", "synthesize_speaking_rate"]
   const ready = JSON.stringify({ v: 1, type: "ready", stt_provider: "local", tts_provider: "local", caps })
   const readyFile = process.env.FAKE_AURUM_READY_DELAY_FILE
   const readyDelay = readyFile !== undefined && existsSync(readyFile)
@@ -149,8 +144,6 @@ if (args[0] === "converse") {
   const publishReady = () => {
     log("ready-event", {})
     process.stdout.write(`${ready}\n`)
-    const exitAfter = Number(process.env.FAKE_AURUM_EXIT_AFTER_READY_MS ?? 0)
-    if (exitAfter > 0) setTimeout(() => process.exit(0), exitAfter)
   }
   if (readyDelay > 0) setTimeout(publishReady, readyDelay)
   else publishReady()
@@ -179,7 +172,7 @@ if (args[0] === "converse") {
       writeFileSync(command.path, voice)
       const rate = typeof command.speaking_rate === "number" ? command.speaking_rate : 1
       setTimeout(() => {
-        const event = JSON.stringify({ v: 1, type: "synthesized", path: command.path, duration_ms: Math.round(1200 / rate), provider: "local", model: "kitten", voice: process.env.FAKE_AURUM_VOICE ?? "Luna", sample_rate_hz: RATE })
+        const event = JSON.stringify({ v: 1, type: "synthesized", path: command.path, duration_ms: Math.round(1200 / rate), provider: "local", model: "kitten", voice: "Luna", sample_rate_hz: RATE })
         log("synthesized-event", { path: command.path })
         process.stdout.write(`${event}\n`)
       }, delayMs())
