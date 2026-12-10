@@ -23,7 +23,7 @@ refused with `OPTIONS_INVALID` at setup, and no option value is echoed in an err
 
 ## Examples
 
-The defaults read every tool aloud without asking, and dictation sends on pause:
+The defaults let every method run without asking and do not read replies aloud, and dictation sends on pause:
 
 ```jsonc
 {
@@ -71,10 +71,10 @@ The engine and the models live under the platform cache folder, in the folder `s
 - macOS: `~/Library/Caches/speech-plugin`
 - Linux: `${XDG_CACHE_HOME:-~/.cache}/speech-plugin`
 
-`<cache>/engine` holds the models in the layout Aurum expects (`models/` and `tts/`) and is passed to every engine
-command as `--cache-dir`. The pinned engine itself goes under `<cache>/native/<tag>/aurum/<platform>/`, where `<tag>` is
-the upstream Aurum tag in `manifest/aurum.json`. Deleting the folder removes the engine and the models; the next install
-downloads them again.
+`<cache>/engine` holds the models in the layout Aurum expects (`models/` and `tts/`) and is passed to the recorder,
+the sidecar and the doctor as `--cache-dir`. The pinned engine itself goes under
+`<cache>/native/<tag>/aurum/<platform>/`, where `<tag>` is the upstream Aurum tag in `manifest/aurum.json`. Deleting the
+folder removes the engine and the models; the next install downloads them again.
 
 ## The engine overrides
 

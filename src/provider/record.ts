@@ -10,8 +10,6 @@ interface RecorderOptions {
   /** The engine cache, passed through as `--cache-dir`. */
   readonly cacheDir?: string
   readonly env?: Readonly<Record<string, string | undefined>>
-  /** How long a graceful stop may take before the child is terminated. */
-  readonly stopMs?: number
   /** Called once the recorder has ended, however it ended, so its owner can clear its reference. */
   readonly onEnd?: () => void
 }
@@ -119,7 +117,7 @@ export class Recorder {
     this.stopped = true
     if (child !== undefined && child.exitCode === null) {
       child.kill("SIGINT")
-      const grace = this.options.stopMs ?? STOP_MS
+      const grace = STOP_MS
       const terminate = setTimeout(() => {
         if (child.exitCode === null) child.kill("SIGTERM")
       }, grace)

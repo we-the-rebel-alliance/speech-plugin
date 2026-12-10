@@ -20,9 +20,6 @@ const FRAME_MS = 20
 export interface WavInfo {
   readonly sampleRate: number
   readonly channels: number
-  readonly bits: number
-  readonly dataOffset: number
-  readonly dataBytes: number
   readonly seconds: number
   readonly peakDbfs: number
   /** Frames whose level rose above the silence gate, in milliseconds. */
@@ -81,9 +78,6 @@ export function readWav(bytes: Uint8Array): WavInfo {
       return {
         sampleRate: format.rate,
         channels: format.channels,
-        bits: format.bits,
-        dataOffset: body,
-        dataBytes: length,
         seconds: length / (WIRE_RATE * 2),
         peakDbfs: peak === 0 ? -Infinity : 20 * Math.log10(peak),
         voicedMs: voicedFrames * FRAME_MS,
