@@ -7,8 +7,8 @@ npm ci --ignore-scripts
 npm run check
 ```
 
-`npm run check` is the local gate, in the order CI runs it. CI adds the site build and the brand guard as their own
-jobs after it:
+`npm run check` is the local gate, and the table lists its steps in order. CI runs the same steps plus the site build
+and the brand guard, each as its own job:
 
 | Step | What it proves |
 | --- | --- |

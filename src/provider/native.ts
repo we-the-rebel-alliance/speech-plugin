@@ -57,8 +57,6 @@ export interface NativeOptions {
   readonly signal?: AbortSignal
   /** The network seam. Tests pass a fake; the default is the global fetch. */
   readonly fetchImpl?: typeof fetch
-  /** Longest silence, in milliseconds, before a download is abandoned. */
-  readonly stallMs?: number
 }
 
 const HEX64 = /^[a-f0-9]{64}$/
@@ -211,7 +209,7 @@ export async function installNative(options: NativeOptions): Promise<{ path: str
 async function download(options: NativeOptions, entry: NativeAsset, path: string): Promise<void> {
   const stall = new AbortController()
   const request = options.signal ? AbortSignal.any([options.signal, stall.signal]) : stall.signal
-  const limit = options.stallMs ?? DEFAULT_STALL_MS
+  const limit = DEFAULT_STALL_MS
   let watchdog = setTimeout(() => stall.abort(), limit)
   const reset = () => {
     clearTimeout(watchdog)

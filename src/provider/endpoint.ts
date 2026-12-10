@@ -22,10 +22,9 @@ interface EndpointOptions {
   readonly maxThresholdDbfs?: number
   readonly minSpeechMs?: number
   readonly pauseMs?: number
-  readonly initialFloorDbfs?: number
 }
 
-const DEFAULT_ENDPOINT: Required<Omit<EndpointOptions, "initialFloorDbfs">> = {
+const DEFAULT_ENDPOINT: Required<EndpointOptions> = {
   frameMs: 20,
   endpointSilenceMs: 700,
   thinkingPauseMs: 1200,
@@ -44,7 +43,7 @@ const DEFAULT_ENDPOINT: Required<Omit<EndpointOptions, "initialFloorDbfs">> = {
 const FLOOR_MIN_DBFS = -100
 
 export class Endpointer {
-  private readonly options: Required<Omit<EndpointOptions, "initialFloorDbfs">>
+  private readonly options: Required<EndpointOptions>
   private floor: number
   private threshold: number
   private elapsedMs = 0
@@ -55,14 +54,9 @@ export class Endpointer {
   private current: EndpointState = "listening"
 
   constructor(options: EndpointOptions = {}) {
-    const { initialFloorDbfs, ...rest } = options
-    this.options = { ...DEFAULT_ENDPOINT, ...rest }
+    this.options = { ...DEFAULT_ENDPOINT, ...options }
     this.floor = this.options.maxThresholdDbfs - this.options.speechMarginDb
     this.threshold = this.options.maxThresholdDbfs
-    if (initialFloorDbfs !== undefined && Number.isFinite(initialFloorDbfs)) {
-      this.floor = Math.max(FLOOR_MIN_DBFS, initialFloorDbfs)
-      this.threshold = this.thresholdFor(this.floor)
-    }
   }
 
   get state(): EndpointState {

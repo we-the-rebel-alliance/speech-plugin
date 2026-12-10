@@ -10569,14 +10569,9 @@ var Endpointer = class {
   silenceMs = 0;
   current = "listening";
   constructor(options = {}) {
-    const { initialFloorDbfs, ...rest } = options;
-    this.options = { ...DEFAULT_ENDPOINT, ...rest };
+    this.options = { ...DEFAULT_ENDPOINT, ...options };
     this.floor = this.options.maxThresholdDbfs - this.options.speechMarginDb;
     this.threshold = this.options.maxThresholdDbfs;
-    if (initialFloorDbfs !== void 0 && Number.isFinite(initialFloorDbfs)) {
-      this.floor = Math.max(FLOOR_MIN_DBFS, initialFloorDbfs);
-      this.threshold = this.thresholdFor(this.floor);
-    }
   }
   get state() {
     return this.current;
@@ -10995,8 +10990,9 @@ function doctorStateOf(facts, engine, hostVersion) {
   if (!engine.supported) return "failed";
   return "ready";
 }
-function problemsOf2(facts, probe, engine) {
+function problemsOf2(facts, engine) {
   const problems = [...facts.problems ?? []];
+  const probe = facts.probe;
   if (facts.engineError !== void 0) problems.push(nextStepText(facts.engineError.message));
   if (probe !== void 0 && !probe.compatible) problems.push(nextStepText(NEXT_STEPS.ENGINE_INCOMPATIBLE));
   if (engine !== void 0 && !engine.verified && engine.source === "download") problems.push(nextStepText(NEXT_STEPS.ENGINE_UNVERIFIED));
@@ -11004,7 +11000,6 @@ function problemsOf2(facts, probe, engine) {
   return problems;
 }
 function buildDoctor(input, facts, unguardedAgents2) {
-  const derived2 = { ...facts, options: input.options, keybind: input.keybind };
   const engine = facts.engine;
   const host2 = input.manifest.plugin.host;
   const stt = modelOf(facts.models, "stt");
@@ -11019,7 +11014,7 @@ function buildDoctor(input, facts, unguardedAgents2) {
       range: host2.opencode,
       tested: host2.tested.includes(input.hostVersion)
     },
-    state: doctorStateOf(derived2, engine, input.hostVersion),
+    state: doctorStateOf(facts, engine, input.hostVersion),
     engine: {
       installed: engine !== void 0,
       version: facts.probe?.version ?? engine?.version ?? null,
@@ -11056,8 +11051,8 @@ function buildDoctor(input, facts, unguardedAgents2) {
       transcriptHistory: input.options.keepTranscripts
     },
     unguardedAgents: [...unguardedAgents2],
-    nextStep: nextStepOf(derived2, engine, stt, tts),
-    problems: problemsOf2(derived2, facts.probe, engine)
+    nextStep: nextStepOf(facts, engine, stt, tts),
+    problems: problemsOf2(facts, engine)
   };
 }
 function formatDoctor(answer) {
@@ -11574,7 +11569,7 @@ async function installNative(options) {
 async function download(options, entry, path) {
   const stall = new AbortController();
   const request = options.signal ? AbortSignal.any([options.signal, stall.signal]) : stall.signal;
-  const limit = options.stallMs ?? DEFAULT_STALL_MS;
+  const limit = DEFAULT_STALL_MS;
   let watchdog = setTimeout(() => stall.abort(), limit);
   const reset = () => {
     clearTimeout(watchdog);
@@ -12119,7 +12114,7 @@ var Recorder = class {
     this.stopped = true;
     if (child !== void 0 && child.exitCode === null) {
       child.kill("SIGINT");
-      const grace = this.options.stopMs ?? STOP_MS;
+      const grace = STOP_MS;
       const terminate = setTimeout(() => {
         if (child.exitCode === null) child.kill("SIGTERM");
       }, grace);
@@ -12308,7 +12303,6 @@ var AurumSidecar = class {
       }
       this.ready = {
         sttProvider: typeof event.stt_provider === "string" ? event.stt_provider : "local",
-        ttsProvider: typeof event.tts_provider === "string" ? event.tts_provider : "local",
         caps
       };
       if (this.readyTimer !== void 0) {
@@ -12581,9 +12575,6 @@ function readWav(bytes) {
       return {
         sampleRate: format.rate,
         channels: format.channels,
-        bits: format.bits,
-        dataOffset: body,
-        dataBytes: length,
         seconds: length / (WIRE_RATE * 2),
         peakDbfs: peak === 0 ? -Infinity : 20 * Math.log10(peak),
         voicedMs: voicedFrames * FRAME_MS
@@ -12776,7 +12767,7 @@ var SpeechEngine = class {
     }
     const info = readWav(bytes);
     if (info.seconds > 120) throw new EngineError("AUDIO_TOO_LONG", "The recording is longer than 120 seconds.");
-    return { ...info, bytes: bytes.byteLength };
+    return info;
   }
   /** Refuses audio beyond Aurum's live limit unless the build advertises `long_audio`. */
   assertLength(sidecar, seconds) {
@@ -12787,13 +12778,13 @@ var SpeechEngine = class {
   /** Transcribes a WAV path. Silent audio never reaches the model. */
   async transcribeFile(path) {
     const wav = await this.inspectWav(path);
-    if (isSilent(wav)) return { text: "", silent: true, provider: "local", model: this.options.model, wav };
+    if (isSilent(wav)) return { text: "", silent: true };
     const sidecar = await this.ensureSidecar("stt");
     if (this.disposed) throw new EngineError("CANCELLED", "The engine has been shut down.");
     this.assertLength(sidecar, wav.seconds);
     try {
       const result = await sidecar.transcribe(path);
-      return { ...result, silent: false, wav };
+      return { text: result.text, silent: false };
     } catch (error2) {
       if (error2 instanceof EngineError && error2.code === "TIMEOUT") this.retireIfOwned(sidecar);
       throw error2;

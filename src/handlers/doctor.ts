@@ -4,7 +4,7 @@ import { hostInRange } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import type { Options } from "../options.js"
 import type { EngineFacts, Provider } from "../provider/create.js"
 import type { InspectedAsset } from "../provider/assets.js"
-import type { EngineInfo, EngineProbe } from "../provider/binary.js"
+import type { EngineInfo } from "../provider/binary.js"
 import type { EngineError } from "../provider/errors.js"
 import { NEXT_STEPS } from "../provider/errors.js"
 import { cut, oneLine, shortReason } from "../redact.js"
@@ -72,12 +72,6 @@ export interface DoctorInput {
   readonly hostVersion: string
 }
 
-/** The facts `doctor` and `status` share, from the provider and the person's options. */
-interface DerivedFacts extends EngineFacts {
-  readonly options: Options
-  readonly keybind: string
-}
-
 const modelOf = (models: readonly InspectedAsset[] | undefined, role: string) => models?.find((asset) => asset.role === role)
 
 const view = (asset: InspectedAsset | undefined): ModelView | null =>
@@ -92,7 +86,7 @@ const nextStepText = (text: string): string => cut(oneLine(shortReason(text) ?? 
  * The one next action: install the engine, install the models, grant the microphone, doctor a failure, or nothing.
  * The order follows what blocks the next thing a person would try.
  */
-function nextStepOf(facts: DerivedFacts, engine: EngineInfo | undefined, stt: InspectedAsset | undefined, tts: InspectedAsset | undefined): string | null {
+function nextStepOf(facts: EngineFacts, engine: EngineInfo | undefined, stt: InspectedAsset | undefined, tts: InspectedAsset | undefined): string | null {
   const failure: EngineError | undefined = facts.engineError
   if (failure !== undefined) return nextStepText(failure.next)
   if (facts.problems !== undefined && facts.problems.length > 0) return nextStepText(facts.problems[0]!)
@@ -121,7 +115,7 @@ function nextStepOf(facts: DerivedFacts, engine: EngineInfo | undefined, stt: In
 }
 
 /** The one status state, derived from the same facts: an absent optional engine is not an error. */
-function doctorStateOf(facts: DerivedFacts, engine: EngineInfo | undefined, hostVersion: string): DoctorState {
+function doctorStateOf(facts: EngineFacts, engine: EngineInfo | undefined, hostVersion: string): DoctorState {
   if (hostVersion !== "" && !hostInRange(hostVersion)) return "host_untested"
   const failure = facts.engineError
   if (failure !== undefined && failure.missing !== "not-installed") return "failed"
@@ -133,8 +127,9 @@ function doctorStateOf(facts: DerivedFacts, engine: EngineInfo | undefined, host
 }
 
 /** The problems list: one redacted line each, newest cause first. */
-function problemsOf(facts: DerivedFacts, probe: EngineProbe | undefined, engine: EngineInfo | undefined): readonly string[] {
+function problemsOf(facts: EngineFacts, engine: EngineInfo | undefined): readonly string[] {
   const problems: string[] = [...(facts.problems ?? [])]
+  const probe = facts.probe
   if (facts.engineError !== undefined) problems.push(nextStepText(facts.engineError.message))
   if (probe !== undefined && !probe.compatible) problems.push(nextStepText(NEXT_STEPS.ENGINE_INCOMPATIBLE!))
   if (engine !== undefined && !engine.verified && engine.source === "download") problems.push(nextStepText(NEXT_STEPS.ENGINE_UNVERIFIED!))
@@ -144,7 +139,6 @@ function problemsOf(facts: DerivedFacts, probe: EngineProbe | undefined, engine:
 
 /** The doctor answer, from the provider's facts and the person's options. */
 export function buildDoctor(input: DoctorInput, facts: EngineFacts, unguardedAgents: readonly string[]): DoctorAnswer {
-  const derived: DerivedFacts = { ...facts, options: input.options, keybind: input.keybind }
   const engine = facts.engine
   const host = input.manifest.plugin.host
   const stt = modelOf(facts.models, "stt")
@@ -159,7 +153,7 @@ export function buildDoctor(input: DoctorInput, facts: EngineFacts, unguardedAge
       range: host.opencode,
       tested: host.tested.includes(input.hostVersion),
     },
-    state: doctorStateOf(derived, engine, input.hostVersion),
+    state: doctorStateOf(facts, engine, input.hostVersion),
     engine: {
       installed: engine !== undefined,
       version: facts.probe?.version ?? engine?.version ?? null,
@@ -199,8 +193,8 @@ export function buildDoctor(input: DoctorInput, facts: EngineFacts, unguardedAge
       transcriptHistory: input.options.keepTranscripts,
     },
     unguardedAgents: [...unguardedAgents],
-    nextStep: nextStepOf(derived, engine, stt, tts),
-    problems: problemsOf(derived, facts.probe, engine),
+    nextStep: nextStepOf(facts, engine, stt, tts),
+    problems: problemsOf(facts, engine),
   }
 }
 

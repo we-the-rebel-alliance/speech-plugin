@@ -22,9 +22,9 @@ The engine and the models live under the platform cache folder, in `speech-plugi
 - macOS: `~/Library/Caches/speech-plugin`
 - Linux: `${XDG_CACHE_HOME:-~/.cache}/speech-plugin`
 
-`<cache>/engine` holds the models in the layout Aurum expects (`models/` and `tts/`) and is passed to every engine
-command as `--cache-dir`. The engine itself goes under `<cache>/native/<tag>/aurum/<platform>/`. Deleting the folder
-removes the engine and the models, and the next install downloads them again.
+`<cache>/engine` holds the models in the layout Aurum expects (`models/` and `tts/`) and is passed to the recorder,
+the sidecar and the doctor as `--cache-dir`. The engine itself goes under `<cache>/native/<tag>/aurum/<platform>/`.
+Deleting the folder removes the engine and the models, and the next install downloads them again.
 
 ## Overrides
 

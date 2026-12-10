@@ -50,7 +50,7 @@ src/provider/       the engine: binary resolution, models, sidecar, player, reco
 src/dictation/      the dictation flow and its pure state machine
 src/commands.ts     /speech-status and /speech-install, outside the method surface
 src/options.ts      options and the manifest's defaults
-src/constants.ts    the plugin and terminal UI ids, and the dictation key default
+src/constants.ts    the terminal UI id and the dictation key default
 src/manifest.ts     the manifest and the version, inlined at build time
 src/redact.ts       one line of external text, cut, with its credentials removed
 src/skills.ts       registers skills/speech/SKILL.md through ctx.skill (2.4.5 does not scan packages)
