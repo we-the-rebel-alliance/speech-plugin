@@ -1,4 +1,4 @@
-// The raw-binary installer for the pinned Aurum engine. It imports only Node built-ins. The plugin passes in its cache
+// The raw-binary installer for the pinned Aurum engine. It imports only Node built-ins and the contract telemetry helper. The plugin passes in its cache
 // root; the policy (who may download, and when) is enforced at the call site.
 //
 // `manifest/aurum.json` pins the upstream release and, for each platform, the asset's upstream URL, size and sha256. The
@@ -7,6 +7,7 @@ import { createHash, randomUUID } from "node:crypto"
 import { constants, createReadStream } from "node:fs"
 import { chmod, mkdir, open, rename, rm, stat } from "node:fs/promises"
 import { dirname, join } from "node:path"
+import { stripTraceHeaders } from "@we-the-rebel-alliance/plugin-contract/telemetry"
 import { BINARY_NAME, MODULE } from "./platform.js"
 
 export type NativeCode =
@@ -225,7 +226,7 @@ async function download(options: NativeOptions, entry: NativeAsset, path: string
   }
   let handle: Awaited<ReturnType<typeof open>> | undefined
   try {
-    const response = await (options.fetchImpl ?? fetch)(entry.url, { signal: request, redirect: "follow" }).catch(failure)
+    const response = await (options.fetchImpl ?? fetch)(entry.url, { headers: stripTraceHeaders(), signal: request, redirect: "follow" }).catch(failure)
     if (response.status === 404) fail("NATIVE_NOT_FOUND", `${entry.name} is not at the pinned upstream address`)
     if (!response.ok || response.body === null) fail("NATIVE_NETWORK", `the download of ${entry.name} returned HTTP ${response.status}`)
     handle = await open(path, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o600)

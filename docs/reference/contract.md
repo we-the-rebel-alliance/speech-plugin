@@ -46,8 +46,8 @@ downloads each from its pin in `manifest/`.
 
 ## Consumes
 
-- **`plugin-contract` v0.4.3**, the contract and the kit: tag `v0.4.3`, resolved to commit
-  `a1c2ddc6f4337d061285081cb70a884ce8891f90` in `package-lock.json`. It is a devDependency that the build bundles into
+- **`plugin-contract` v0.5.0**, the contract and the kit: tag `v0.5.0`, resolved to commit
+  `998140ecede77730e394dbde4dbdbc5fdb253557` in `package-lock.json`. It is a devDependency that the build bundles into
   the committed `dist/`, so an install has no runtime dependency. It carries the final declined-change refusal: a
   refused `speak` tells the agent the person declined it and not to try another way.
 - **OpenCode's plugin API 2.4.5**, tested within `>=2.4.1 <2.5.0`, through `@opencode/plugin` 2.4.5 from npm, pinned

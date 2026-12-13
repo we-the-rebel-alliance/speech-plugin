@@ -108,14 +108,14 @@ describe("speech in the embedded 2.4.5 host", () => {
         return checked.value
       })
     const typeOf = new Map(events.flatMap((event) => {
-      const method = event.data["method"]?.value
+      const method = event.data["method"]
       return typeof method === "string" ? [[method, event.type] as const] : []
     }))
-    expect(typeOf.get("status")).toBe("plugin.read.v1")
-    expect(typeOf.get("plan_speak")).toBe("plugin.plan.v1")
-    expect(typeOf.get("speak")).toBe("plugin.refused.v1")
+    expect(typeOf.get("status")).toBe("plugin.read@1")
+    expect(typeOf.get("plan_speak")).toBe("plugin.plan@1")
+    expect(typeOf.get("speak")).toBe("plugin.refused@1")
     expect(events.filter((event) => !event.source.startsWith(`plugin://${manifest.plugin.name}/`))).toEqual([])
-    const refused = events.find((event) => event.type === "plugin.refused.v1")
-    expect(refused?.data["outcome"]?.value).toBe("PERMISSION_DENIED")
+    const refused = events.find((event) => event.type === "plugin.refused@1")
+    expect(refused?.data["outcome"]).toBe("PERMISSION_DENIED")
   }, 120_000)
 })
