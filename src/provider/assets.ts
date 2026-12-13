@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto"
 import { constants } from "node:fs"
 import { open, mkdir, rename, rm, stat, unlink } from "node:fs/promises"
 import { dirname, join } from "node:path"
+import { stripTraceHeaders } from "@we-the-rebel-alliance/plugin-contract/telemetry"
 import { EngineError } from "./errors.js"
 
 type AssetRole = "stt" | "tts-model" | "tts-voices" | "tts-config"
@@ -219,7 +220,7 @@ export class ModelStore {
     const pinned = new URL(asset.url)
     let url = pinned
     for (let hop = 0; hop <= REDIRECTS; hop += 1) {
-      const response = await (this.input.fetchImpl ?? fetch)(url, { signal, redirect: "manual" })
+      const response = await (this.input.fetchImpl ?? fetch)(url, { headers: stripTraceHeaders(), signal, redirect: "manual" })
       if (![301, 302, 303, 307, 308].includes(response.status)) return response
       const location = response.headers.get("location")
       if (location === null) throw new EngineError("MODEL_DOWNLOAD_FAILED", `Downloading ${asset.file} was redirected without a location.`)

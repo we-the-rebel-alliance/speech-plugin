@@ -32,6 +32,7 @@ export default Plugin.define({
         ctx,
         manifest,
         createHandlers({ provider, manifest, version: VERSION, options, keybind, hostVersion }),
+        { telemetry: { version: VERSION } },
       )
       stops.push(() => registration.dispose())
       const skills = await registerSkills(ctx)

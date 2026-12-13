@@ -1,5 +1,8 @@
 # Changelog
 
+- Unreleased: `plugin-contract` moves to `v0.5.0`, commit `998140ecede77730e394dbde4dbdbc5fdb253557`, passing
+  `{ telemetry: { version: VERSION } }` to `register(...)` and stripping trace headers on external asset downloads.
+
 ## [0.0.5] - 2026-12-08
 
 ### Changed

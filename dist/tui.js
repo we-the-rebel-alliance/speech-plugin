@@ -14,10 +14,10 @@ import { Plugin } from "@opencode/plugin/tui";
 import { TextAttributes } from "@opentui/core";
 import { createSignal } from "solid-js";
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-23XGCXP4.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-CCZIVGZL.js
 var MAX_CURSOR_LENGTH = 1024;
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-PLIGXT35.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-QGBHBWMH.js
 var CREDENTIAL_KEYS = "api[_-]?key|apikey|access[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|client[_-]?secret|secret[_-]?key|private[_-]?key|passphrase|password|passwd|pwd|token|secret";
 var ASSIGNMENT = new RegExp(
   String.raw`(?<![A-Za-z0-9])([A-Za-z0-9_.-]*?(${CREDENTIAL_KEYS}))["']?((?:[ \t]+(?:is|was))?[ \t]*[:=][ \t]*(?:\r?\n[ \t]*)?)(?:"([^"\n]*)"|'([^'\n]*)'|` + "`([^`\\n]*)`" + String.raw`|([^\s,;&]+))`,
@@ -27,7 +27,7 @@ var PROSE_WORDS = new Set(
   "a an the is are was were be been must should shall will can may not no never always every each at least most of to in on for and or with by from via see use uses used set stored managed rotated rotate required policy characters chars minimum maximum change changed expires expire reset same as one this that it its".split(" ")
 );
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-2QQ36JYW.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-SLGW2JRE.js
 var MANIFEST_VERSION = 1;
 var OPENCODE_RANGE = ">=2.4.1 <2.5.0";
 var TESTED_OPENCODE = "2.4.5";
@@ -50,6 +50,7 @@ var TOOL_LIST_EVENTS = ["sign_in", "sign_out", "account_change", "credential_ref
 var MAX_BYTES_LIMIT = 1048576;
 var SERVICE_ID_MAX = 128;
 var SERVICE_LABEL_MAX = 64;
+var SERVICE_NAME_MAX = 64;
 var OWNER_ORGS_LIMIT = 5;
 var THUMBNAIL_URL_MAX = 2048;
 var DETAIL_FIELDS = ["external_id", "kind", "occurred_at", "url", "thread", "actors", "labels", "hash"];
@@ -355,14 +356,14 @@ var ERROR_CODES = [
   "UNAVAILABLE"
 ];
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-Z2HZIRBK.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-XHLKZLCA.js
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WCYLXFXK.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-QRRIK3CO.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -3403,14 +3404,14 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
     const shape = zod.def.shape;
     const propValues = {};
     for (const key in shape) {
-      const field2 = shape[key]._zod;
-      if (field2.values) {
+      const field = shape[key]._zod;
+      if (field.values) {
         if (!Object.prototype.hasOwnProperty.call(propValues, key)) {
           assignProp(propValues, key, /* @__PURE__ */ new Set());
         }
-        for (const v of field2.values)
+        for (const v of field.values)
           propValues[key].add(v);
-        if (field2.optin !== void 0)
+        if (field.optin !== void 0)
           propValues[key].add(void 0);
       }
     }
@@ -7041,8 +7042,8 @@ var objectProcessor = (schema, ctx, _json, params) => {
   }
   const requiredKeys = [];
   for (const key of Object.keys(shape)) {
-    const field2 = def.shape[key];
-    if (ctx.io === "input" ? inputOptin(field2) === void 0 : field2._zod.optout === void 0) {
+    const field = def.shape[key];
+    if (ctx.io === "input" ? inputOptin(field) === void 0 : field._zod.optout === void 0) {
       requiredKeys.push(key);
     }
   }
@@ -9741,7 +9742,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4RNXXYWX.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LWGPV2QF.js
 function pathText(path) {
   if (path.length === 0) return "the value";
   return path.map((part, index) => typeof part === "number" ? `[${part}]` : index === 0 ? String(part) : `.${String(part)}`).join("");
@@ -9771,7 +9772,7 @@ function validator(name, schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-PQKRJJSL.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-VWCUGZ54.js
 var text = (max) => string2().max(max);
 var httpsUrl = string2().max(2048).refine((value) => {
   try {
@@ -9929,7 +9930,7 @@ function inlineOutputSchema(schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WJN7IICE.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-AID7VSIK.js
 var METHOD_NAME = /^[a-z][a-z0-9_]*$/;
 var MCP_METHOD_NAME = /^mcp:(?:[A-Za-z0-9][A-Za-z0-9_.-]{0,99}|\*)$/;
 var SOURCE_ID = /^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+$/;
@@ -9938,10 +9939,13 @@ var SCOPE_KEY = /^[a-z][a-z0-9_]{0,31}$/;
 var OPERATION = /^[A-Za-z][A-Za-z0-9._-]{0,199}$/;
 var HOST = /^(?:\*\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 var SCHEME = /^[a-z][a-z0-9+.-]{0,31}$/;
+var SERVICE_NAME = /^(?!(?:mailto|tel|domain|http|https|urn|email)$)[a-z](?:[a-z0-9-]*[a-z0-9])?$/;
 var VENDOR_ID = /^[a-z][a-z0-9-]{0,31}$/;
 var DOMAIN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
 var ICON_TYPE = /^image\/[a-z0-9][a-z0-9.+-]*$/;
 var FILE_PATH = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*\.md$/;
+var CATALOGUE_PATH = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*\.json$/;
+var SHA256_HEX = /^[0-9a-f]{64}$/;
 var PRICE_PER = /^[a-z][a-z0-9-]{0,31}$/;
 var ERROR_CODE = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/;
 var PROFILE_REF = "#/options/properties/accounts/additionalProperties";
@@ -9995,9 +9999,9 @@ var egress = strictObject({
   hosts: array(egressHost).min(1).describe("Every host the plugin's code, or a binary it runs, calls to read or act. Not a host it only displays as a link."),
   authorization: array(egressHost).describe("The authorisation server and token endpoint hosts a sign-in uses. Empty when sign-in is a key.")
 }).superRefine((value, context) => {
-  for (const field2 of ["hosts", "authorization"]) {
-    if (new Set(value[field2]).size !== value[field2].length) {
-      context.addIssue({ code: "custom", path: [field2], message: "must not repeat a host" });
+  for (const field of ["hosts", "authorization"]) {
+    if (new Set(value[field]).size !== value[field].length) {
+      context.addIssue({ code: "custom", path: [field], message: "must not repeat a host" });
     }
   }
 }).describe("The hosts the plugin calls, and the authorisation server a sign-in uses. Absent: it declares none.");
@@ -10023,10 +10027,12 @@ var methodItem = strictObject({
     context.addIssue({ code: "custom", path: ["operations"], message: "must not repeat an operation" });
   }
 }).describe("One callable: a contract method, a plugin tool or a pass-through MCP tool.");
-var service = strictObject({
+var serviceProduct = strictObject({
   id: string2().min(1).max(SERVICE_ID_MAX),
   label: string2().min(1).max(SERVICE_LABEL_MAX)
-}).describe("The outside system a source belongs to. Sources with the same id are one service with one label.");
+}).describe("A product a person turns on or off, such as Gmail. Sources with the same id are one service with one label.");
+var serviceName = string2().min(1).max(SERVICE_NAME_MAX, { error: `must be at most ${SERVICE_NAME_MAX} characters` }).regex(SERVICE_NAME, { error: "must be an identity service such as slack or google: lowercase letters, digits and hyphens, starting and ending with a letter or digit, and never an address scheme such as mailto" }).describe("An identity service a source's actor ids belong to, such as slack or google.");
+var service = union([serviceName, serviceProduct]).describe("The outside system a source belongs to: a bare identity service name, or the product a person turns on or off.");
 var price = strictObject({
   per: string2().regex(PRICE_PER, { error: "must be a lowercase word such as post or call" }),
   usd: number2().finite().nonnegative()
@@ -10137,6 +10143,12 @@ var events = strictObject({
   status: strictObject({}).optional().describe("The plugin's state changed."),
   account: strictObject({}).optional().describe("An account signed in, out, or needs sign-in.")
 }).describe("The bus events the plugin emits. Each is declared with an empty object.");
+var telemetryField = strictObject({
+  catalogue: string2().min(1).max(200).regex(CATALOGUE_PATH, { error: "must be a relative JSON path inside the package, such as telemetry/catalogue.json" }).refine((value) => !value.split("/").some((segment) => segment === "." || segment === ".."), {
+    error: "must not contain . or .. path segments"
+  }).describe("Relative path inside the package to the plugin's brick telemetry catalogue."),
+  sha256: string2().regex(SHA256_HEX, { error: "must be 64 lower-case hexadecimal digits" }).optional().describe("Optional SHA-256 hex digest of the catalogue file.")
+}).describe("Optional telemetry catalogue declaration for plugin.<plugin>.<event>@<version> events.");
 var errorItem = strictObject({
   surface: _enum(ERROR_SURFACES),
   meaning: string2().min(1).max(200).refine((value) => !/[\u0000-\u001f\u007f]/.test(value), { error: "must be one line of plain text" })
@@ -10157,12 +10169,12 @@ var normalizedMCPTool = (tool) => tool.replace(/[^A-Za-z0-9_-]/g, "_").toLowerCa
 var guestToolsField = array(string2().regex(METHOD_NAME, { error: "must be a tool name such as done" })).max(64).describe("Tools a plugin's helper adds on another machine, such as the guest's done tool. They are names for T0, not methods this plugin registers.");
 var methodsField = record(methodName, methodItem).superRefine((methods, context) => {
   const wildcard2 = methods["mcp:*"];
-  for (const field2 of ["description", "input"]) {
-    if (wildcard2?.[field2] === void 0) continue;
+  for (const field of ["description", "input"]) {
+    if (wildcard2?.[field] === void 0) continue;
     context.addIssue({
       code: "custom",
-      path: ["mcp:*", field2],
-      message: `mcp:* is a wildcard and has no one tool, so it cannot carry a ${field2 === "description" ? "description" : "input schema"}; put it on an mcp:<tool> row`
+      path: ["mcp:*", field],
+      message: `mcp:* is a wildcard and has no one tool, so it cannot carry a ${field === "description" ? "description" : "input schema"}; put it on an mcp:<tool> row`
     });
   }
   const groups = /* @__PURE__ */ new Map();
@@ -10213,6 +10225,7 @@ var fieldsOf = (pluginSchema) => ({
   guestTools: { schema: guestToolsField, required: false },
   sources: { schema: sourcesField, required: true },
   actions: { schema: actionsField, required: true },
+  telemetry: { schema: telemetryField, required: false },
   events: { schema: eventsField, required: true },
   errors: { schema: errorsField, required: false }
 });
@@ -10228,120 +10241,739 @@ var top = looseObject({
   guestTools: guestToolsField.optional(),
   sources: sourcesField,
   actions: actionsField,
+  telemetry: telemetryField.optional(),
   events: eventsField,
   errors: errorsField.optional()
 });
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-RYXFJ53Z.js
-var TELEMETRY_FIELD_CLASSES = ["metadata", "personal", "content"];
-function declared(event) {
-  return /* @__PURE__ */ Object.freeze({ ...event, fields: /* @__PURE__ */ Object.freeze({ ...event.fields }) });
-}
-var CALL_FIELDS = {
-  method: { class: "metadata" },
-  method_class: { class: "metadata" },
-  effect: { class: "metadata" },
-  account: { class: "metadata" },
-  consumer: { class: "metadata" },
-  allowed_by: { class: "metadata" },
-  outcome: { class: "metadata" },
-  duration_ms: { class: "metadata" }
-};
-var ACCOUNT_FIELDS = {
-  account: { class: "metadata" },
-  state: { class: "metadata" },
-  reason: { class: "metadata", optional: true }
-};
-var TELEMETRY_CATALOGUE = /* @__PURE__ */ Object.freeze([
-  declared({
-    type: "plugin.read",
-    version: 1,
-    class: "audit",
-    note: "A read through a door returned, with the count of events and the provider's cost.",
-    fields: {
-      ...CALL_FIELDS,
-      count: { class: "metadata" },
-      cost_usd: { class: "metadata", optional: true }
-    }
-  }),
-  declared({
-    type: "plugin.plan",
-    version: 1,
-    class: "audit",
-    note: "A planning call returned a plan, without writing anything.",
-    fields: CALL_FIELDS
-  }),
-  declared({
-    type: "plugin.commit",
-    version: 1,
-    class: "audit",
-    note: "A commit ran the plan it was given.",
-    fields: CALL_FIELDS
-  }),
-  declared({
-    type: "plugin.refused",
-    version: 1,
-    class: "audit",
-    note: "A call was refused before it reached the provider; `outcome` is the contract's error-table code that explains why.",
-    fields: CALL_FIELDS
-  }),
-  declared({
-    type: "account.signed_in",
-    version: 1,
-    class: "audit",
-    note: "An account signed in and became ready.",
-    fields: ACCOUNT_FIELDS
-  }),
-  declared({
-    type: "account.signed_out",
-    version: 1,
-    class: "audit",
-    note: "An account signed out.",
-    fields: ACCOUNT_FIELDS
-  }),
-  declared({
-    type: "account.needs_sign_in",
-    version: 1,
-    class: "audit",
-    note: "An account needs a person to sign in again.",
-    fields: ACCOUNT_FIELDS
-  })
-]);
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-JENR6R2W.js
+var SUBJECT_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device"];
+var PSEUDONYM_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device", "ip", "ref"];
 var TRACEPARENT = /^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/;
-var ZERO = /^0+$/;
+var ZERO_TRACE = /^0{32}$/;
+var ZERO_SPAN = /^0{16}$/;
+var TRACESTATE_TEXT = /^[\x21-\x7e](?:[\x20-\x7e]{0,510}[\x21-\x7e])?$/;
 function isTraceparent(value) {
   if (typeof value !== "string") return false;
   const match = TRACEPARENT.exec(value);
   if (match === null) return false;
   const [, version2, traceId, spanId] = match;
-  return version2 !== "ff" && !ZERO.test(traceId) && !ZERO.test(spanId);
+  return version2 !== "ff" && !ZERO_TRACE.test(traceId) && !ZERO_SPAN.test(spanId);
 }
-var EVENT_NAME = "[a-z][a-z0-9]*(?:[._-][a-z0-9]+)+";
-var EVENT_TYPE = new RegExp(`^${EVENT_NAME}\\.v[1-9][0-9]*$`);
-var SOURCE = /^plugin:\/\/[^/\s?#]+\/[^/\s?#]+\/[^/\s?#]+$/;
-var FIELD_NAME = /^[a-z][a-z0-9_]*$/;
-var TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
-var TRACEPARENT2 = /^[\da-f]{2}-[\da-f]{32}-[\da-f]{16}-[\da-f]{2}$/;
-var SUBJECT_PART = "(?:person|agent|session|trace)=[^;=\\s]+";
-var SUBJECT = new RegExp(`^${SUBJECT_PART}(?:;${SUBJECT_PART})*$`);
-var field = strictObject({
-  class: _enum([...TELEMETRY_FIELD_CLASSES]),
-  value: json()
+function isTracestate(value) {
+  return typeof value === "string" && TRACESTATE_TEXT.test(value);
+}
+var STRIPPED_EXTERNAL_HEADERS = ["traceparent", "tracestate", "baggage", "x-request-id"];
+function stripTraceHeaders(headers) {
+  const result = new Headers(headers);
+  for (const name of STRIPPED_EXTERNAL_HEADERS) result.delete(name);
+  return result;
+}
+
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-YSP4ZL22.js
+import { isIPv4, isIPv6 } from "node:net";
+var TIME = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(?:[Zz]|([+-])(\d{2}):(\d{2}))$/;
+var NANOS_PER_SECOND = 1000000000n;
+var SECONDS_PER_DAY = 86400n;
+var NANOS_PER_DAY = SECONDS_PER_DAY * NANOS_PER_SECOND;
+var INT64_MIN = -9223372036854775808n;
+var INT64_MAX = 9223372036854775807n;
+function daysFromCivil(year, month, day) {
+  const shifted = year - (month <= 2 ? 1 : 0);
+  const era = Math.floor(shifted / 400);
+  const yearOfEra = shifted - era * 400;
+  const dayOfYear = Math.floor((153 * (month + (month > 2 ? -3 : 9)) + 2) / 5) + day - 1;
+  const dayOfEra = yearOfEra * 365 + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100) + dayOfYear;
+  return era * 146097 + dayOfEra - 719468;
+}
+function isLeapYear(year) {
+  return year % 4 === 0 && year % 100 !== 0 || year % 400 === 0;
+}
+function daysInMonth(year, month) {
+  const lengths = [31, isLeapYear(year) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return lengths[month - 1] ?? 0;
+}
+function isEventTime(time3) {
+  if (typeof time3 !== "string") return false;
+  try {
+    parseTimeToUnixNano(time3);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function parseTimeToUnixNano(time3) {
+  if (typeof time3 !== "string") throw new TypeError("telemetry: time is not text");
+  const match = TIME.exec(time3);
+  if (match === null) throw new TypeError(`telemetry: "${time3}" is not an RFC 3339 instant`);
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const hour = Number(match[4]);
+  const minute = Number(match[5]);
+  const second = Number(match[6]);
+  const fraction = match[7] ?? "";
+  const sign = match[8];
+  const offsetHour = Number(match[9] ?? "0");
+  const offsetMinute = Number(match[10] ?? "0");
+  if (month < 1 || month > 12) throw new TypeError(`telemetry: "${time3}" names a month outside 1..12`);
+  if (day < 1 || day > daysInMonth(year, month)) throw new TypeError(`telemetry: "${time3}" names a non-existent calendar day`);
+  if (hour > 23 || minute > 59 || second > 59) throw new TypeError(`telemetry: "${time3}" names a non-existent time of day`);
+  if (offsetHour > 23 || offsetMinute > 59) throw new TypeError(`telemetry: "${time3}" names an invalid offset`);
+  const offsetSeconds = sign === void 0 ? 0 : (sign === "-" ? -1 : 1) * (offsetHour * 3600 + offsetMinute * 60);
+  const seconds = BigInt(daysFromCivil(year, month, day)) * SECONDS_PER_DAY + BigInt(hour * 3600 + minute * 60 + second - offsetSeconds);
+  const nanos = BigInt(fraction.padEnd(9, "0") || "0");
+  const total = seconds * NANOS_PER_SECOND + nanos;
+  if (total < INT64_MIN || total > INT64_MAX) throw new TypeError(`telemetry: "${time3}" exceeds the signed 64-bit nanosecond range`);
+  return total;
+}
+var GENESIS_PREV_HASH = "0".repeat(64);
+var AT_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z$/;
+var ACTION_PATTERN = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
+var REQUEST_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
+var HEX64_PATTERN = /^[0-9a-f]{64}$/;
+var principalSchema = strictObject({
+  kind: _enum(["person", "agent", "service", "operator"]),
+  id: string2().min(1)
 });
+var auditRecordZod = strictObject({
+  chain: string2().min(1),
+  seq: number2().int().min(1),
+  at: string2().regex(AT_PATTERN, { error: "must be an RFC 3339 UTC timestamp" }).refine(isEventTime, { error: "must be a valid instant" }),
+  actor: principalSchema,
+  on_behalf_of: principalSchema.nullable().optional(),
+  action: string2().regex(ACTION_PATTERN, { error: "must be a dotted lowercase action such as plugin.demo.send" }),
+  resource: strictObject({ type: string2().min(1), id: string2().min(1) }),
+  outcome: _enum(["allowed", "denied", "failed"]),
+  reason: string2().nullable().optional(),
+  request_id: string2().regex(REQUEST_ID_PATTERN, { error: "must be 8 to 64 request-id characters" }).nullable().optional(),
+  prev_hash: string2().regex(HEX64_PATTERN, { error: "must be 64 lower-case hex digits" }),
+  hash: string2().regex(HEX64_PATTERN, { error: "must be 64 lower-case hex digits" })
+});
+var AUDIT_RECORD_SCHEMA = validator("telemetry.audit-record", auditRecordZod);
+var nonEmptyNullable = string2().min(1).nullable().optional();
+var costLineZod = strictObject({
+  payer: nonEmptyNullable,
+  org: nonEmptyNullable,
+  plan: nonEmptyNullable,
+  app: nonEmptyNullable,
+  service: string2().min(1),
+  meter: string2().min(1),
+  quantity: number2().finite(),
+  unit_price: number2().finite().nullable().optional(),
+  cost: number2().finite().min(0),
+  currency: string2().regex(/^[a-z]{3}$/, { error: "must be three lower-case letters such as usd" }),
+  provider: nonEmptyNullable,
+  sub_provider: nonEmptyNullable,
+  model: nonEmptyNullable,
+  price_version: string2().min(1),
+  request_id: nonEmptyNullable,
+  host: nonEmptyNullable,
+  agent: nonEmptyNullable,
+  session: nonEmptyNullable
+});
+var COST_LINE_SCHEMA = validator("telemetry.cost-line", costLineZod);
+var CONTRACT_RULES = /* @__PURE__ */ Object.freeze({
+  version: 1,
+  scrub: /* @__PURE__ */ Object.freeze({
+    denied_keys: /* @__PURE__ */ Object.freeze([
+      "account",
+      "account_id",
+      "acct",
+      "person",
+      "user",
+      "user_id",
+      "end_user",
+      "payer",
+      "org",
+      "org_id",
+      "organisation_id",
+      "organization_id",
+      "tenant",
+      "tenant_id",
+      "workspace_id",
+      "key_id",
+      "host",
+      "host_id",
+      "email",
+      "name",
+      "ip",
+      "user_agent"
+    ]),
+    denied_suffix: "_id",
+    raw_id_patterns: /* @__PURE__ */ Object.freeze(["^[a-z]{2,8}_[0-9A-Za-z]{16,}$"]),
+    alias_subjects: /* @__PURE__ */ Object.freeze({
+      agent_id: "agent_p",
+      session_id: "session_p",
+      device_id: "device_p"
+    }),
+    correlation_keys: /* @__PURE__ */ Object.freeze(["request_id", "trace_id", "span_id", "audit_id"]),
+    stripped_span_attributes: /* @__PURE__ */ Object.freeze([
+      "gen_ai.prompt",
+      "gen_ai.completion",
+      "gen_ai.request.messages",
+      "gen_ai.response.text",
+      "gen_ai.input.messages",
+      "gen_ai.output.messages",
+      "gen_ai.system_instructions",
+      "gen_ai.tool.call.arguments",
+      "gen_ai.tool.call.result",
+      "url.full",
+      "url.query",
+      "http.url",
+      "http.target",
+      "client.address",
+      "net.peer.ip",
+      "network.peer.address",
+      "user_agent.original",
+      "http.user_agent"
+    ]),
+    stripped_span_prefixes: /* @__PURE__ */ Object.freeze(["gen_ai.prompt.", "gen_ai.completion."]),
+    allowed_resource_attributes: /* @__PURE__ */ Object.freeze([
+      "service.name",
+      "service.version",
+      "service.namespace",
+      "service.instance.id",
+      "deployment.environment.name",
+      "deployment.environment",
+      "telemetry.sdk.name",
+      "telemetry.sdk.version",
+      "telemetry.sdk.language"
+    ]),
+    redacted_placeholder: "[redacted]"
+  }),
+  reduced: /* @__PURE__ */ Object.freeze({
+    max_body_bytes: 16384,
+    max_depth: 3,
+    max_members: 64,
+    max_array_items: 16,
+    key_pattern: "^[a-z][a-z0-9_]{0,47}$",
+    scalar_pattern: "^[a-z0-9][a-z0-9_.-]{0,47}$",
+    max_digit_part_length: 12,
+    max_part_length: 16,
+    redacted_placeholder: "[redacted]"
+  }),
+  collector_address: /* @__PURE__ */ Object.freeze({
+    allowed_schemes: /* @__PURE__ */ Object.freeze(["http", "https"]),
+    metadata_ips: /* @__PURE__ */ Object.freeze(["169.254.169.254", "169.254.170.2", "100.100.100.200", "fd00:ec2::254"]),
+    link_local_cidrs: /* @__PURE__ */ Object.freeze(["169.254.0.0/16", "fe80::/10"]),
+    private_cidrs: /* @__PURE__ */ Object.freeze(["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "fc00::/7"]),
+    disallowed_cidrs: /* @__PURE__ */ Object.freeze(["0.0.0.0/8", "224.0.0.0/4", "240.0.0.0/4", "::/128", "ff00::/8"]),
+    loopback_hosts: /* @__PURE__ */ Object.freeze(["localhost", "127.0.0.1", "::1"])
+  })
+});
+var DENIED_KEYS = new Set(CONTRACT_RULES.scrub.denied_keys);
+var CORRELATION_KEYS = new Set(CONTRACT_RULES.scrub.correlation_keys);
+var ALIAS_SUBJECTS = CONTRACT_RULES.scrub.alias_subjects;
+var DEFAULT_RAW_ID_REGEXES = CONTRACT_RULES.scrub.raw_id_patterns.map((pattern) => new RegExp(pattern, "u"));
+var REDUCED_KEY_RE = new RegExp(CONTRACT_RULES.reduced.key_pattern, "u");
+var REDUCED_SCALAR_RE = new RegExp(CONTRACT_RULES.reduced.scalar_pattern, "u");
+function parseIpv4Int(ip) {
+  if (!isIPv4(ip)) return void 0;
+  const parts2 = ip.split(".").map(Number);
+  if (parts2.length !== 4 || parts2.some((n) => Number.isNaN(n) || n < 0 || n > 255)) return void 0;
+  return ((parts2[0] ?? 0) << 24 | (parts2[1] ?? 0) << 16 | (parts2[2] ?? 0) << 8 | (parts2[3] ?? 0)) >>> 0;
+}
+function parseIpv6Bytes(raw) {
+  const ip = raw.startsWith("[") && raw.endsWith("]") ? raw.slice(1, -1) : raw;
+  const zoneIdx = ip.indexOf("%");
+  const clean = zoneIdx >= 0 ? ip.slice(0, zoneIdx) : ip;
+  if (!isIPv6(clean)) return void 0;
+  const halves = clean.split("::");
+  if (halves.length > 2) return void 0;
+  const expandPart = (part) => {
+    if (part === "") return [];
+    const tokens = part.split(":");
+    const groups2 = [];
+    for (let i = 0; i < tokens.length; i += 1) {
+      const tok = tokens[i] ?? "";
+      if (tok.includes(".")) {
+        if (i !== tokens.length - 1) return void 0;
+        const v4 = parseIpv4Int(tok);
+        if (v4 === void 0) return void 0;
+        groups2.push(v4 >>> 16 & 65535, v4 & 65535);
+      } else {
+        const val = Number.parseInt(tok, 16);
+        if (Number.isNaN(val) || val < 0 || val > 65535) return void 0;
+        groups2.push(val);
+      }
+    }
+    return groups2;
+  };
+  const left = expandPart(halves[0] ?? "");
+  if (left === void 0) return void 0;
+  const right = halves.length === 2 ? expandPart(halves[1] ?? "") : [];
+  if (right === void 0) return void 0;
+  const missing = 8 - (left.length + right.length);
+  if (halves.length === 1 && missing !== 0 || halves.length === 2 && missing < 0) return void 0;
+  const groups = [...left, ...new Array(missing).fill(0), ...right];
+  const bytes = new Uint8Array(16);
+  for (let i = 0; i < 8; i += 1) {
+    const g = groups[i] ?? 0;
+    bytes[i * 2] = g >>> 8 & 255;
+    bytes[i * 2 + 1] = g & 255;
+  }
+  return bytes;
+}
+function canonicalIpv6(bytes) {
+  const groups = [];
+  for (let i = 0; i < 16; i += 2) groups.push(((bytes[i] ?? 0) << 8 | (bytes[i + 1] ?? 0)).toString(16));
+  return groups.join(":");
+}
+var METADATA_V4 = new Set(CONTRACT_RULES.collector_address.metadata_ips.filter((ip) => isIPv4(ip)));
+var METADATA_V6_CANONICAL = new Set(
+  CONTRACT_RULES.collector_address.metadata_ips.filter((ip) => isIPv6(ip)).map((ip) => {
+    const bytes = parseIpv6Bytes(ip);
+    return bytes ? canonicalIpv6(bytes) : ip;
+  })
+);
+var TELEMETRY_FIELD_CLASSES = ["metadata", "personal", "content"];
+var TELEMETRY_FIELD_TYPES = ["string", "number", "boolean", "object", "array"];
+var EVENT_STAGES = ["s1", "s2", "s3", "s4"];
+var CONTENT_LEVELS = ["none", "metadata", "content"];
+var EVENT_TYPE_PATTERN = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+@[1-9][0-9]*$/;
+var NAMESPACE_PATTERN = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*$/;
+var POINTER_PATTERN = /^(\/([^~/]|~[01])*)+$/;
+var ALIAS_NAME_PATTERN = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/;
+var fieldSchema = strictObject({
+  pointer: string2().regex(POINTER_PATTERN, { error: "must be a JSON Pointer starting with /" }),
+  type: _enum(TELEMETRY_FIELD_TYPES),
+  class: _enum(TELEMETRY_FIELD_CLASSES),
+  pseudonym: _enum(PSEUDONYM_KINDS).optional()
+}).superRefine((field, context) => {
+  if (field.class !== "personal" && field.pseudonym !== void 0) {
+    context.addIssue({ code: "custom", path: ["pseudonym"], message: "pseudonym may only be set on a personal field" });
+  }
+});
+var catalogueEventZod = strictObject({
+  type: string2().regex(EVENT_TYPE_PATTERN, { error: "must be <name>@<version>" }),
+  stage: _enum(EVENT_STAGES),
+  public: boolean2().optional(),
+  summary: string2().min(1).optional(),
+  aliases: array(string2().regex(ALIAS_NAME_PATTERN, { error: "must be a dotted lowercase event name" })).optional(),
+  fields: array(fieldSchema)
+});
+var brickCatalogueZod = strictObject({
+  format: literal(1),
+  namespace: string2().regex(NAMESPACE_PATTERN, { error: "must be a dotted lowercase namespace such as plugin.demo" }),
+  events: array(catalogueEventZod).min(1)
+});
+var BRICK_CATALOGUE_SCHEMA = validator("telemetry.catalogue", brickCatalogueZod);
+var BRAND_PARTS = [
+  ["jel", "ly"],
+  ["to", "qan"]
+];
+var VENDOR_WORDS = [
+  ...BRAND_PARTS.map((parts2) => parts2.join("")),
+  "metal",
+  "opencode",
+  "boxd",
+  "prosus",
+  "nova",
+  "bigquery",
+  "clickhouse",
+  "duckdb",
+  "sqlite",
+  "postgres",
+  "mysql",
+  "aws",
+  "gcp",
+  "azure",
+  "google",
+  "amazon",
+  "microsoft",
+  "openai",
+  "anthropic",
+  "minio",
+  "gcs",
+  "s3"
+];
+var VENDOR_PATTERN = new RegExp(`\\b(?:${VENDOR_WORDS.join("|")})\\b`, "iu");
+function freezeCatalogue(catalogue) {
+  return /* @__PURE__ */ Object.freeze({
+    ...catalogue,
+    events: /* @__PURE__ */ Object.freeze(catalogue.events.map((event) => /* @__PURE__ */ Object.freeze({ ...event, fields: /* @__PURE__ */ Object.freeze(event.fields.map((f) => /* @__PURE__ */ Object.freeze({ ...f }))) })))
+  });
+}
+var CALL_FIELDS = [
+  { pointer: "/method", type: "string", class: "metadata" },
+  { pointer: "/method_class", type: "string", class: "metadata" },
+  { pointer: "/effect", type: "string", class: "metadata" },
+  { pointer: "/account", type: "string", class: "personal", pseudonym: "ref" },
+  { pointer: "/consumer", type: "string", class: "metadata" },
+  { pointer: "/allowed_by", type: "string", class: "metadata" },
+  { pointer: "/outcome", type: "string", class: "metadata" },
+  { pointer: "/duration_ms", type: "number", class: "metadata" }
+];
+var ACCOUNT_FIELDS = [
+  { pointer: "/account", type: "string", class: "personal", pseudonym: "ref" },
+  { pointer: "/state", type: "string", class: "metadata" },
+  { pointer: "/reason", type: "string", class: "metadata" }
+];
+var PLUGIN_CATALOGUE = freezeCatalogue({
+  format: 1,
+  namespace: "plugin",
+  events: [
+    {
+      type: "plugin.read@1",
+      stage: "s1",
+      summary: "One read through a plugin door returned, with the count of events and call metadata.",
+      fields: [...CALL_FIELDS, { pointer: "/count", type: "number", class: "metadata" }]
+    },
+    {
+      type: "plugin.plan@1",
+      stage: "s1",
+      summary: "One planning call through a plugin door returned a plan without writing anything.",
+      fields: CALL_FIELDS
+    },
+    {
+      type: "plugin.commit@1",
+      stage: "s1",
+      summary: "One act or commit through a plugin door completed.",
+      fields: CALL_FIELDS
+    },
+    {
+      type: "plugin.refused@1",
+      stage: "s1",
+      summary: "One plugin call was refused with a contract error code.",
+      fields: CALL_FIELDS
+    }
+  ]
+});
+var ACCOUNT_CATALOGUE = freezeCatalogue({
+  format: 1,
+  namespace: "account",
+  events: [
+    {
+      type: "account.signed_in@1",
+      stage: "s1",
+      summary: "One plugin account became ready.",
+      fields: ACCOUNT_FIELDS
+    },
+    {
+      type: "account.signed_out@1",
+      stage: "s1",
+      summary: "One plugin account signed out.",
+      fields: ACCOUNT_FIELDS
+    },
+    {
+      type: "account.needs_sign_in@1",
+      stage: "s1",
+      summary: "One plugin account needs a person to sign in again.",
+      fields: ACCOUNT_FIELDS
+    }
+  ]
+});
+var CORE_CATALOGUE = freezeCatalogue({
+  format: 1,
+  namespace: "core",
+  events: [
+    {
+      type: "agent.turn@1",
+      stage: "s2",
+      public: false,
+      aliases: ["turn.used"],
+      summary: "One agent turn: the provider and model, the token counts, the latency and the outcome.",
+      fields: [
+        { pointer: "/provider", type: "string", class: "metadata" },
+        { pointer: "/sub_provider", type: "string", class: "metadata" },
+        { pointer: "/model", type: "string", class: "metadata" },
+        { pointer: "/surface", type: "string", class: "metadata" },
+        { pointer: "/outcome", type: "string", class: "metadata" },
+        { pointer: "/error_code", type: "string", class: "metadata" },
+        { pointer: "/error_class", type: "string", class: "metadata" },
+        { pointer: "/duration_ms", type: "number", class: "metadata" },
+        { pointer: "/ttft_ms", type: "number", class: "metadata" },
+        { pointer: "/tokens", type: "object", class: "metadata" },
+        { pointer: "/tokens/input", type: "number", class: "metadata" },
+        { pointer: "/tokens/output", type: "number", class: "metadata" },
+        { pointer: "/tokens/reasoning", type: "number", class: "metadata" },
+        { pointer: "/tokens/cached", type: "number", class: "metadata" },
+        { pointer: "/prompt", type: "string", class: "content" },
+        { pointer: "/completion", type: "string", class: "content" }
+      ]
+    },
+    {
+      type: "audit.record@1",
+      stage: "s1",
+      public: false,
+      summary: "One hash-chained audit record committed with a mutation and stored write-once.",
+      fields: [
+        { pointer: "/chain", type: "string", class: "metadata" },
+        { pointer: "/seq", type: "number", class: "metadata" },
+        { pointer: "/at", type: "string", class: "metadata" },
+        { pointer: "/actor", type: "object", class: "metadata" },
+        { pointer: "/on_behalf_of", type: "object", class: "metadata" },
+        { pointer: "/action", type: "string", class: "metadata" },
+        { pointer: "/resource", type: "object", class: "metadata" },
+        { pointer: "/outcome", type: "string", class: "metadata" },
+        { pointer: "/reason", type: "string", class: "metadata" },
+        { pointer: "/request_id", type: "string", class: "metadata" },
+        { pointer: "/prev_hash", type: "string", class: "metadata" },
+        { pointer: "/hash", type: "string", class: "metadata" }
+      ]
+    },
+    {
+      type: "audit.recorded@1",
+      stage: "s1",
+      public: false,
+      summary: "One collector-derived audit shadow with pseudonymised actor and no resource identifier.",
+      fields: [
+        { pointer: "/chain", type: "string", class: "metadata" },
+        { pointer: "/seq", type: "number", class: "metadata" },
+        { pointer: "/at", type: "string", class: "metadata" },
+        { pointer: "/actor_kind", type: "string", class: "metadata" },
+        { pointer: "/actor_p", type: "string", class: "metadata" },
+        { pointer: "/on_behalf_of_kind", type: "string", class: "metadata" },
+        { pointer: "/on_behalf_of_p", type: "string", class: "metadata" },
+        { pointer: "/action", type: "string", class: "metadata" },
+        { pointer: "/resource_type", type: "string", class: "metadata" },
+        { pointer: "/outcome", type: "string", class: "metadata" },
+        { pointer: "/reason", type: "string", class: "metadata" },
+        { pointer: "/request_id", type: "string", class: "metadata" }
+      ]
+    },
+    {
+      type: "auth.pkce_failed@1",
+      stage: "s1",
+      public: true,
+      summary: "One failed PKCE sign-in attempt before a person receives a session.",
+      fields: [
+        { pointer: "/reason", type: "string", class: "metadata" },
+        { pointer: "/surface", type: "string", class: "metadata" }
+      ]
+    },
+    {
+      type: "client.boot_failed@1",
+      stage: "s1",
+      public: true,
+      summary: "One client boot failure before authentication or telemetry preferences load.",
+      fields: [
+        { pointer: "/stage", type: "string", class: "metadata" },
+        { pointer: "/error_class", type: "string", class: "metadata" },
+        { pointer: "/error_code", type: "string", class: "metadata" },
+        { pointer: "/surface", type: "string", class: "metadata" }
+      ]
+    },
+    {
+      type: "client.error@1",
+      stage: "s1",
+      public: true,
+      summary: "One client crash or unhandled error report.",
+      fields: [
+        { pointer: "/error_class", type: "string", class: "metadata" },
+        { pointer: "/error_code", type: "string", class: "metadata" },
+        { pointer: "/fatal", type: "boolean", class: "metadata" },
+        { pointer: "/surface", type: "string", class: "metadata" }
+      ]
+    },
+    {
+      type: "client.started@1",
+      stage: "s2",
+      public: true,
+      summary: "One client launch reporting app surface, release, platform and architecture.",
+      fields: [
+        { pointer: "/app", type: "string", class: "metadata" },
+        { pointer: "/surface", type: "string", class: "metadata" },
+        { pointer: "/release", type: "string", class: "metadata" },
+        { pointer: "/platform", type: "string", class: "metadata" },
+        { pointer: "/arch", type: "string", class: "metadata" }
+      ]
+    },
+    {
+      type: "client.vitals@1",
+      stage: "s3",
+      public: true,
+      summary: "One client performance measurement such as frame timing or web vital.",
+      fields: [
+        { pointer: "/metric", type: "string", class: "metadata" },
+        { pointer: "/value", type: "number", class: "metadata" },
+        { pointer: "/rating", type: "string", class: "metadata" }
+      ]
+    },
+    {
+      type: "cost.line@2",
+      stage: "s2",
+      public: false,
+      aliases: ["models.cost"],
+      summary: "One cost line: the quantity of one meter, priced once, in one currency, by one provider, under one version of the price list.",
+      fields: [
+        { pointer: "/payer", type: "string", class: "personal", pseudonym: "acct" },
+        { pointer: "/org", type: "string", class: "personal", pseudonym: "org" },
+        { pointer: "/plan", type: "string", class: "metadata" },
+        { pointer: "/app", type: "string", class: "metadata" },
+        { pointer: "/service", type: "string", class: "metadata" },
+        { pointer: "/meter", type: "string", class: "metadata" },
+        { pointer: "/quantity", type: "number", class: "metadata" },
+        { pointer: "/unit_price", type: "number", class: "metadata" },
+        { pointer: "/cost", type: "number", class: "metadata" },
+        { pointer: "/currency", type: "string", class: "metadata" },
+        { pointer: "/provider", type: "string", class: "metadata" },
+        { pointer: "/sub_provider", type: "string", class: "metadata" },
+        { pointer: "/model", type: "string", class: "metadata" },
+        { pointer: "/price_version", type: "string", class: "metadata" },
+        { pointer: "/request_id", type: "string", class: "metadata" },
+        { pointer: "/host", type: "string", class: "personal", pseudonym: "host" },
+        { pointer: "/agent", type: "string", class: "personal", pseudonym: "agent" },
+        { pointer: "/session", type: "string", class: "personal", pseudonym: "session" }
+      ]
+    },
+    {
+      type: "host.health@1",
+      stage: "s1",
+      public: false,
+      summary: "One periodic host health reading: resource buckets, awake engines, telemetry queue depth and failed flushes.",
+      fields: [
+        { pointer: "/calls_open", type: "number", class: "metadata" },
+        { pointer: "/cpu_pct_bucket", type: "number", class: "metadata" },
+        { pointer: "/disk_free_pct_bucket", type: "number", class: "metadata" },
+        { pointer: "/engines_awake", type: "number", class: "metadata" },
+        { pointer: "/engines_limit", type: "number", class: "metadata" },
+        { pointer: "/memory_state", type: "string", class: "metadata" },
+        { pointer: "/rss_mb_bucket", type: "number", class: "metadata" },
+        { pointer: "/sse_streams", type: "number", class: "metadata" },
+        { pointer: "/telemetry_failed_flushes", type: "number", class: "metadata" },
+        { pointer: "/telemetry_oldest_s", type: "number", class: "metadata" },
+        { pointer: "/telemetry_queue", type: "number", class: "metadata" },
+        { pointer: "/turns_without_trace", type: "number", class: "metadata" }
+      ]
+    },
+    {
+      type: "host.loop_measured@1",
+      stage: "s1",
+      public: false,
+      summary: "One host event-loop measurement window: the longest block duration and the count of slow blocks.",
+      fields: [
+        { pointer: "/blocks", type: "object", class: "metadata" },
+        { pointer: "/blocks/over_10", type: "number", class: "metadata" },
+        { pointer: "/max_ms", type: "number", class: "metadata" }
+      ]
+    },
+    {
+      type: "rpc.call@1",
+      stage: "s1",
+      public: false,
+      aliases: ["rpc.called"],
+      summary: "One remote procedure call: the method, the arguments and result, the duration, retries and the outcome.",
+      fields: [
+        { pointer: "/service", type: "string", class: "metadata" },
+        { pointer: "/kind", type: "string", class: "metadata" },
+        { pointer: "/tool", type: "string", class: "metadata" },
+        { pointer: "/method", type: "string", class: "metadata" },
+        { pointer: "/outcome", type: "string", class: "metadata" },
+        { pointer: "/error_code", type: "string", class: "metadata" },
+        { pointer: "/error_class", type: "string", class: "metadata" },
+        { pointer: "/duration_ms", type: "number", class: "metadata" },
+        { pointer: "/confirmed", type: "boolean", class: "metadata" },
+        { pointer: "/retry", type: "boolean", class: "metadata" },
+        { pointer: "/retries", type: "number", class: "metadata" },
+        { pointer: "/arguments", type: "array", class: "content" },
+        { pointer: "/result", type: "object", class: "content" }
+      ]
+    },
+    {
+      type: "session.started@1",
+      stage: "s2",
+      public: false,
+      summary: "A person started a session in a product surface.",
+      fields: [
+        { pointer: "/surface", type: "string", class: "metadata" },
+        { pointer: "/platform", type: "string", class: "metadata" },
+        { pointer: "/arch", type: "string", class: "metadata" },
+        { pointer: "/device_class", type: "string", class: "metadata" }
+      ]
+    },
+    {
+      type: "slo.check@1",
+      stage: "s1",
+      public: false,
+      summary: "One service-objective check: the objective, the measured value and whether it was met.",
+      fields: [
+        { pointer: "/slo", type: "string", class: "metadata" },
+        { pointer: "/objective", type: "number", class: "metadata" },
+        { pointer: "/value", type: "number", class: "metadata" },
+        { pointer: "/good", type: "boolean", class: "metadata" },
+        { pointer: "/service", type: "string", class: "metadata" },
+        { pointer: "/release", type: "string", class: "metadata" },
+        { pointer: "/check_p", type: "string", class: "metadata" }
+      ]
+    },
+    {
+      type: "slo.missed@1",
+      stage: "s1",
+      public: false,
+      summary: "One service-objective miss: the objective and the measured value that missed it.",
+      fields: [
+        { pointer: "/slo", type: "string", class: "metadata" },
+        { pointer: "/objective", type: "number", class: "metadata" },
+        { pointer: "/value", type: "number", class: "metadata" },
+        { pointer: "/service", type: "string", class: "metadata" }
+      ]
+    },
+    {
+      type: "telemetry.dropped@1",
+      stage: "s1",
+      public: false,
+      summary: "One drop report: the number of telemetry events dropped before reaching the collector.",
+      fields: [
+        { pointer: "/count", type: "number", class: "metadata" },
+        { pointer: "/reason", type: "string", class: "metadata" }
+      ]
+    },
+    {
+      type: "tool.call@1",
+      stage: "s1",
+      public: false,
+      aliases: ["tool.called"],
+      summary: "One tool call: the tool, the arguments and result, the duration, confirmations, retries and the outcome.",
+      fields: [
+        { pointer: "/service", type: "string", class: "metadata" },
+        { pointer: "/kind", type: "string", class: "metadata" },
+        { pointer: "/tool", type: "string", class: "metadata" },
+        { pointer: "/plugin", type: "string", class: "metadata" },
+        { pointer: "/outcome", type: "string", class: "metadata" },
+        { pointer: "/error_code", type: "string", class: "metadata" },
+        { pointer: "/error_class", type: "string", class: "metadata" },
+        { pointer: "/duration_ms", type: "number", class: "metadata" },
+        { pointer: "/confirmed", type: "boolean", class: "metadata" },
+        { pointer: "/retry", type: "boolean", class: "metadata" },
+        { pointer: "/retries", type: "number", class: "metadata" },
+        { pointer: "/confirmations", type: "number", class: "metadata" },
+        { pointer: "/arguments", type: "object", class: "content" },
+        { pointer: "/result", type: "string", class: "content" }
+      ]
+    }
+  ]
+});
+var TELEMETRY_CATALOGUE = /* @__PURE__ */ Object.freeze([
+  ...PLUGIN_CATALOGUE.events,
+  ...ACCOUNT_CATALOGUE.events
+]);
+var SOURCE = /^(?:plugin|host|service|client):\/\/[^/\s?#]+\/[^/\s?#]+(?:\/[^/\s?#]+)?$/;
+var TRACEPARENT2 = /^[\da-f]{2}-[\da-f]{32}-[\da-f]{16}-[\da-f]{2}$/;
+var subjectsSchema = strictObject(
+  Object.fromEntries(SUBJECT_KINDS.map((kind) => [kind, string2().min(1).refine((v) => !/[\u0000-\u001f\u007f]/.test(v), { error: "must not carry a control character" }).optional()]))
+);
 var envelope = strictObject({
   specversion: literal("1.0"),
   id: string2().min(1).max(200).refine((value) => !/[\u0000-\u001f\u007f]/.test(value), { error: "must not carry a control character" }),
-  time: string2().regex(TIME, { error: "must be an ISO 8601 UTC time, such as 2026-11-28T10:00:00.000Z" }),
-  type: string2().regex(EVENT_TYPE, { error: "must be an event name and version, such as plugin.read.v1" }),
-  source: string2().regex(SOURCE, { error: "must be plugin://<component>/<version>/<deployment>" }),
-  subject: string2().regex(SUBJECT, { error: "must be person=\u2026;agent=\u2026;session=\u2026;trace=\u2026" }).optional(),
+  time: string2().refine(isEventTime, { error: "must be an RFC 3339 instant inside the signed 64-bit nanosecond range, such as 2026-12-03T16:12:00.123456789Z" }),
+  type: string2().regex(EVENT_TYPE_PATTERN, { error: "must be <name>@<version>, such as plugin.read@1" }),
+  source: string2().regex(SOURCE, { error: "must be plugin://<component>/<version>[/<deployment>]" }),
+  subjects: subjectsSchema.optional(),
   traceparent: string2().regex(TRACEPARENT2, { error: "must be a W3C traceparent" }).refine(isTraceparent, { error: "must name a real trace and span" }).optional(),
-  datacontenttype: literal("application/json"),
-  data: record(string2().regex(FIELD_NAME, { error: "must be a lowercase field name" }), field)
+  tracestate: string2().refine(isTracestate, { error: "must be a valid W3C tracestate string" }).optional(),
+  content: _enum(CONTENT_LEVELS).optional(),
+  data: record(string2(), json())
+}).superRefine((value, context) => {
+  if (value.tracestate !== void 0 && value.traceparent === void 0) {
+    context.addIssue({ code: "custom", path: ["tracestate"], message: "tracestate requires traceparent" });
+  }
 });
 var TELEMETRY_EVENT_SCHEMA = validator("telemetry.event", envelope);
+var SUBJECT_SET = new Set(SUBJECT_KINDS);
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-5T6HLVLS.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-F7CDJPSS.js
 var DEFAULT_ALIAS = "default";
 var ALIAS_PATTERN = /^[a-z][a-z0-9]{0,31}$/;
 function isAlias(value) {
@@ -10420,7 +11052,7 @@ var STATUS_SCHEMA = {
   additionalProperties: false
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-YDYPTOYQ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-OGCYO2VJ.js
 function isMcpMethod(method) {
   return method.startsWith("mcp:");
 }
@@ -10446,7 +11078,7 @@ function serverOf(name, alias, aliases) {
 }
 function rulesFor(manifest2, level, aliases = [DEFAULT_ALIAS]) {
   const name = manifest2.plugin.name;
-  const declared2 = aliases.length === 0 ? [DEFAULT_ALIAS] : aliases;
+  const declared = aliases.length === 0 ? [DEFAULT_ALIAS] : aliases;
   const methods = Object.entries(manifest2.methods);
   const ordered = [...methods].sort(([left], [right]) => Number(!left.endsWith(":*")) - Number(!right.endsWith(":*")));
   const rules = [];
@@ -10459,8 +11091,8 @@ function rulesFor(manifest2, level, aliases = [DEFAULT_ALIAS]) {
     const effect = effectFor(item2, level);
     if (isMcpMethod(method)) {
       const tool = method.slice("mcp:".length);
-      for (const alias of declared2) {
-        const server = serverOf(name, alias, declared2);
+      for (const alias of declared) {
+        const server = serverOf(name, alias, declared);
         if (!server.ok) throw new Error(`access: ${server.problems.join("; ")}`);
         push({ action: toolAction(server.value, tool), resource: "*", effect });
       }
@@ -10498,7 +11130,7 @@ function unguardedAgents(agents, rules) {
   return agents.filter((agent) => rules.some((rule) => overridden(agent, rule))).map((agent) => agent.id).sort();
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-Q55VFAHJ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WDUFBWHZ.js
 import { TextDecoder } from "node:util";
 var decoder = new TextDecoder("utf-8", { fatal: true });
 
@@ -11118,9 +11750,9 @@ var DEFAULTS = {
   access: "all"
 };
 var isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
-var fail = (field2, message, next) => ({
+var fail = (field, message, next) => ({
   ok: false,
-  error: { code: "OPTIONS_INVALID", field: field2, message, next }
+  error: { code: "OPTIONS_INVALID", field, message, next }
 });
 var nonEmpty2 = (value) => typeof value === "string" && value.trim() !== "" && !/\s/.test(value);
 function parseOptions(input) {
@@ -11346,7 +11978,7 @@ var ModelStore = class {
     const pinned = new URL(asset.url);
     let url2 = pinned;
     for (let hop = 0; hop <= REDIRECTS; hop += 1) {
-      const response = await (this.input.fetchImpl ?? fetch)(url2, { signal, redirect: "manual" });
+      const response = await (this.input.fetchImpl ?? fetch)(url2, { headers: stripTraceHeaders(), signal, redirect: "manual" });
       if (![301, 302, 303, 307, 308].includes(response.status)) return response;
       const location = response.headers.get("location");
       if (location === null) throw new EngineError("MODEL_DOWNLOAD_FAILED", `Downloading ${asset.file} was redirected without a location.`);
@@ -11457,32 +12089,32 @@ var isRecord3 = (value) => typeof value === "object" && value !== null && !Array
 var invalid = (what) => {
   throw new NativeError("NATIVE_MANIFEST_INVALID", `the engine pin ${what}`, "Reinstall the plugin from a copy whose manifest/aurum.json is valid.");
 };
-var text2 = (value, field2) => {
-  if (typeof value !== "string" || value === "") invalid(`has a bad ${field2}`);
+var text2 = (value, field) => {
+  if (typeof value !== "string" || value === "") invalid(`has a bad ${field}`);
   return value;
 };
-var plain = (value, field2) => {
-  if (typeof value !== "string" || value === "" || value.includes("/") || value.includes("\\") || value === "." || value === "..") invalid(`has a bad file name in ${field2}`);
+var plain = (value, field) => {
+  if (typeof value !== "string" || value === "" || value.includes("/") || value.includes("\\") || value === "." || value === "..") invalid(`has a bad file name in ${field}`);
   return value;
 };
-var positive = (value, field2) => {
-  if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) invalid(`has a bad size in ${field2}`);
+var positive = (value, field) => {
+  if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) invalid(`has a bad size in ${field}`);
   return value;
 };
-var digest = (value, field2) => {
-  if (typeof value !== "string" || !HEX64.test(value)) invalid(`has a bad sha256 in ${field2}`);
+var digest = (value, field) => {
+  if (typeof value !== "string" || !HEX64.test(value)) invalid(`has a bad sha256 in ${field}`);
   return value;
 };
-var webUrl = (value, field2) => {
-  if (typeof value !== "string" || value === "") invalid(`has a bad URL in ${field2}`);
+var webUrl = (value, field) => {
+  if (typeof value !== "string" || value === "") invalid(`has a bad URL in ${field}`);
   const parsed = (() => {
     try {
       return new URL(value);
     } catch {
-      return invalid(`has a bad URL in ${field2}`);
+      return invalid(`has a bad URL in ${field}`);
     }
   })();
-  if (parsed.protocol !== "https:") invalid(`has a non-HTTPS URL in ${field2}`);
+  if (parsed.protocol !== "https:") invalid(`has a non-HTTPS URL in ${field}`);
   return value;
 };
 function parseNativeManifest(raw) {
@@ -11588,7 +12220,7 @@ async function download(options, entry, path) {
   };
   let handle;
   try {
-    const response = await (options.fetchImpl ?? fetch)(entry.url, { signal: request, redirect: "follow" }).catch(failure2);
+    const response = await (options.fetchImpl ?? fetch)(entry.url, { headers: stripTraceHeaders(), signal: request, redirect: "follow" }).catch(failure2);
     if (response.status === 404) fail2("NATIVE_NOT_FOUND", `${entry.name} is not at the pinned upstream address`);
     if (!response.ok || response.body === null) fail2("NATIVE_NETWORK", `the download of ${entry.name} returned HTTP ${response.status}`);
     handle = await open3(path, constants2.O_WRONLY | constants2.O_CREAT | constants2.O_EXCL | constants2.O_NOFOLLOW, 384);
@@ -12543,10 +13175,10 @@ function readWav(bytes) {
   let offset = 12;
   while (offset + 8 <= bytes.length) {
     const id = tag(bytes, offset);
-    const declared2 = view2.getUint32(offset + 4, true);
+    const declared = view2.getUint32(offset + 4, true);
     const body = offset + 8;
     if (id === "fmt ") {
-      if (declared2 < 16 || body + 16 > bytes.length) throw bad("The WAV header is damaged.");
+      if (declared < 16 || body + 16 > bytes.length) throw bad("The WAV header is damaged.");
       format = {
         code: view2.getUint16(body, true),
         channels: view2.getUint16(body + 2, true),
@@ -12558,7 +13190,7 @@ function readWav(bytes) {
       if (format.code !== 1 || format.bits !== WIRE_BITS) throw bad("The WAV must be 16-bit PCM.");
       if (format.channels !== WIRE_CHANNELS) throw bad("The WAV must be mono.");
       if (format.rate !== WIRE_RATE) throw bad("The WAV must be 16 kHz.");
-      const length = Math.min(declared2, bytes.length - body);
+      const length = Math.min(declared, bytes.length - body);
       if (length < 2) throw bad("The WAV has no audio data.");
       const samples = Math.floor(length / 2);
       let peak = 0;
@@ -12589,7 +13221,7 @@ function readWav(bytes) {
         voicedMs: voicedFrames * FRAME_MS
       };
     }
-    offset = body + declared2 + declared2 % 2;
+    offset = body + declared + declared % 2;
   }
   throw bad("The WAV has no audio data.");
 }
