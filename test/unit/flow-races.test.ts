@@ -32,7 +32,7 @@ function harness() {
         cancel: () => void calls.push("recorder-cancel"),
       },
     }),
-    transcribeFile: async () => ({ text: "hello", silent: false, provider: "local", model: "tiny-q5_1", wav: {} }),
+    transcribeFile: async () => ({ text: "hello", silent: false }),
   }
   const host = {
     engine,

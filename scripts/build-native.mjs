@@ -16,7 +16,7 @@ const pin = JSON.parse(readFileSync(join(root, "manifest", "aurum.json"), "utf8"
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex")
 
 /** True when the file has the expected size and SHA-256. A missing file is not verified. */
-export function verified(path, expected) {
+function verified(path, expected) {
   try {
     return statSync(path).size === expected.bytes && sha256(readFileSync(path)) === expected.sha256
   } catch {
@@ -31,7 +31,7 @@ export function verified(path, expected) {
 const RETRY_STATUS = new Set([408, 416, 425, 429, 500, 502, 503, 504])
 
 /** Downloads one URL to `dest` and keeps it only when it has the expected size and SHA-256. Transient failures retry. */
-export async function download(url, dest, expected, { attempts = 3, retryDelayMs = 2000 } = {}) {
+async function download(url, dest, expected, { attempts = 3, retryDelayMs = 2000 } = {}) {
   for (let attempt = 1; ; attempt += 1) {
     const failure = await attemptDownload(url, dest, expected)
     if (failure === undefined) return
@@ -68,7 +68,7 @@ async function attemptDownload(url, dest, expected) {
 }
 
 /** The pinned engine for one platform, in the cache: kept when it verifies, otherwise downloaded and verified. */
-export async function ensureBinary(platform) {
+async function ensureBinary(platform) {
   const asset = pin.assets[platform]
   if (asset === undefined) throw new Error(`manifest/aurum.json has no ${platform}`)
   const dir = join(CACHE, platform)
@@ -81,7 +81,7 @@ export async function ensureBinary(platform) {
 }
 
 /** The platform key of this computer, or undefined when the pin names no Aurum build for it. */
-export function currentPlatform(platform = process.platform, arch = process.arch) {
+function currentPlatform(platform = process.platform, arch = process.arch) {
   const key = platform === "darwin" ? `darwin-${arch}` : platform === "linux" ? `linux-${arch}-gnu` : undefined
   return key !== undefined && key in pin.assets ? key : undefined
 }

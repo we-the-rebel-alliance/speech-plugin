@@ -10,10 +10,12 @@ Nothing but an install request. `/speech-install` (or the window's install) asks
 hosts, and then downloads:
 
 - the engine from the upstream Aurum release, verified by size and SHA-256 against `manifest/aurum.json`;
-- each model from the host its pin names, following at most three redirects on that host, verified by size and SHA-256
+- each model from the host its pin names, following at most three redirects, verified by size and SHA-256
   against `manifest/models.json`, then hashed again in place before the engine reads it.
 
-A redirect away from the pinned host is refused. A digest mismatch discards the file and reports it; it is never run.
+A redirect is followed only to the pinned host, or, for a model pinned at `huggingface.co`, to its own CDN under
+`hf.co`, because that host serves the model bytes from there. A redirect anywhere else is refused. A digest mismatch
+discards the file and reports it; it is never run.
 
 ## What is stored
 
