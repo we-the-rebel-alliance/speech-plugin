@@ -13,8 +13,8 @@ const root = fileURLToPath(new URL("../../", import.meta.url))
 const read = (path: string) => readFileSync(`${root}${path}`, "utf8")
 const exists = (path: string) => existsSync(`${root}${path}`)
 
-// The commit of we-the-rebel-alliance/.github that was reviewed: every reusable workflow is called at it.
-const REUSABLE = "9845d9676dc7424f09171cec82ebefa97e77b88a"
+// The commit of we-the-rebel-alliance/.github that release workflows pin (Decision 0058).
+const REUSABLE_RELEASE = "df619fa03ec7fcd69cf0c415170edc204c6418b9"
 
 const SECTIONS = ["What it does", "Contract", "Highlights", "30-second start", "Documentation", "Development", "Release", "Licence"]
 const CONTRACT = ["For", "Not for", "Publishes", "Consumes", "Run by"]
@@ -308,8 +308,11 @@ describe("the repository style", () => {
     expect(workflow.concurrency?.group).toBe("ci-${{ github.workflow }}-${{ github.ref }}")
     expect(workflow.concurrency?.["cancel-in-progress"]).toBe("${{ github.ref != 'refs/heads/master' }}")
     const plugin = workflow.jobs?.["plugin"]
-    expect(plugin?.uses).toBe(`we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@${REUSABLE}`)
-    expect(plugin?.with).toEqual({ runner: "boxd-public", install: true })
+    expect(plugin?.uses).toBe("we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@master")
+    expect(plugin?.with).toEqual({ runner: "boxd-public", install: true, "opencode-version": "2.5.1" })
+    const repoCheck = workflow.jobs?.["repo-check"]
+    expect(repoCheck?.uses).toBe("we-the-rebel-alliance/.github/.github/workflows/reusable-repository-check.yml@master")
+    expect(repoCheck?.with).toEqual({ runner: "boxd-public", kind: "plugin" })
     // The suites that need Bun, which the reusable workflow does not set up, run in this repository's own job.
     const bun = workflow.jobs?.["bun"]
     expect(bun?.["runs-on"]).toBe("boxd-public")
@@ -333,12 +336,12 @@ describe("the repository style", () => {
     const callers = Object.entries(workflow.jobs ?? {})
       .filter(([, job]) => job.uses !== undefined)
       .map(([name]) => name)
-    expect(callers).toEqual(["plugin"])
+    expect(callers.sort()).toEqual(["plugin", "repo-check"])
     const ci = workflow.jobs?.["ci"]
     expect(ci?.uses).toBeUndefined()
     expect(ci?.if).toBe("always()")
     const needs = typeof ci?.needs === "string" ? [ci.needs] : [...(ci?.needs ?? [])]
-    expect(needs.sort()).toEqual(["brand", "bun", "docs", "plugin"])
+    expect(needs.sort()).toEqual(["brand", "bun", "docs", "plugin", "repo-check"])
     const env = Object.assign({}, ci?.env, ...(ci?.steps ?? []).map((step) => step.env ?? {}))
     expect(env["RESULTS"]).toBe("${{ join(needs.*.result, ' ') }}")
     const script = ci?.steps?.map((step) => step.run ?? "").join("\n") ?? ""
@@ -399,7 +402,7 @@ describe("the repository style", () => {
     }
     expect(workflow.on?.push?.tags).toEqual(["v*"])
     const release = workflow.jobs?.["release"]
-    expect(release?.uses).toBe(`we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@${REUSABLE}`)
+    expect(release?.uses).toBe(`we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@${REUSABLE_RELEASE}`)
     expect(release?.with).toEqual({ runner: "boxd-public" })
     expect(release?.permissions).toEqual({ contents: "write" })
     // A job that calls a reusable workflow takes no steps of its own, so nothing here can rebuild dist/, write a
@@ -429,8 +432,9 @@ describe("the repository style", () => {
     const reusable = uses.filter((use) => use.startsWith("we-the-rebel-alliance/.github/"))
     // The plugin CI and the plugin release are the org's; the docs site builds here so the face proof runs here too.
     expect(reusable.sort()).toEqual([
-      `we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@${REUSABLE}`,
-      `we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@${REUSABLE}`,
+      "we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@master",
+      `we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@${REUSABLE_RELEASE}`,
+      "we-the-rebel-alliance/.github/.github/workflows/reusable-repository-check.yml@master",
     ])
     const actions = uses.filter((use) => !use.startsWith("we-the-rebel-alliance/.github/"))
     expect(actions.length).toBeGreaterThan(0)
@@ -446,10 +450,10 @@ describe("the repository style", () => {
     for (const path of [".github/ISSUE_TEMPLATE", ".github/PULL_REQUEST_TEMPLATE.md", "SECURITY.md", "pull_request_template.md"])
       expect({ path, exists: exists(path) }).toEqual({ path, exists: false })
     const owners = read(".github/CODEOWNERS")
-    expect(owners).toContain("*                         @we-the-rebel-alliance/plugin-maintainers")
-    expect(owners).toContain("/package.json             @we-the-rebel-alliance/contract-maintainers")
-    expect(owners).toContain("/AGENTS.md                @we-the-rebel-alliance/contract-maintainers")
-    expect(owners).toContain("/docs/                    @we-the-rebel-alliance/contract-maintainers")
+    expect(owners).toMatch(/^\*\s+@we-the-rebel-alliance\/plugin-maintainers$/m)
+    expect(owners).toMatch(/^\/package\.json\s+@we-the-rebel-alliance\/contract-maintainers$/m)
+    expect(owners).toMatch(/^\/AGENTS\.md\s+@we-the-rebel-alliance\/contract-maintainers$/m)
+    expect(owners).toMatch(/^\/docs\/\s+@we-the-rebel-alliance\/contract-maintainers$/m)
   })
 
   test("the package is private, its description is in house style, and the contract resolves over https", () => {
@@ -487,7 +491,7 @@ describe("the repository style", () => {
   })
 
   test("the README names no issue, decision or pull request number", () => {
-    const lines = prose(read("README.md")).split(/\r?\n/)
+    const lines = prose(read("README.md").replace(/\]\(#[^)]+\)/g, "]")).split(/\r?\n/)
     expect(lines.flatMap((line, index) => (/#\d+/.test(line) || /\bD\d{3,4}\b/.test(line) ? [`README.md:${index + 1}`] : []))).toEqual([])
   })
 

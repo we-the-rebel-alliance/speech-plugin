@@ -33,7 +33,8 @@ the planId the preview answered; never make one up.
 
 A refusal means nothing was spoken: `UNAVAILABLE` names the engine, model or playback problem and its next step,
 `INPUT_INVALID` means the text was empty or over the limit, `PLAN_INVALID` means there is no such plan, and `PLAN_USED`
-means it was committed already. Say that, plan the text again, and offer the text instead.
+means a commit for that plan is already in flight or failed after starting (a completed commit replays the first result
+without re-running). Say that, plan the text again, and offer the text instead.
 
 Do not call the action to "test" the voice, to read your own reasoning, or on every reply. Use it when the user asks for
 it, or when `autoSpeak` is on, which the plugin handles itself.

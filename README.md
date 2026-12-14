@@ -1,9 +1,40 @@
 # Speech plugin for OpenCode
 
+<!-- header:start -->
+<!-- header:meta {"title":"Speech","tagline_1":"Local dictation and read-aloud for OpenCode.","tagline_2":"Private speech on the machine, with zero cloud.","strip":"Local STT and TTS \u00b7 /speech-dictate \u00b7 /speech-speak \u00b7 SHA-256 verified engine","licence":"MIT","lang":"TypeScript","has_release":true} -->
+
+<div align="center">
+
 [![ci](https://github.com/we-the-rebel-alliance/speech-plugin/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/we-the-rebel-alliance/speech-plugin/actions/workflows/ci.yml)
-[![docs](https://img.shields.io/badge/docs-we--the--rebel--alliance.github.io%2Fspeech--plugin-blue)](https://we-the-rebel-alliance.github.io/speech-plugin/)
-[![release](https://img.shields.io/github/v/release/we-the-rebel-alliance/speech-plugin?logo=github)](https://github.com/we-the-rebel-alliance/speech-plugin/releases/latest)
-[![licence: MIT](https://img.shields.io/badge/licence-MIT-yellow)](LICENSE)
+[![docs](https://img.shields.io/badge/docs-mkdocs%20material-blue.svg)](https://we-the-rebel-alliance.github.io/speech-plugin/)
+[![release](https://img.shields.io/github/v/release/we-the-rebel-alliance/speech-plugin?include_prereleases&label=release&logo=github)](https://github.com/we-the-rebel-alliance/speech-plugin/releases)
+[![licence](https://img.shields.io/badge/licence-MIT-yellow.svg)](LICENSE)
+[![runtime](https://img.shields.io/badge/runtime-TypeScript-orange.svg)](#development)
+
+</div>
+
+```text
+ ____                       _
+/ ___| _ __   ___  ___  ___| |__
+\___ \| '_ \ / _ \/ _ \/ __| '_ \
+ ___) | |_) |  __/  __/ (__| | | |
+|____/| .__/ \___|\___|\___|_| |_|
+      |_|
+
+   Local dictation and read-aloud for OpenCode.
+   Private speech on the machine, with zero cloud.
+```
+
+<div align="center">
+
+**Local dictation and read-aloud for OpenCode. Private speech on the machine, with zero cloud.**
+Local STT and TTS · /speech-dictate · /speech-speak · SHA-256 verified engine
+
+[Docs](https://we-the-rebel-alliance.github.io/speech-plugin/) · [Quickstart](#30-second-start) · [Contract](docs/reference/contract.md) · [Development](#development) · [Security](https://github.com/we-the-rebel-alliance/speech-plugin/security/policy)
+
+</div>
+
+<!-- header:end -->
 
 Speech is local dictation and read-aloud for OpenCode. It reads text aloud on this machine and dictates into a session from the terminal
 UI. The speech engine and the models run on the machine, so audio and transcripts stay there, and a recording is never
@@ -11,7 +42,7 @@ kept. It is for a person who works in OpenCode and would rather speak than type:
 cloud speech provider.
 
 Speech is a plugin for [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) v0 on OpenCode
-2.4.5.
+2.5.1.
 
 ## What it does
 
@@ -36,8 +67,8 @@ Speech is a plugin for [plugin-contract](https://github.com/we-the-rebel-allianc
 - **Publishes:** a GitHub Release for each `vX.Y.Z` tag, with the package tarball (plugin-contract v0, manifest
   `capabilities.version` 1, the `./server` and `./tui` entries), `conformance.json` (the `plugin-kit check` report for
   contract v0) and `SHA256SUMS` (one SHA-256 for each of the other two files, each named by bare filename).
-- **Consumes:** `plugin-contract` v0.5.0 at commit `998140ecede77730e394dbde4dbdbc5fdb253557`, bundled at build time;
-  OpenCode's plugin API 2.4.5, tested within `>=2.4.1 <2.5.0` and pinned by its npm SHA-512; Aurum 0.0.24 and the speech
+- **Consumes:** `plugin-contract` v0.6.0 at commit `b3af392c48abf670a85706b13230af0db119d63e`, bundled at build time;
+  OpenCode's plugin API 2.5.1, tested within `>=2.4.5 <2.6.0` and pinned by its npm SHA-512; Aurum 0.0.24 and the speech
   models, pinned by tag or revision and by SHA-256 in `manifest/`. It reaches no vendor API and no MCP server.
 - **Run by:** a person's own OpenCode, which installs it from the released tag; `deploy` neither runs it nor pins it.
   [The full contract](docs/reference/contract.md) has the details.
@@ -138,7 +169,7 @@ model or playback failure answers `UNAVAILABLE`, and its message carries the rea
 | `SCHEMA_VIOLATION` | an answer does not keep the contract's shape |
 | `PERMISSION_DENIED` | the person's grant does not cover the call, or the person declined the change |
 | `PLAN_INVALID` | the plan is missing, or belongs to another method |
-| `PLAN_USED` | the plan was already used by an earlier commit |
+| `PLAN_USED` | the plan is already in flight or failed after starting |
 | `GRANT_INVALID` | the action grant did not verify, or was already spent |
 | `HOST_UNTESTED` | OpenCode is outside the plugin's tested range |
 | `OPTIONS_INVALID` | the plugin's options do not match their schema |

@@ -1,6 +1,9 @@
 # Changelog
 
-- Unreleased: `plugin-contract` moves to `v0.5.0`, commit `998140ecede77730e394dbde4dbdbc5fdb253557`, passing
+- Unreleased:
+  - Upgrade OpenCode host matrix and SDK pins (`@opencode/plugin`, `@opencode/sdk`) to `2.5.1` (`>=2.4.5 <2.6.0`, `tested: ["2.5.1"]`) and `@we-the-rebel-alliance/plugin-contract` to `v0.6.0` (`b3af392c48abf670a85706b13230af0db119d63e`), dropping unused `@opencode/client` and refreshing `dist/`, `fixtures/conformance.json`, `NOTICE` and generated docs.
+  - Adopt Decision 0058 standards: managed FIGlet README header, concise `AGENTS.md` with `## Organisation baseline`, `Copyright (c) 2026 we-the-rebel-alliance` in `LICENSE`, and `.github` reusable CI (`reusable-plugin-ci.yml@master`, `reusable-repository-check.yml@master`, `reusable-plugin-release.yml@df619fa03ec7fcd69cf0c415170edc204c6418b9`).
+- Unreleased (prior `v0.5.0` update): `plugin-contract` moves to `v0.5.0`, commit `998140ecede77730e394dbde4dbdbc5fdb253557`, passing
   `{ telemetry: { version: VERSION } }` to `register(...)` and stripping trace headers on external asset downloads.
 
 ## [0.0.5] - 2026-12-08
