@@ -13,7 +13,6 @@ export type SidecarState = "idle" | "starting" | "ready" | "busy" | "failed"
 
 interface ReadyEvent {
   readonly sttProvider: string
-  readonly ttsProvider: string
   readonly caps: readonly string[]
 }
 
@@ -206,7 +205,6 @@ export class AurumSidecar {
       }
       this.ready = {
         sttProvider: typeof event.stt_provider === "string" ? event.stt_provider : "local",
-        ttsProvider: typeof event.tts_provider === "string" ? event.tts_provider : "local",
         caps,
       }
       if (this.readyTimer !== undefined) {

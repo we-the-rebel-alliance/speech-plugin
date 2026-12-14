@@ -28,9 +28,6 @@ interface SpeechEngineOptions {
 interface Transcript {
   readonly text: string
   readonly silent: boolean
-  readonly provider: string
-  readonly model: string
-  readonly wav: WavInfo
 }
 
 /** Aurum's live utterance limit before 0.0.24's long-audio capability. */
@@ -196,7 +193,7 @@ export class SpeechEngine {
   }
 
   /** Checks a WAV path without handing it to the engine. */
-  async inspectWav(path: string): Promise<WavInfo & { bytes: number }> {
+  private async inspectWav(path: string): Promise<WavInfo> {
     let bytes: Buffer
     try {
       bytes = await readFile(path)
@@ -205,7 +202,7 @@ export class SpeechEngine {
     }
     const info = readWav(bytes)
     if (info.seconds > 120) throw new EngineError("AUDIO_TOO_LONG", "The recording is longer than 120 seconds.")
-    return { ...info, bytes: bytes.byteLength }
+    return info
   }
 
   /** Refuses audio beyond Aurum's live limit unless the build advertises `long_audio`. */
@@ -218,13 +215,13 @@ export class SpeechEngine {
   /** Transcribes a WAV path. Silent audio never reaches the model. */
   async transcribeFile(path: string): Promise<Transcript> {
     const wav = await this.inspectWav(path)
-    if (isSilent(wav)) return { text: "", silent: true, provider: "local", model: this.options.model, wav }
+    if (isSilent(wav)) return { text: "", silent: true }
     const sidecar = await this.ensureSidecar("stt")
     if (this.disposed) throw new EngineError("CANCELLED", "The engine has been shut down.")
     this.assertLength(sidecar, wav.seconds)
     try {
       const result = await sidecar.transcribe(path)
-      return { ...result, silent: false, wav }
+      return { text: result.text, silent: false }
     } catch (error) {
       if (error instanceof EngineError && error.code === "TIMEOUT") this.retireIfOwned(sidecar)
       throw error
