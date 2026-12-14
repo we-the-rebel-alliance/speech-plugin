@@ -6,8 +6,9 @@ job uses a GitHub-hosted runner, and every action is pinned by commit.
 ## The reusable workflows
 
 The plugins' CI and release live once, in
-[we-the-rebel-alliance/.github](https://github.com/we-the-rebel-alliance/.github), and this repository calls them at the
-commit it reviewed, `9845d9676dc7424f09171cec82ebefa97e77b88a`. They are documented in that repository's
+[we-the-rebel-alliance/.github](https://github.com/we-the-rebel-alliance/.github): CI workflows (`reusable-plugin-ci.yml`
+and `reusable-repository-check.yml`) pin `@master`, and the release workflow (`reusable-plugin-release.yml`) pins the
+reviewed commit `df619fa03ec7fcd69cf0c415170edc204c6418b9`. They are documented in that repository's
 [reusable workflows reference](https://github.com/we-the-rebel-alliance/.github/blob/master/docs/reference/reusable-workflows.md).
 
 A called workflow reports its checks as `<caller> / <callee>`. The organisation's ruleset requires a check named exactly
@@ -16,14 +17,15 @@ job named `ci` needs it.
 
 ## The required check
 
-`ci` is the one required check, and it fails closed. It needs `plugin`, the reusable plugin CI; `bun`, this repository's
-own job for the suites that need Bun; `docs`, the site build and its face proof; and `brand`, the brand guard. `ci` runs
-with `if: always()` and fails unless every result is `success`. A failed or skipped job therefore fails `ci`, instead of
-skipping it green.
+`ci` is the one required check, and it fails closed. It needs `plugin`, the reusable plugin CI; `repo-check`, the
+organisation repository standards check; `bun`, this repository's own job for the suites that need Bun; `docs`, the site
+build and its face proof; and `brand`, the brand guard. `ci` runs with `if: always()` and fails unless every result is
+`success`. A failed or skipped job therefore fails `ci`, instead of skipping it green.
 
 | Job | Runs |
 | --- | --- |
-| `plugin` | the organisation's reusable plugin CI: its `check` gate, `docs`, `actionlint`, an OpenCode `install` smoke test, and its own aggregate |
+| `plugin` | the organisation's reusable plugin CI (`@master`): its `check` gate, `docs`, `actionlint`, an OpenCode 2.5.1 `install` smoke test, and its own aggregate |
+| `repo-check` | the organisation's repository standards check (`@master`): README header, `AGENTS.md`, CODEOWNERS, MkDocs fonts, workflow pins and house style |
 | `bun` | the three suites that need Bun: `npm run test:host`, `npm run conformance` and `npm run test:pack`, on the runner's own Bun |
 | `docs` | `mkdocs build --strict`, then the proof that the built site carries its OpenMono and Inter faces and asks no font host |
 | `brand` | `node scripts/brand-guard.mjs --self-test`, then `node scripts/brand-guard.mjs` |

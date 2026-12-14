@@ -10,7 +10,7 @@ Requires Node 24 and Bun 1.4.x; the unit tests run on Node, and Bun runs the hos
 engine run on Linux also needs glibc 2.39 or newer and the ALSA runtime (`libasound2t64` on Ubuntu 24.04).
 
 ```bash
-npm ci
+npm ci --ignore-scripts
 npm run bundle
 npm run check
 ```
@@ -18,7 +18,7 @@ npm run check
 `dist/` is committed: `npm run bundle` refreshes it and CI fails when the committed bundle differs from the source.
 
 `npm run check` runs every gate in order: bundle, lint, typecheck, unit tests, the host test, the conformance recording,
-`plugin-kit check` (T0, T1 on 2.4.5, the unsupported-host refusal, docs drift, forbidden text, no bundled kit) and the
+`plugin-kit check` (T0, T1 on 2.5.1, the unsupported-host refusal, docs drift, forbidden text, no bundled kit) and the
 pack test. Run the
 full check under the machine's lock when another check may be running:
 

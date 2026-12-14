@@ -2,7 +2,7 @@
 
 ## What you need
 
-- OpenCode `>=2.4.1 <2.5.0`, tested on 2.4.5.
+- OpenCode `>=2.4.5 <2.6.0`, tested on 2.5.1.
 - macOS on Apple silicon, or Linux on x64 or arm64.
 - On Linux, glibc 2.39 or newer (Ubuntu 24.04, Debian 13) and the ALSA runtime: `libasound2`, or `libasound2t64` on
   Ubuntu 24.04.
