@@ -93,7 +93,7 @@ Speech is a plugin for [plugin-contract](https://github.com/we-the-rebel-allianc
 
 ```sh
 # 1. add the plugin, then reload OpenCode
-opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.5
+opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.6
 opencode reload
 
 # 2. in OpenCode, run /speech-install once to download the pinned engine and models
