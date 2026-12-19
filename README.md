@@ -67,8 +67,8 @@ Speech is a plugin for [plugin-contract](https://github.com/we-the-rebel-allianc
 - **Publishes:** a GitHub Release for each `vX.Y.Z` tag, with the package tarball (plugin-contract v0, manifest
   `capabilities.version` 1, the `./server` and `./tui` entries), `conformance.json` (the `plugin-kit check` report for
   contract v0) and `SHA256SUMS` (one SHA-256 for each of the other two files, each named by bare filename).
-- **Consumes:** `plugin-contract` v0.6.0 at commit `b3af392c48abf670a85706b13230af0db119d63e`, bundled at build time;
-  OpenCode's plugin API 2.5.1, tested within `>=2.4.5 <2.6.0` and pinned by its npm SHA-512; Aurum 0.0.24 and the speech
+- **Consumes:** `plugin-contract` v0.9.0 at commit `b3af392c48abf670a85706b13230af0db119d63e`, bundled at build time;
+  OpenCode's plugin API 2.5.1, tested within `>=2.5.1 <2.7.0` and pinned by its npm SHA-512; Aurum 0.0.24 and the speech
   models, pinned by tag or revision and by SHA-256 in `manifest/`. It reaches no vendor API and no MCP server.
 - **Run by:** a person's own OpenCode, which installs it from the released tag; `deploy` neither runs it nor pins it.
   [The full contract](docs/reference/contract.md) has the details.
@@ -93,7 +93,7 @@ Speech is a plugin for [plugin-contract](https://github.com/we-the-rebel-allianc
 
 ```sh
 # 1. add the plugin, then reload OpenCode
-opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.6
+opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.7
 opencode reload
 
 # 2. in OpenCode, run /speech-install once to download the pinned engine and models

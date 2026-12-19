@@ -16,7 +16,7 @@ jobs after it:
 | `npm run lint` | Biome's recommended rules pass |
 | `npm run typecheck` | the sources and the tests typecheck under strict settings |
 | `npm test` | the unit tests, on Node through `vitest` |
-| `npm run test:host` | the built bundle in the real embedded OpenCode 2.5.1 host |
+| `npm run test:host` | the built bundle in the real embedded OpenCode 2.6.4 host |
 | `npm run conformance` | the conformance recording replays from the handler table |
 | `npx plugin-kit check` | conformance T0 and T1, the unsupported-host refusal, docs drift, forbidden text and no bundled kit |
 | `npm run test:pack` | the packed tarball installs and both entries load |

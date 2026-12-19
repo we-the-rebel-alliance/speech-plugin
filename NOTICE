@@ -41,7 +41,7 @@ SOFTWARE.
 
 ## Aurum
 
-The speech engine is **Aurum** (https://github.com/joe-broadhead/aurum), Copyright (c) 2026 Joe Broadhead, MIT. It is not
+The speech engine is **Aurum** (https://github.com/joe-broadhead/aurum), Copyright (c) 2026 we-the-rebel-alliance, MIT. It is not
 bundled in this package: `manifest/aurum.json` pins the upstream release and each platform's asset by size and SHA-256,
 and `/speech-install` downloads the binary from that upstream address.
 
@@ -55,15 +55,15 @@ SHA-256, revision and licence; the cache stores them beside the file:
 
 A model's licence text ships with the model in the cache, not in this package.
 
-## @we-the-rebel-alliance/plugin-contract 0.6.0 (MIT)
+## @we-the-rebel-alliance/plugin-contract 0.9.0 (MIT)
 
 `dist/index.js` and `dist/tui.js` bundle **plugin-contract** (https://github.com/we-the-rebel-alliance/plugin-contract),
-the contract's runtime modules the plugin registers through, MIT, Copyright (c) 2026 Joe Broadhead. Its licence:
+the contract's runtime modules the plugin registers through, MIT, Copyright (c) 2026 we-the-rebel-alliance. Its licence:
 
 ```
 MIT License
 
-Copyright (c) 2026 Joe Broadhead
+Copyright (c) 2026 we-the-rebel-alliance
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

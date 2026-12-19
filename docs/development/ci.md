@@ -24,7 +24,7 @@ build and its face proof; and `brand`, the brand guard. `ci` runs with `if: alwa
 
 | Job | Runs |
 | --- | --- |
-| `plugin` | the organisation's reusable plugin CI (`@master`): its `check` gate, `docs`, `actionlint`, an OpenCode 2.5.1 `install` smoke test, and its own aggregate |
+| `plugin` | the organisation's reusable plugin CI (`@master`): its `check` gate, `docs`, `actionlint`, an OpenCode 2.6.4 `install` smoke test, and its own aggregate |
 | `repo-check` | the organisation's repository standards check (`@master`): README header, `AGENTS.md`, CODEOWNERS, MkDocs fonts, workflow pins and house style |
 | `bun` | the three suites that need Bun: `npm run test:host`, `npm run conformance` and `npm run test:pack`, on the runner's own Bun |
 | `docs` | `mkdocs build --strict`, then the proof that the built site carries its OpenMono and Inter faces and asks no font host |

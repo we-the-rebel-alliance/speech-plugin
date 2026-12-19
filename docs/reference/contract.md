@@ -46,11 +46,11 @@ downloads each from its pin in `manifest/`.
 
 ## Consumes
 
-- **`plugin-contract` v0.6.0**, the contract and the kit: tag `v0.6.0`, resolved to commit
+- **`plugin-contract` v0.9.0**, the contract and the kit: tag `v0.6.0`, resolved to commit
   `b3af392c48abf670a85706b13230af0db119d63e` in `package-lock.json`. It is a devDependency that the build bundles into
   the committed `dist/`, so an install has no runtime dependency. It wires host-asserted principal attribution,
-  `resourceToken(audience)`, replay-safe commits, and OpenCode `2.5.1` host compatibility.
-- **OpenCode's plugin API 2.5.1**, tested within `>=2.4.5 <2.6.0`, through `@opencode/plugin` 2.5.1 from npm, pinned
+  `resourceToken(audience)`, replay-safe commits, and OpenCode `2.6.4` host compatibility.
+- **OpenCode's plugin API 2.5.1**, tested within `>=2.5.1 <2.7.0`, through `@opencode/plugin` 2.6.4 from npm, pinned
   by its SHA-512 integrity in `package-lock.json`.
 - **Aurum 0.0.24**, the speech engine: tag `v0.0.24`, commit `1a3c28c00becd5bcf05a02cb920c8400f5cf8696`, and each
   platform's asset pinned by byte size and SHA-256 in `manifest/aurum.json`. An install, from `/speech-install` or the

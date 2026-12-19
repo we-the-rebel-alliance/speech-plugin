@@ -41,7 +41,7 @@ const listeners = new Map<string, Set<() => void>>()
 layers.push({ mode: "base", commands: [{ id: "other.command", title: "Other: Do", bind: DEFAULT_BIND, run: () => undefined }] })
 
 const context = {
-  app: { version: "2.5.1", channel: "latest" },
+  app: { version: "2.6.4", channel: "latest" },
   location: { directory: root },
   options: {},
   theme: { text: { base: "#fff", muted: "#888" } },

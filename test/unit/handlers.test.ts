@@ -45,7 +45,7 @@ function provider(engine: Engine | undefined, facts: Awaited<ReturnType<Provider
 }
 
 const handlers = (engine: Engine | undefined, facts?: Awaited<ReturnType<Provider["facts"]>>, readiness?: Provider["readiness"]) =>
-  createHandlers({ provider: provider(engine, facts, readiness), manifest, version: "0.0.0", options, keybind: "ctrl+space", hostVersion: "2.5.1" })
+  createHandlers({ provider: provider(engine, facts, readiness), manifest, version: "0.0.0", options, keybind: "ctrl+space", hostVersion: "2.6.4" })
 
 /** An engine that speaks nothing: enough for a preview, which only asks that one is present. */
 const engine = (): Engine => ({ synthesize: async (text) => ({ path: "/tmp/x.wav", spoken: text, durationMs: 1, voice: "Luna" }), play: async () => undefined, release: async () => undefined })
@@ -185,6 +185,6 @@ describe("status and doctor through the handler table", () => {
     expect(answer["name"]).toBe("speech")
     expect(answer["state"]).toBe("not_configured")
     expect(answer["engine"]).toMatchObject({ installed: false })
-    expect(answer["host"]).toMatchObject({ version: "2.5.1" })
+    expect(answer["host"]).toMatchObject({ version: "2.6.4" })
   })
 })
