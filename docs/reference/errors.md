@@ -17,7 +17,7 @@ condition.
 | `PLAN_INVALID` | `speak` was given no plan, or the plan names no text or voice, or expired |
 | `PLAN_USED` | the plan is already in flight or failed after starting; plan the text again for a new one |
 | `PERMISSION_DENIED` | the person declined the `speak` change, or it could not be asked about in this run; the next step is final, so tell the person it was not done and do not try another way |
-| `HOST_UNTESTED` | OpenCode is outside `>=2.4.5 <2.6.0`; set `allowUntestedHost` knowingly for a test host |
+| `HOST_UNTESTED` | OpenCode is outside `>=2.5.1 <2.7.0`; set `allowUntestedHost` knowingly for a test host |
 | `OPTIONS_INVALID` | an option is unknown or outside its set; no option value is echoed |
 | `SCHEMA_VIOLATION` | a bundled skill file is malformed at setup |
 

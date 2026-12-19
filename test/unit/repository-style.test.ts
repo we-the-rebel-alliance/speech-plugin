@@ -309,7 +309,7 @@ describe("the repository style", () => {
     expect(workflow.concurrency?.["cancel-in-progress"]).toBe("${{ github.ref != 'refs/heads/master' }}")
     const plugin = workflow.jobs?.["plugin"]
     expect(plugin?.uses).toBe("we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@master")
-    expect(plugin?.with).toEqual({ runner: "boxd-public", install: true, "opencode-version": "2.5.1" })
+    expect(plugin?.with).toEqual({ runner: "boxd-public", install: true, "opencode-version": "2.6.4" })
     const repoCheck = workflow.jobs?.["repo-check"]
     expect(repoCheck?.uses).toBe("we-the-rebel-alliance/.github/.github/workflows/reusable-repository-check.yml@master")
     expect(repoCheck?.with).toEqual({ runner: "boxd-public", kind: "plugin" })

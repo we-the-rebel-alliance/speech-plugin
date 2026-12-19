@@ -23,7 +23,7 @@ the shared code inlined and only the host's modules external.
 
 `src/index.ts` is one `Plugin.define({ id: "speech", setup })`:
 
-1. `assertHost(ctx, manifest)` refuses an OpenCode release outside `>=2.4.5 <2.6.0` with `HOST_UNTESTED`, unless
+1. `assertHost(ctx, manifest)` refuses an OpenCode release outside `>=2.5.1 <2.7.0` with `HOST_UNTESTED`, unless
    `allowUntestedHost` is set.
 2. `register(ctx, manifest, handlers)` wires `status`, `doctor`, `plan_speak` and `speak` through doors 1 to 3: an agent
    tool in the `speech` namespace, `tools.speech.<method>` in Code Mode and automations, and

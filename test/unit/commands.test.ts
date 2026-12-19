@@ -47,7 +47,7 @@ function harness(overrides: { provider?: Partial<Provider>; hooks?: Partial<Comm
     version: "0.0.0",
     options,
     keybind: "ctrl+space",
-    hostVersion: "2.5.1",
+    hostVersion: "2.6.4",
     unguarded: async () => ({ ok: true, agents: [] }),
     ...overrides.hooks,
   }

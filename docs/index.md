@@ -6,7 +6,7 @@ never kept.
 
 It is for the person at the keyboard who would rather speak a prompt than type it, and who wants an agent's answer
 read out without an account, an API key or a cloud speech provider. Speech is a plugin for
-[plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) v0 on OpenCode `>=2.4.5 <2.6.0`.
+[plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) v0 on OpenCode `>=2.5.1 <2.7.0`.
 
 ## Where to start
 

@@ -43,7 +43,7 @@ describe("speech in the embedded 2.5.1 host", () => {
   test("loads, registers the namespace, the four tools and the speech RPC id", async () => {
     run = await createHost({
       directory: REPO,
-      version: "2.5.1",
+      version: "2.6.4",
       pluginId: manifest.plugin.name,
       options: { access: "all", aurumPath: machine.aurumPath, assetsDir: machine.assetsDir },
     })
@@ -71,7 +71,7 @@ describe("speech in the embedded 2.5.1 host", () => {
     const status = answer.output as Record<string, unknown>
     expect(status["name"]).toBe("speech")
     expect(status["accounts"]).toEqual([])
-    expect(status["host"]).toMatchObject({ range: ">=2.4.5 <2.6.0", tested: ["2.5.1"] })
+    expect(status["host"]).toMatchObject({ range: ">=2.5.1 <2.7.0", tested: ["2.6.4", "2.5.1"] })
     expect(Array.isArray(status["unguardedAgents"])).toBe(true)
   }, 120_000)
 

@@ -49,7 +49,7 @@ const call = {
 
 describe("the conformance recording", () => {
   test("writes the fixture the kit replays", async () => {
-    const handlers = createHandlers({ provider, manifest, version: pkg.version, options, keybind: "ctrl+space", hostVersion: "2.5.1" })
+    const handlers = createHandlers({ provider, manifest, version: pkg.version, options, keybind: "ctrl+space", hostVersion: "2.6.4" })
     const status = (await handlers.status.run({}, call)) as Record<string, unknown>
     const fixture = {
       $comment:
@@ -82,7 +82,7 @@ describe("the conformance recording", () => {
   })
 
   test("the recorded LD-5 input plans, and its commit is a write that refuses without an ask", async () => {
-    const handlers = createHandlers({ provider, manifest, version: pkg.version, options, keybind: "ctrl+space", hostVersion: "2.5.1" })
+    const handlers = createHandlers({ provider, manifest, version: pkg.version, options, keybind: "ctrl+space", hostVersion: "2.6.4" })
     // The recorded replay input is what a plan needs: on a machine with the engine it answers a plan, never a refusal.
     const planned = (await handlers.plan_speak.run({ text: "hello" }, call)) as Record<string, unknown>
     expect(planned["method"]).toBe("speak")

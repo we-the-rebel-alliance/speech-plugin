@@ -1,7 +1,7 @@
 name: CI
 
 # Six jobs (five checks and the required check that needs them). `plugin` calls the organisation's reusable plugin CI at
-# `@master` of `we-the-rebel-alliance/.github` (`opencode-version: "2.5.1"`): its `check` job runs the code gate (lint,
+# `@master` of `we-the-rebel-alliance/.github` (`opencode-version: "2.6.4"`): its `check` job runs the code gate (lint,
 # typecheck, the committed dist check, the unit tests on Node, plugin-kit check and the generated docs check), `docs`
 # builds the site strictly, `actionlint` lints these workflows, `install` proves the pushed commit installs in OpenCode,
 # and its own `ci` job aggregates them. `repo-check` calls the organisation's reusable repository standards check at
@@ -49,7 +49,7 @@ jobs:
     with:
       runner: boxd-public
       install: true
-      opencode-version: "2.5.1"
+      opencode-version: "2.6.4"
 
   repo-check:
     name: repo-check
