@@ -27,7 +27,7 @@ The defaults leave auto-speak off, and dictation sends on pause:
 
 ```jsonc
 {
-  "plugins": [{ "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.7" }]
+  "plugins": [{ "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.8" }]
 }
 ```
 
@@ -36,7 +36,7 @@ Ask before speech on a shared machine:
 ```jsonc
 {
   "plugins": [
-    { "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.7", "options": { "access": "ask-changes" } }
+    { "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.8", "options": { "access": "ask-changes" } }
   ]
 }
 ```
@@ -47,7 +47,7 @@ Review a transcript instead of sending it, keep the last 20 texts, and use a nam
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.7",
+      "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.8",
       "options": { "submit": "review", "keepTranscripts": true, "voice": "Luna", "language": "pt-BR" }
     }
   ]
@@ -59,7 +59,7 @@ A pre-seeded model folder never downloads:
 ```jsonc
 {
   "plugins": [
-    { "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.7", "options": { "assetsDir": "/srv/speech-models" } }
+    { "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.8", "options": { "assetsDir": "/srv/speech-models" } }
   ]
 }
 ```
