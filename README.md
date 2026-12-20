@@ -67,11 +67,18 @@ Speech is a plugin for [plugin-contract](https://github.com/we-the-rebel-allianc
 - **Publishes:** a GitHub Release for each `vX.Y.Z` tag, with the package tarball (plugin-contract v0, manifest
   `capabilities.version` 1, the `./server` and `./tui` entries), `conformance.json` (the `plugin-kit check` report for
   contract v0) and `SHA256SUMS` (one SHA-256 for each of the other two files, each named by bare filename).
-- **Consumes:** `plugin-contract` v0.9.0 at commit `b3af392c48abf670a85706b13230af0db119d63e`, bundled at build time;
+- **Consumes:** `plugin-contract` v0.10.0 at commit `b3af392c48abf670a85706b13230af0db119d63e`, bundled at build time;
   OpenCode's plugin API 2.5.1, tested within `>=2.5.1 <2.7.0` and pinned by its npm SHA-512; Aurum 0.0.24 and the speech
   models, pinned by tag or revision and by SHA-256 in `manifest/`. It reaches no vendor API and no MCP server.
 - **Run by:** a person's own OpenCode, which installs it from the released tag; `deploy` neither runs it nor pins it.
   [The full contract](docs/reference/contract.md) has the details.
+
+### Connection display
+
+Hosts can load `./package.json` and `./presentation.v1.json` from the installed package without starting the plugin.
+Use `./icon.svg`, `./icon-128.png` or `./icon-256.png` for the plugin. Supply your own product name, logo and theme through
+[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.10.0/docs/reference/presentation.md).
+This plugin declares no separate account flow. Check service and local prerequisites before showing it as ready.
 
 ## Highlights
 
