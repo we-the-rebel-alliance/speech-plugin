@@ -14,14 +14,14 @@ import { Plugin } from "@opencode/plugin/tui";
 import { TextAttributes } from "@opentui/core";
 import { createSignal } from "solid-js";
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LLGTYD67.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-QCRHH557.js
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-T3GECWIT.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LOQLGI5M.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -9400,10 +9400,10 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-HVKNNERV.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-HEBUU5BO.js
 var MAX_CURSOR_LENGTH = 1024;
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-X6ZRPT4S.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-QQIVT27X.js
 var MANIFEST_VERSION = 1;
 var OPENCODE_RANGE = ">=2.5.1 <2.7.0";
 var TESTED_OPENCODE = "2.6.4";
@@ -9446,7 +9446,7 @@ var OWNER_ORGS_LIMIT = 5;
 var THUMBNAIL_URL_MAX = 2048;
 var DETAIL_FIELDS = ["external_id", "kind", "occurred_at", "url", "thread", "actors", "labels", "hash"];
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ZIUVLJ4Q.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-Y2ITSI22.js
 var CREDENTIAL_KEYS = "api[_-]?key|apikey|access[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|client[_-]?secret|secret[_-]?key|private[_-]?key|passphrase|password|passwd|pwd|token|secret";
 var ASSIGNMENT = new RegExp(
   String.raw`(?<![A-Za-z0-9])([A-Za-z0-9_.-]*?(${CREDENTIAL_KEYS}))["']?((?:[ \t]+(?:is|was))?[ \t]*[:=][ \t]*(?:\r?\n[ \t]*)?)(?:"([^"\n]*)"|'([^'\n]*)'|` + "`([^`\\n]*)`" + String.raw`|([^\s,;&]+))`,
@@ -9456,7 +9456,7 @@ var PROSE_WORDS = new Set(
   "a an the is are was were be been must should shall will can may not no never always every each at least most of to in on for and or with by from via see use uses used set stored managed rotated rotate required policy characters chars minimum maximum change changed expires expire reset same as one this that it its".split(" ")
 );
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WQZBRNDP.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-7RYBK6XZ.js
 var URL_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]{0,31}$/;
 var URL_SCHEMES_MAX = 8;
 var FORBIDDEN_URL_SCHEMES = /* @__PURE__ */ Object.freeze([
@@ -9950,7 +9950,7 @@ var ERROR_CODES = [
   "UNAVAILABLE"
 ];
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KSKYD7IO.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-T2TMOIKD.js
 function pathText(path) {
   if (path.length === 0) return "the value";
   return path.map((part, index) => typeof part === "number" ? `[${part}]` : index === 0 ? String(part) : `.${String(part)}`).join("");
@@ -9980,7 +9980,7 @@ function validator(name, schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-DU6SVGCV.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-QQR5Z7PL.js
 var text = (max) => string2().max(max);
 var httpsUrl = string2().max(2048).refine((value) => {
   try {
@@ -10171,7 +10171,7 @@ function inlineOutputSchema(schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4RLINWTY.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-3WTNO4I6.js
 var SOURCE_CATEGORY_TOKENS = {
   email: ["email", "emails", "mail", "mails", "mailbox", "mailboxes", "imap", "smtp"],
   chat: ["chat", "chats", "channel", "channels", "dm", "dms", "messaging"],
@@ -10560,7 +10560,7 @@ var top = looseObject({
   errors: errorsField.optional()
 });
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-UYG23E6F.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-UE6UUMRP.js
 var SUBJECT_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device"];
 var PSEUDONYM_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device", "ip", "ref"];
 var TRACEPARENT = /^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/;
@@ -10584,7 +10584,7 @@ function stripTraceHeaders(headers) {
   return result;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4S6VIIDY.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-AFOVGCRD.js
 import { isIPv4, isIPv6 } from "node:net";
 var TIME = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(?:[Zz]|([+-])(\d{2}):(\d{2}))$/;
 var NANOS_PER_SECOND = 1000000000n;
@@ -11316,14 +11316,14 @@ var TELEMETRY_EVENT_SCHEMA = validator("telemetry.event", envelope);
 var DEFAULT_SPOOL_MAX_BYTES = 256 * 1024 * 1024;
 var SUBJECT_SET = new Set(SUBJECT_KINDS);
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WEWT7DN2.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-6ZTRXR7C.js
 var DEFAULT_ALIAS = "default";
 var ALIAS_PATTERN = /^[a-z][a-z0-9]{0,31}$/;
 function isAlias(value) {
   return typeof value === "string" && ALIAS_PATTERN.test(value);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-6BDC3J3X.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-GHTB75QG.js
 var ACCOUNT_STATES = ["ready", "needs_sign_in", "error"];
 var SHORTFALL_FIXES = ["sign_in", "settings", "provider_admin", "none"];
 var IDENTITY_MAX = 320;
@@ -11397,7 +11397,7 @@ var STATUS_SCHEMA = {
   additionalProperties: false
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-AM6GIU3F.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-CSFD2ARU.js
 function isMcpMethod(method) {
   return method.startsWith("mcp:");
 }
@@ -11475,7 +11475,7 @@ function unguardedAgents(agents, rules) {
   return agents.filter((agent) => rules.some((rule) => overridden(agent, rule))).map((agent) => agent.id).sort();
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-73XR4RKK.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-DJBLJXSZ.js
 import { TextDecoder } from "node:util";
 var decoder = new TextDecoder("utf-8", { fatal: true });
 
