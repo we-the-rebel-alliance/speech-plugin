@@ -1,5 +1,10 @@
 # Changelog
 
+**Pending changes**
+
+- Move the `@we-the-rebel-alliance/plugin-contract` pin from tag `v0.10.0` (commit `2b82d278d07186852382fba26b51f974f3529466`) to the prerelease tag `v0.0.0-beta` (commit `06404083bb6a9f201e05c95410afefcbee0ca570`), and record it as version `0.0.0-beta` in `NOTICE`, `README.md` and `docs/reference/contract.md`. `dist/` is rebuilt against it. The plugin's own version does not change.
+- The contract pin assertion accepts a tag that carries a prerelease suffix, so a pin such as `v0.0.0-beta` passes the check that `package.json`, the lockfile and the pages name the same tag and commit.
+
 ## [0.0.8] - 2026-12-20
 
 - Export `presentation.v1.json` and the SVG and PNG icons for neutral and branded hosts.

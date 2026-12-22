@@ -14,14 +14,14 @@ import { Plugin } from "@opencode/plugin/tui";
 import { TextAttributes } from "@opentui/core";
 import { createSignal } from "solid-js";
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-QCRHH557.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LM4KVT5S.js
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LOQLGI5M.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-S5NTRWWY.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -9400,10 +9400,10 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-HEBUU5BO.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-RCSIRPO7.js
 var MAX_CURSOR_LENGTH = 1024;
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-QQIVT27X.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LHSSMKLR.js
 var MANIFEST_VERSION = 1;
 var OPENCODE_RANGE = ">=2.5.1 <2.7.0";
 var TESTED_OPENCODE = "2.6.4";
@@ -9415,6 +9415,9 @@ function hostInRange(version2) {
 }
 var AUDIENCE_NAME = /^[a-z][a-z0-9._-]{0,63}$/;
 var AUDIENCES_LIMIT = 16;
+var SERVICE_PROTOCOL = 1;
+var SERVICE_CAPABILITIES = ["ticket", "renewal", "wake", "delivery", "narrow", "announcement"];
+var SERVICE_HOST_CAPABILITIES = ["service.ticket@1", "service.renewal@1", "service.wake@1", "service.delivery@1"];
 var PLUGIN_NAME = /^[a-z0-9]{1,31}$/;
 var METHOD_CLASSES = ["read", "write", "send", "share", "delete", "export", "admin"];
 var METHOD_ACCOUNTS = ["optional", "none"];
@@ -9446,7 +9449,7 @@ var OWNER_ORGS_LIMIT = 5;
 var THUMBNAIL_URL_MAX = 2048;
 var DETAIL_FIELDS = ["external_id", "kind", "occurred_at", "url", "thread", "actors", "labels", "hash"];
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-Y2ITSI22.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LK5ZUGIF.js
 var CREDENTIAL_KEYS = "api[_-]?key|apikey|access[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|client[_-]?secret|secret[_-]?key|private[_-]?key|passphrase|password|passwd|pwd|token|secret";
 var ASSIGNMENT = new RegExp(
   String.raw`(?<![A-Za-z0-9])([A-Za-z0-9_.-]*?(${CREDENTIAL_KEYS}))["']?((?:[ \t]+(?:is|was))?[ \t]*[:=][ \t]*(?:\r?\n[ \t]*)?)(?:"([^"\n]*)"|'([^'\n]*)'|` + "`([^`\\n]*)`" + String.raw`|([^\s,;&]+))`,
@@ -9456,7 +9459,7 @@ var PROSE_WORDS = new Set(
   "a an the is are was were be been must should shall will can may not no never always every each at least most of to in on for and or with by from via see use uses used set stored managed rotated rotate required policy characters chars minimum maximum change changed expires expire reset same as one this that it its".split(" ")
 );
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-7RYBK6XZ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-VJVCF4DZ.js
 var URL_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]{0,31}$/;
 var URL_SCHEMES_MAX = 8;
 var FORBIDDEN_URL_SCHEMES = /* @__PURE__ */ Object.freeze([
@@ -9950,7 +9953,7 @@ var ERROR_CODES = [
   "UNAVAILABLE"
 ];
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-T2TMOIKD.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-DCENCSYP.js
 function pathText(path) {
   if (path.length === 0) return "the value";
   return path.map((part, index) => typeof part === "number" ? `[${part}]` : index === 0 ? String(part) : `.${String(part)}`).join("");
@@ -9980,7 +9983,7 @@ function validator(name, schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-QQR5Z7PL.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-AS3IUVQX.js
 var text = (max) => string2().max(max);
 var httpsUrl = string2().max(2048).refine((value) => {
   try {
@@ -10171,7 +10174,7 @@ function inlineOutputSchema(schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-3WTNO4I6.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-RZ4ULITW.js
 var SOURCE_CATEGORY_TOKENS = {
   email: ["email", "emails", "mail", "mails", "mailbox", "mailboxes", "imap", "smtp"],
   chat: ["chat", "chats", "channel", "channels", "dm", "dms", "messaging"],
@@ -10477,6 +10480,15 @@ var audiencesField = array(
 ).min(1).max(AUDIENCES_LIMIT, { error: `must declare at most ${AUDIENCES_LIMIT} audiences` }).superRefine((values, context) => {
   if (new Set(values).size !== values.length) context.addIssue({ code: "custom", path: [], message: "must not repeat an audience" });
 }).describe("Service audiences this plugin requests short-lived resource tokens for via resourceToken(audience). Absent: it requests none.");
+var serviceInfoField = strictObject({
+  protocol: literal(SERVICE_PROTOCOL, { error: `must be ${SERVICE_PROTOCOL} in version 1 of the contract` }),
+  capabilities: array(_enum(SERVICE_CAPABILITIES)).min(1).superRefine((values, context) => {
+    if (new Set(values).size !== values.length) context.addIssue({ code: "custom", path: [], message: "must not repeat a capability" });
+  }).describe("Host-embedding capabilities this service plugin offers."),
+  requires: array(_enum(SERVICE_HOST_CAPABILITIES)).min(1).superRefine((values, context) => {
+    if (new Set(values).size !== values.length) context.addIssue({ code: "custom", path: [], message: "must not repeat a host capability" });
+  }).optional().describe("Host capabilities this service plugin requires; a host without one refuses with HOST_UNTESTED.")
+}).describe("Host-neutral service-embedding declaration. Absent: the plugin is not a host-embedded service plugin.");
 var normalizedMCPTool = (tool) => tool.replace(/[^A-Za-z0-9_-]/g, "_").toLowerCase();
 var guestToolsField = array(string2().regex(METHOD_NAME, { error: "must be a tool name such as done" })).max(64).describe("Tools a plugin's helper adds on another machine, such as the guest's done tool. They are names for T0, not methods this plugin registers.");
 var methodsField = record(methodName, methodItem).superRefine((methods, context) => {
@@ -10531,6 +10543,7 @@ var fieldsOf = (pluginSchema) => ({
   plugin: { schema: pluginSchema, required: true },
   accounts: { schema: accountsInfo, required: false },
   audiences: { schema: audiencesField, required: false },
+  service: { schema: serviceInfoField, required: false },
   egress: { schema: egress, required: false },
   options: { schema: optionsField, required: true },
   methods: { schema: methodsField, required: true },
@@ -10548,6 +10561,7 @@ var top = looseObject({
   plugin,
   accounts: accountsInfo.optional(),
   audiences: audiencesField.optional(),
+  service: serviceInfoField.optional(),
   egress: egress.optional(),
   options: optionsField,
   methods: methodsField,
@@ -10560,7 +10574,7 @@ var top = looseObject({
   errors: errorsField.optional()
 });
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-UE6UUMRP.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WQKJFZFP.js
 var SUBJECT_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device"];
 var PSEUDONYM_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device", "ip", "ref"];
 var TRACEPARENT = /^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/;
@@ -10584,7 +10598,7 @@ function stripTraceHeaders(headers) {
   return result;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-AFOVGCRD.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-TW3OPT3Q.js
 import { isIPv4, isIPv6 } from "node:net";
 var TIME = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(?:[Zz]|([+-])(\d{2}):(\d{2}))$/;
 var NANOS_PER_SECOND = 1000000000n;
@@ -10650,12 +10664,24 @@ var principalSchema = strictObject({
   kind: _enum(["person", "agent", "service", "operator"]),
   id: string2().min(1)
 });
+var grantBindingSchema = strictObject({
+  grant_id: string2().min(1),
+  grant_rev: number2().int().min(0)
+});
 var auditRecordZod = strictObject({
   chain: string2().min(1),
   seq: number2().int().min(1),
   at: string2().regex(AT_PATTERN, { error: "must be an RFC 3339 UTC timestamp" }).refine(isEventTime, { error: "must be a valid instant" }),
   actor: principalSchema,
   on_behalf_of: principalSchema.nullable().optional(),
+  agent_id: string2().min(1).nullable().optional(),
+  project_id: string2().min(1).nullable().optional(),
+  project_role: _enum(["owner", "manage", "edit", "view"]).nullable().optional(),
+  session_id: string2().min(1).nullable().optional(),
+  turn_id: string2().min(1).nullable().optional(),
+  ask_id: string2().min(1).nullable().optional(),
+  grants: array(grantBindingSchema).nullable().optional(),
+  claims_version: number2().int().min(1).nullable().optional(),
   action: string2().regex(ACTION_PATTERN, { error: "must be a dotted lowercase action such as plugin.demo.send" }),
   resource: strictObject({ type: string2().min(1), id: string2().min(1) }),
   outcome: _enum(["allowed", "denied", "failed"]),
@@ -10939,7 +10965,10 @@ var CALL_FIELDS = [
   { pointer: "/allowed_by", type: "string", class: "metadata" },
   { pointer: "/outcome", type: "string", class: "metadata" },
   { pointer: "/duration_ms", type: "number", class: "metadata" },
-  { pointer: "/intent", type: "string", class: "content" }
+  { pointer: "/intent", type: "string", class: "content" },
+  { pointer: "/agent_id", type: "string", class: "metadata" },
+  { pointer: "/project_id", type: "string", class: "personal", pseudonym: "ref" },
+  { pointer: "/project_role", type: "string", class: "metadata", enum: ["owner", "manage", "edit", "view"] }
 ];
 var ACCOUNT_FIELDS = [
   { pointer: "/account", type: "string", class: "personal", pseudonym: "ref" },
@@ -10977,7 +11006,7 @@ var PLUGIN_CATALOGUE = freezeCatalogue({
         { pointer: "/problem_code", type: "string", class: "metadata", pattern: "^[a-z0-9_]{1,48}$" },
         { pointer: "/problem_path", type: "string", class: "metadata" },
         { pointer: "/problem_count", type: "number", class: "metadata" },
-        { pointer: "/unknown_keys", type: "array", class: "content" }
+        { pointer: "/unknown_key_count", type: "number", class: "metadata" }
       ]
     }
   ]
@@ -11316,14 +11345,14 @@ var TELEMETRY_EVENT_SCHEMA = validator("telemetry.event", envelope);
 var DEFAULT_SPOOL_MAX_BYTES = 256 * 1024 * 1024;
 var SUBJECT_SET = new Set(SUBJECT_KINDS);
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-6ZTRXR7C.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ZC6XAFWO.js
 var DEFAULT_ALIAS = "default";
 var ALIAS_PATTERN = /^[a-z][a-z0-9]{0,31}$/;
 function isAlias(value) {
   return typeof value === "string" && ALIAS_PATTERN.test(value);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-GHTB75QG.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-NLUAUE3G.js
 var ACCOUNT_STATES = ["ready", "needs_sign_in", "error"];
 var SHORTFALL_FIXES = ["sign_in", "settings", "provider_admin", "none"];
 var IDENTITY_MAX = 320;
@@ -11397,7 +11426,7 @@ var STATUS_SCHEMA = {
   additionalProperties: false
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-CSFD2ARU.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-PZK3MQA2.js
 function isMcpMethod(method) {
   return method.startsWith("mcp:");
 }
@@ -11475,7 +11504,7 @@ function unguardedAgents(agents, rules) {
   return agents.filter((agent) => rules.some((rule) => overridden(agent, rule))).map((agent) => agent.id).sort();
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-DJBLJXSZ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-5CW3WLJK.js
 import { TextDecoder } from "node:util";
 var decoder = new TextDecoder("utf-8", { fatal: true });
 
