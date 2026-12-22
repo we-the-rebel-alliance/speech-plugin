@@ -465,8 +465,22 @@ describe("the repository style", () => {
       readonly packages?: Record<string, { readonly resolved?: string }>
     }
     const contract = lock.packages?.["node_modules/@we-the-rebel-alliance/plugin-contract"]
-    expect(contract?.resolved).toMatch(/^git\+https:\/\/github\.com\/we-the-rebel-alliance\/plugin-contract\.git#/)
+    expect(contract?.resolved).toMatch(/^git\+https:\/\/github\.com\/we-the-rebel-alliance\/plugin-contract\.git#[0-9a-f]{40}$/)
     expect(read("package-lock.json")).not.toContain("git+ssh")
+  })
+
+  test("every page that names the contract pin names the tag and commit it is installed at", () => {
+    // One truth: `package.json` carries the tag, `package-lock.json` the commit npm resolved from it, and the pages
+    // repeat them. The tag may carry a prerelease suffix, so `v0.0.0-beta` is a pin like any release tag.
+    const pin = /plugin-contract\.git#(v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/.exec(read("package.json"))?.[1]
+    const resolved = /"node_modules\/@we-the-rebel-alliance\/plugin-contract":\s*\{[^}]*?"resolved":\s*"git\+https:\/\/[^"]*#([0-9a-f]{40})"/.exec(
+      read("package-lock.json"),
+    )?.[1]
+    expect(pin).toMatch(/^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/)
+    expect(resolved).toMatch(/^[0-9a-f]{40}$/)
+    for (const file of ["README.md", "docs/reference/contract.md"]) {
+      expect({ file, tag: read(file).includes(pin!), commit: read(file).includes(resolved!) }).toEqual({ file, tag: true, commit: true })
+    }
   })
 
   test("no legacy word appears in the README, the docs or the metadata files", () => {

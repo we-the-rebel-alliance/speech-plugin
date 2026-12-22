@@ -46,8 +46,8 @@ downloads each from its pin in `manifest/`.
 
 ## Consumes
 
-- **`plugin-contract` v0.10.0**, the contract and the kit: tag `v0.6.0`, resolved to commit
-  `b3af392c48abf670a85706b13230af0db119d63e` in `package-lock.json`. It is a devDependency that the build bundles into
+- **`plugin-contract` v0.0.0-beta**, the contract and the kit: tag `v0.0.0-beta`, resolved to commit
+  `06404083bb6a9f201e05c95410afefcbee0ca570` in `package-lock.json`. It is a devDependency that the build bundles into
   the committed `dist/`, so an install has no runtime dependency. It wires host-asserted principal attribution,
   `resourceToken(audience)`, replay-safe commits, and OpenCode `2.6.4` host compatibility.
 - **OpenCode's plugin API 2.5.1**, tested within `>=2.5.1 <2.7.0`, through `@opencode/plugin` 2.6.4 from npm, pinned
