@@ -12,7 +12,7 @@ const presentation = JSON.parse(readFileSync(new URL("../../presentation.v1.json
 
 describe("the v2 beta declaration", () => {
   test("declares manifest version 2, the beta version and the exact 2.6.7 host with an empty tested list", () => {
-    expect(pkg.version).toBe("0.0.0-beta")
+    expect(pkg.version).toBe("0.0.0-beta.1")
     expect(manifest.version).toBe(2)
     expect(manifest.plugin.host).toEqual({ opencode: "2.6.7", tested: [] })
     expect(Object.keys(manifest.methods).sort()).toEqual(["doctor", "plan_speak", "speak", "status"])
