@@ -34,12 +34,12 @@ this one.
 
 ## Publishes
 
-An annotated tag `v<version>` on a green commit of `master` starts `release.yml`. `v0.0.0-beta` is a beta release for
+An annotated tag `v<version>` on a green commit of `master` starts `release.yml`. `v0.0.0-beta.1` is a beta release for
 OpenCode 2.6.7. A release carries three files:
 
 | Artefact | What it is | Schema or version |
 |---|---|---|
-| `we-the-rebel-alliance-speech-plugin-<version>.tgz` | the package tarball, installed as `github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta` | plugin-contract manifest v2; `capabilities.version` 2; the `./server` and `./tui` entries |
+| `we-the-rebel-alliance-speech-plugin-<version>.tgz` | the package tarball, installed as `github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta.1` | plugin-contract manifest v2; `capabilities.version` 2; the `./server` and `./tui` entries |
 | `conformance.json` | the `plugin-kit check --json` report of the tag's gate | plugin-contract v2; the `command`, `ok` and `findings` shape |
 | `SHA256SUMS` | the SHA-256 of the tarball and of the report | the `sha256sum` text format |
 
@@ -50,8 +50,8 @@ file: the installed plugin downloads each from its pin in `manifest/`.
 
 ## Consumes
 
-- **`@we-the-rebel-alliance/plugin-contract` v0.0.0-beta.1**, at commit `db6f0b6c3d407022e0ec8527df9063589a33fc10` in
-  `package-lock.json` (tag `v0.0.0-beta`). It is a devDependency that the build bundles into
+- **`@we-the-rebel-alliance/plugin-contract` v0.0.0-beta.2**, at commit `e6eb2d0715665d27fbe5f921171c5de224d2c3bd` in
+  `package-lock.json` (tag `v0.0.0-beta.1`). It is a devDependency that the build bundles into
   the committed `dist/`, so an install has no runtime dependency.
 - **OpenCode's plugin API 2.6.7**, supported on the exact host `2.6.7` with `tested` empty pending stock binary
   evidence, through `@opencode/plugin` 2.6.7 from npm, pinned by its SHA-512 integrity in `package-lock.json`.
@@ -71,7 +71,7 @@ Speech has no deployment of its own. It is not run by `deploy`, which neither ru
 OpenCode installs it from the release tag:
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta
+opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta.1
 opencode reload
 ```
 
