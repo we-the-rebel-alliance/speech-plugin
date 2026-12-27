@@ -30,7 +30,7 @@ describe("the CI OpenCode smoke pin", () => {
     }
     expect(release.on?.push?.tags).toEqual(["v*"])
     expect(release.jobs?.["release"]?.uses).toBe(
-      "we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@df619fa03ec7fcd69cf0c415170edc204c6418b9",
+      "we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@676c58ee37ae4d3661ffca68150f37bfe84adabc",
     )
   })
 

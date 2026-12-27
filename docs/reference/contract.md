@@ -34,12 +34,12 @@ this one.
 
 ## Publishes
 
-An annotated tag `v<version>` on a green commit of `master` starts `release.yml`. `v0.0.0-beta.1` is a beta release for
+An annotated tag `v<version>` on a green commit of `master` starts `release.yml`. `v0.0.0-beta.2` is a beta release for
 OpenCode 2.6.7. A release carries three files:
 
 | Artefact | What it is | Schema or version |
 |---|---|---|
-| `we-the-rebel-alliance-speech-plugin-<version>.tgz` | the package tarball, installed as `github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta.1` | plugin-contract manifest v2; `capabilities.version` 2; the `./server` and `./tui` entries |
+| `we-the-rebel-alliance-speech-plugin-<version>.tgz` | the package tarball, installed as `github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta.2` | plugin-contract manifest v2; `capabilities.version` 2; the `./server` and `./tui` entries |
 | `conformance.json` | the `plugin-kit check --json` report of the tag's gate | plugin-contract v2; the `command`, `ok` and `findings` shape |
 | `SHA256SUMS` | the SHA-256 of the tarball and of the report | the `sha256sum` text format |
 
@@ -50,14 +50,14 @@ file: the installed plugin downloads each from its pin in `manifest/`.
 
 ## Consumes
 
-- **`@we-the-rebel-alliance/plugin-contract` v0.0.0-beta.2**, at commit `e6eb2d0715665d27fbe5f921171c5de224d2c3bd` in
+- **`@we-the-rebel-alliance/plugin-contract` v0.0.0-beta.3**, at commit `adf52f959f68bab604d8a28c457f7d60a1517986` in
   `package-lock.json` (tag `v0.0.0-beta.1`). It is a devDependency that the build bundles into
   the committed `dist/`, so an install has no runtime dependency.
 - **OpenCode's plugin API 2.6.7**, supported on the exact host `2.6.7` with `tested` empty pending stock binary
   evidence, through `@opencode/plugin` 2.6.7 from npm, pinned by its SHA-512 integrity in `package-lock.json`.
 - **Aurum 0.0.24**, the speech engine: tag `v0.0.24`, commit `1a3c28c00becd5bcf05a02cb920c8400f5cf8696`, and each
   platform's asset pinned by byte size and SHA-256 in `manifest/aurum.json`. An install, from `/speech-install` or the
-  window, downloads it, and this repository never re-hosts it.
+  window, downloads it from this plugin's `v0.0.0-beta.2` release (which also carries `aurum-notices.txt`).
 - **The speech models**, from Hugging Face: the Whisper tiny model `tiny-q5_1` at revision
   `5359861c739e955e79d9a303bcbc70fb988958b1` and Kitten TTS nano 0.8 int8 at revision
   `84781d74e29ee25217551556398b42f80593a813`, each file pinned by byte size and SHA-256 in `manifest/models.json`.
@@ -71,7 +71,7 @@ Speech has no deployment of its own. It is not run by `deploy`, which neither ru
 OpenCode installs it from the release tag:
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta.1
+opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta.2
 opencode reload
 ```
 

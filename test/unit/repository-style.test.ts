@@ -14,7 +14,7 @@ const read = (path: string) => readFileSync(`${root}${path}`, "utf8")
 const exists = (path: string) => existsSync(`${root}${path}`)
 
 // The commit of we-the-rebel-alliance/.github that release workflows pin (Decision 0058).
-const REUSABLE_RELEASE = "df619fa03ec7fcd69cf0c415170edc204c6418b9"
+const REUSABLE_RELEASE = "676c58ee37ae4d3661ffca68150f37bfe84adabc"
 
 const SECTIONS = ["What it does", "Contract", "Highlights", "30-second start", "Documentation", "Development", "Release", "Licence"]
 const CONTRACT = ["For", "Not for", "Publishes", "Consumes", "Run by"]
@@ -403,7 +403,11 @@ describe("the repository style", () => {
     expect(workflow.on?.push?.tags).toEqual(["v*"])
     const release = workflow.jobs?.["release"]
     expect(release?.uses).toBe(`we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@${REUSABLE_RELEASE}`)
-    expect(release?.with).toEqual({ runner: "boxd-public" })
+    expect(release?.with).toEqual({
+      runner: "boxd-public",
+      "extra-artifact": "${{ needs.plan.outputs.attach == 'true' && 'aurum-files' || '' }}",
+      "extra-build": "${{ needs.plan.outputs.attach == 'true' && 'node scripts/stage-aurum.mjs --tag \"$GITHUB_REF_NAME\" --out \"$EXTRA_DIR\"' || '' }}",
+    })
     expect(release?.permissions).toEqual({ contents: "write" })
     // A job that calls a reusable workflow takes no steps of its own, so nothing here can rebuild dist/, write a
     // checksum or create a Release. The bare-name SHA256SUMS, the tag on master and `v${version}` checks and the

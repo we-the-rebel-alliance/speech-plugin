@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.0.0-beta.2] - 2026-12-27
+
+- **Contract:** moves to `plugin-contract` v0.0.0-beta.3, commit `adf52f959f68bab604d8a28c457f7d60a1517986`.
+- **Engine downloads:** `manifest/aurum.json` names this plugin's `v0.0.0-beta.2` release for the unchanged Aurum
+  `v0.0.24` binaries (accompanied by `aurum-notices.txt`), keeping the same size and SHA-256 checks and cache path so
+  existing verified installs are reused without another download. `source` and `commit` continue to name the upstream
+  Aurum release.
+- **Release workflow:** pins `reusable-plugin-release.yml` at `676c58ee37ae4d3661ffca68150f37bfe84adabc` and attaches
+  the verified Aurum binaries and `aurum-notices.txt` only when cutting the release tag named in `manifest/aurum.json`.
+
 ## [0.0.0-beta.1] - 2026-12-27
 
 - **Contract:** moves to `plugin-contract` v0.0.0-beta.2, commit `e6eb2d0715665d27fbe5f921171c5de224d2c3bd`.

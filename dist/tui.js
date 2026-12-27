@@ -14,7 +14,7 @@ import { Plugin } from "@opencode/plugin/tui";
 import { TextAttributes } from "@opentui/core";
 import { createSignal } from "solid-js";
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4VZBSUNF.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KFRO6QMO.js
 var SUBJECT_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device"];
 var PSEUDONYM_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device", "ip", "ref"];
 var TRACEPARENT = /^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/;
@@ -38,14 +38,14 @@ function stripTraceHeaders(headers) {
   return result;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-JVI4A6SX.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-RDVGWKTA.js
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-YUHYMZKW.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-BN5BMOGI.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -8670,7 +8670,7 @@ function preprocess(fn, schema) {
   });
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KC2I77QS.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-465AIM7J.js
 var iso_exports = {};
 __export(iso_exports, {
   ZodISODate: () => ZodISODate,
@@ -9426,7 +9426,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-Z445PD3O.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KRVQZ75B.js
 function pathText(path) {
   if (path.length === 0) return "the value";
   return path.map((part, index) => typeof part === "number" ? `[${part}]` : index === 0 ? String(part) : `.${String(part)}`).join("");
@@ -9456,7 +9456,7 @@ function validator(name, schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-UZUEG4OI.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ETEMOAFC.js
 var CREDENTIAL_KEYS = "api[_-]?key|apikey|access[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|client[_-]?secret|secret[_-]?key|private[_-]?key|passphrase|password|passwd|pwd|token|secret";
 var ASSIGNMENT = new RegExp(
   String.raw`(?<![A-Za-z0-9])([A-Za-z0-9_.-]*?(${CREDENTIAL_KEYS}))["']?((?:[ \t]+(?:is|was))?[ \t]*[:=][ \t]*(?:\r?\n[ \t]*)?)(?:"([^"\n]*)"|'([^'\n]*)'|` + "`([^`\\n]*)`" + String.raw`|([^\s,;&]+))`,
@@ -9466,7 +9466,7 @@ var PROSE_WORDS = new Set(
   "a an the is are was were be been must should shall will can may not no never always every each at least most of to in on for and or with by from via see use uses used set stored managed rotated rotate required policy characters chars minimum maximum change changed expires expire reset same as one this that it its".split(" ")
 );
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-2ZQIGAGC.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-J3HS4SWA.js
 import { isIPv4, isIPv6 } from "node:net";
 var TIME = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(?:[Zz]|([+-])(\d{2}):(\d{2}))$/;
 var NANOS_PER_SECOND = 1000000000n;
@@ -9788,16 +9788,10 @@ var brickCatalogueZod = strictObject({
   events: array(catalogueEventZod).min(1)
 });
 var BRICK_CATALOGUE_SCHEMA = validator("telemetry.catalogue", brickCatalogueZod);
-var BRAND_PARTS = [
-  ["jel", "ly"],
-  ["to", "qan"]
-];
 var VENDOR_WORDS = [
-  ...BRAND_PARTS.map((parts2) => parts2.join("")),
   "metal",
   "opencode",
   "boxd",
-  "prosus",
   "nova",
   "bigquery",
   "clickhouse",
@@ -10213,7 +10207,7 @@ var TELEMETRY_EVENT_SCHEMA = validator("telemetry.event", envelope);
 var DEFAULT_SPOOL_MAX_BYTES = 256 * 1024 * 1024;
 var SUBJECT_SET = new Set(SUBJECT_KINDS);
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-TO7OBW3B.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-UEUGWN5L.js
 function surrogateProblem(text3) {
   for (let index = 0; index < text3.length; index++) {
     const unit = text3.charCodeAt(index);
@@ -10228,7 +10222,7 @@ function surrogateProblem(text3) {
   return void 0;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-C6J7LBZ3.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-3R2R42SD.js
 var MANIFEST_VERSION = 2;
 var OPENCODE_RANGE = "2.6.7";
 var TESTED_OPENCODE = OPENCODE_RANGE;
@@ -10272,10 +10266,10 @@ var SCOPE_KEY_KINDS = ["set", "scalar", "opaque"];
 var DETAIL_FIELDS = ["external_id", "kind", "occurred_at", "url", "thread", "actors", "labels", "hash"];
 var ACTION_EVENT_FIELDS = [...DETAIL_FIELDS, "source", "account", "reply_to", "audience", "domains"];
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-OINHUKXY.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-GQ4E253R.js
 var MAX_CURSOR_LENGTH = 1024;
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-FKXAHK5J.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-PIETNHOO.js
 var URL_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]{0,31}$/;
 var URL_SCHEMES_MAX = 8;
 var FORBIDDEN_URL_SCHEMES = /* @__PURE__ */ Object.freeze([
@@ -10864,7 +10858,7 @@ var ERROR_CODES = [
   "UNAVAILABLE"
 ];
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4U4OATFR.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-EEMZU3TA.js
 var text = (max) => string2().max(max);
 var httpsUrl = string2().max(2048).refine((value) => {
   try {
@@ -11055,7 +11049,7 @@ function inlineOutputSchema(schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-K2EKB2UF.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-647MOLW4.js
 var plain = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 var METHOD_NAME = /^[a-z][a-z0-9_]*$/;
 var MCP_METHOD_NAME = /^mcp:(?:[A-Za-z0-9][A-Za-z0-9_.-]{0,99}|\*)$/;
@@ -11120,7 +11114,7 @@ var plugin = strictObject({
   vendor,
   icons: array(icon).min(1).describe("At least one icon; a consumer picks the size it needs."),
   host,
-  localMachine: literal(true).optional().describe("Explicit local-machine opt-in: ordinary local tools follow the person's rules, and only send, share and spending tools force a fresh question.")
+  localMachine: literal(true).optional().describe("Explicit local-machine opt-in: write and export follow the person's rules, while send, share, delete, admin and spending tools force a fresh question.")
 }).describe("The plugin's identity, title, summary, vendor, icons and OpenCode range.");
 var ATTRIBUTION_HEADER = /^[A-Za-z][A-Za-z0-9-]{0,63}$/;
 var accountsAttribution = strictObject({
@@ -11526,14 +11520,107 @@ var top = looseObject({
   errors: errorsField.optional()
 });
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-S3WR6SAF.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-OOE5BMZ2.js
 var DEFAULT_ALIAS = "default";
 var ALIAS_PATTERN = /^[a-z][a-z0-9]{0,31}$/;
 function isAlias(value) {
   return typeof value === "string" && ALIAS_PATTERN.test(value);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4HUJT3W6.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-MEXJPRED.js
+function isMcpMethod(method) {
+  return method.startsWith("mcp:");
+}
+function methodAction(name, method) {
+  return `${name}.${method}`;
+}
+function normalizeToolName(name) {
+  return name.replace(/[^a-zA-Z0-9_-]/g, "_");
+}
+function toolAction(server, tool) {
+  const namespace = server.replaceAll(".", "_");
+  return tool === "*" ? `${namespace}_*` : `${namespace}_${normalizeToolName(tool)}`;
+}
+function isMutatingMethod(method) {
+  return method.class !== "read" || method.commits !== void 0;
+}
+var ASK_CLASSES = /* @__PURE__ */ new Set(["send", "share", "delete", "admin", "export"]);
+function methodRequiresAsk(manifest2, method, item2) {
+  if (item2.effect === "deny") return false;
+  if (ASK_CLASSES.has(item2.class)) return true;
+  return manifest2.actions.some((action2) => action2.commit === method && action2.effects.some((effect) => effect !== "local"));
+}
+function effectForItem(method, level, requireAsk) {
+  if (method.effect === "deny") return "deny";
+  const base = isMutatingMethod(method) ? level === "all" ? "allow" : level === "ask-changes" ? "ask" : "deny" : "allow";
+  return (method.effect === "ask" || requireAsk) && base === "allow" ? "ask" : base;
+}
+function spendingOperations(manifest2) {
+  const operations = /* @__PURE__ */ new Set();
+  const add = (operation) => operations.add(operation.startsWith("mcp:") ? operation.slice("mcp:".length) : operation);
+  for (const action2 of manifest2.actions) {
+    if (!action2.effects.includes("spend")) continue;
+    for (const operation of manifest2.methods[action2.commit]?.operations ?? []) add(operation);
+  }
+  for (const source2 of manifest2.sources) {
+    if (source2.cost.class !== "metered" && source2.cost.class !== "billed") continue;
+    for (const operation of source2.operations ?? []) add(String(operation));
+  }
+  return operations;
+}
+function isMcpSpending(manifest2, method, item2, operations = spendingOperations(manifest2)) {
+  if (!isMcpMethod(method)) return false;
+  const tool = method.slice("mcp:".length);
+  if (tool !== "*" && operations.has(tool)) return true;
+  return (item2.operations ?? []).some((operation) => operations.has(operation.startsWith("mcp:") ? operation.slice("mcp:".length) : operation));
+}
+function methodSpends(manifest2, method, item2, operations = spendingOperations(manifest2)) {
+  if (manifest2.actions.some((action2) => action2.commit === method && action2.effects.includes("spend"))) return true;
+  if (manifest2.sources.some((source2) => source2.method === method && (source2.cost.class === "metered" || source2.cost.class === "billed"))) return true;
+  return isMcpMethod(method) && isMcpSpending(manifest2, method, item2, operations);
+}
+function effectForMethod(manifest2, method, level, localMachineMcp = manifest2.plugin.localMachine === true) {
+  const item2 = manifest2.methods[method];
+  if (item2 === void 0) return "deny";
+  if (item2.effect === "deny") return "deny";
+  if (localMachineMcp) {
+    const forced = item2.class === "send" || item2.class === "share" || item2.class === "delete" || item2.class === "admin" || methodSpends(manifest2, method, item2);
+    const base = isMutatingMethod(item2) ? level === "all" ? "allow" : level === "ask-changes" ? "ask" : "deny" : "allow";
+    return forced && base === "allow" ? "ask" : base;
+  }
+  return effectForItem(item2, level, methodRequiresAsk(manifest2, method, item2));
+}
+function serverOf(name, alias, aliases) {
+  if (!isAlias(alias)) return { ok: false, problems: [`"${alias}" is not an account alias: lowercase letters and digits, starting with a letter`] };
+  if (!aliases.includes(alias)) return { ok: false, problems: [`the account alias "${alias}" is not one this plugin declares`] };
+  return { ok: true, value: alias === DEFAULT_ALIAS ? name : `${name}-${alias}` };
+}
+function rulesFor(manifest2, level, aliases = [DEFAULT_ALIAS], localMachineMcp = manifest2.plugin.localMachine === true) {
+  const name = manifest2.plugin.name;
+  const declared = aliases.length === 0 ? [DEFAULT_ALIAS] : aliases;
+  const methods = Object.entries(manifest2.methods);
+  const ordered = [...methods].sort(([left], [right]) => Number(!left.endsWith(":*")) - Number(!right.endsWith(":*")));
+  const rules = [];
+  const push = (rule) => {
+    const existing = rules.findIndex((held) => held.action === rule.action && held.resource === rule.resource);
+    if (existing !== -1) rules.splice(existing, 1);
+    rules.push(rule);
+  };
+  for (const [method] of ordered) {
+    const effect = effectForMethod(manifest2, method, level, localMachineMcp);
+    if (isMcpMethod(method)) {
+      const tool = method.slice("mcp:".length);
+      for (const alias of declared) {
+        const server = serverOf(name, alias, declared);
+        if (!server.ok) throw new Error(`access: ${server.problems.join("; ")}`);
+        push({ action: toolAction(server.value, tool), resource: "*", effect });
+      }
+      continue;
+    }
+    push({ action: methodAction(name, method), resource: "*", effect });
+  }
+  return rules;
+}
 var REQUIRED_APIS = [
   ["ctx.agent.list", (context) => context.agent?.list],
   ["ctx.agent.transform", (context) => context.agent?.transform],
@@ -11646,100 +11733,7 @@ var STATUS_SCHEMA = {
   additionalProperties: false
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-GTNI2NZN.js
-function isMcpMethod(method) {
-  return method.startsWith("mcp:");
-}
-function methodAction(name, method) {
-  return `${name}.${method}`;
-}
-function normalizeToolName(name) {
-  return name.replace(/[^a-zA-Z0-9_-]/g, "_");
-}
-function toolAction(server, tool) {
-  const namespace = server.replaceAll(".", "_");
-  return tool === "*" ? `${namespace}_*` : `${namespace}_${normalizeToolName(tool)}`;
-}
-function isMutatingMethod(method) {
-  return method.class !== "read" || method.commits !== void 0;
-}
-var ASK_CLASSES = /* @__PURE__ */ new Set(["send", "share", "delete", "admin", "export"]);
-function methodRequiresAsk(manifest2, method, item2) {
-  if (item2.effect === "deny") return false;
-  if (ASK_CLASSES.has(item2.class)) return true;
-  return manifest2.actions.some((action2) => action2.commit === method && action2.effects.some((effect) => effect !== "local"));
-}
-function effectForItem(method, level, requireAsk) {
-  if (method.effect === "deny") return "deny";
-  const base = isMutatingMethod(method) ? level === "all" ? "allow" : level === "ask-changes" ? "ask" : "deny" : "allow";
-  return (method.effect === "ask" || requireAsk) && base === "allow" ? "ask" : base;
-}
-function spendingOperations(manifest2) {
-  const operations = /* @__PURE__ */ new Set();
-  const add = (operation) => operations.add(operation.startsWith("mcp:") ? operation.slice("mcp:".length) : operation);
-  for (const action2 of manifest2.actions) {
-    if (!action2.effects.includes("spend")) continue;
-    for (const operation of manifest2.methods[action2.commit]?.operations ?? []) add(operation);
-  }
-  for (const source2 of manifest2.sources) {
-    if (source2.cost.class !== "metered" && source2.cost.class !== "billed") continue;
-    for (const operation of source2.operations ?? []) add(String(operation));
-  }
-  return operations;
-}
-function isMcpSpending(manifest2, method, item2, operations = spendingOperations(manifest2)) {
-  if (!isMcpMethod(method)) return false;
-  const tool = method.slice("mcp:".length);
-  if (tool !== "*" && operations.has(tool)) return true;
-  return (item2.operations ?? []).some((operation) => operations.has(operation.startsWith("mcp:") ? operation.slice("mcp:".length) : operation));
-}
-function methodSpends(manifest2, method, item2, operations = spendingOperations(manifest2)) {
-  if (manifest2.actions.some((action2) => action2.commit === method && action2.effects.includes("spend"))) return true;
-  if (manifest2.sources.some((source2) => source2.method === method && (source2.cost.class === "metered" || source2.cost.class === "billed"))) return true;
-  return isMcpMethod(method) && isMcpSpending(manifest2, method, item2, operations);
-}
-function effectForMethod(manifest2, method, level, localMachineMcp = manifest2.plugin.localMachine === true) {
-  const item2 = manifest2.methods[method];
-  if (item2 === void 0) return "deny";
-  if (item2.effect === "deny") return "deny";
-  if (localMachineMcp) {
-    const forced = item2.class === "send" || item2.class === "share" || methodSpends(manifest2, method, item2);
-    const base = isMutatingMethod(item2) ? level === "all" ? "allow" : level === "ask-changes" ? "ask" : "deny" : "allow";
-    return forced && base === "allow" ? "ask" : base;
-  }
-  return effectForItem(item2, level, methodRequiresAsk(manifest2, method, item2));
-}
-function serverOf(name, alias, aliases) {
-  if (!isAlias(alias)) return { ok: false, problems: [`"${alias}" is not an account alias: lowercase letters and digits, starting with a letter`] };
-  if (!aliases.includes(alias)) return { ok: false, problems: [`the account alias "${alias}" is not one this plugin declares`] };
-  return { ok: true, value: alias === DEFAULT_ALIAS ? name : `${name}-${alias}` };
-}
-function rulesFor(manifest2, level, aliases = [DEFAULT_ALIAS], localMachineMcp = manifest2.plugin.localMachine === true) {
-  const name = manifest2.plugin.name;
-  const declared = aliases.length === 0 ? [DEFAULT_ALIAS] : aliases;
-  const methods = Object.entries(manifest2.methods);
-  const ordered = [...methods].sort(([left], [right]) => Number(!left.endsWith(":*")) - Number(!right.endsWith(":*")));
-  const rules = [];
-  const push = (rule) => {
-    const existing = rules.findIndex((held) => held.action === rule.action && held.resource === rule.resource);
-    if (existing !== -1) rules.splice(existing, 1);
-    rules.push(rule);
-  };
-  for (const [method] of ordered) {
-    const effect = effectForMethod(manifest2, method, level, localMachineMcp);
-    if (isMcpMethod(method)) {
-      const tool = method.slice("mcp:".length);
-      for (const alias of declared) {
-        const server = serverOf(name, alias, declared);
-        if (!server.ok) throw new Error(`access: ${server.problems.join("; ")}`);
-        push({ action: toolAction(server.value, tool), resource: "*", effect });
-      }
-      continue;
-    }
-    push({ action: methodAction(name, method), resource: "*", effect });
-  }
-  return rules;
-}
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-IFBY2TBY.js
 function evaluate(rules, action2, resource = "*") {
   return rules.findLast((rule) => wildcard(rule.action, action2) && wildcard(rule.resource, resource))?.effect ?? "ask";
 }
@@ -11768,18 +11762,18 @@ function unguardedAgents(agents, rules) {
   return agents.filter((agent) => rules.some((rule) => overridden(agent, rule))).map((agent) => agent.id).sort();
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4D7S2K5R.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-PQIOWKCY.js
 var SEGMENT = "[A-Za-z0-9_$-]+(?:\\[\\])?";
 var PICK_PATH = new RegExp(`^${SEGMENT}(?:\\.${SEGMENT})*$`);
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ELJ4ZUPH.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-2ZPHTZPO.js
 var DAY_MINUTES = 24 * 60;
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-PP7MV46M.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-HNHKGJFX.js
 import { TextDecoder } from "node:util";
 var decoder = new TextDecoder("utf-8", { fatal: true });
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KZWBU5EH.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KK3IGSV2.js
 import { chmodSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 var PLAN_TTL_MS = 15 * 6e4;
@@ -12366,7 +12360,7 @@ var defaultKeybind = (platform = process.platform) => platform === "darwin" ? DE
 
 // src/manifest.ts
 var manifest = { "version": 2, "plugin": { "name": "speech", "title": "Speech", "summary": "Local dictation and read-aloud: report engine, models, microphone and next step, and speak text aloud on this machine. Dictation is terminal UI only, not a tool. Audio stays local; no recording kept. Not for transcribing recordings or meetings (Plaud), hosted speech (ElevenLabs) or Utilities speech.", "vendor": { "id": "we-the-rebel-alliance", "name": "We The Rebel Alliance", "domain": "github.com" }, "icons": [{ "src": "assets/icon.svg", "type": "image/svg+xml" }, { "src": "assets/icon-128.png", "type": "image/png" }, { "src": "assets/icon-256.png", "type": "image/png" }], "host": { "opencode": "2.6.7", "tested": [] } }, "egress": { "hosts": ["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com", "huggingface.co", "*.hf.co"], "authorization": [] }, "options": { "type": "object", "properties": { "access": { "title": "Access", "type": "string", "enum": ["all", "ask-changes", "read-only"], "default": "all", "description": "How much the plugin's methods may do: everything, ask before a change, or reads only." }, "allowUntestedHost": { "title": "Allow an untested host", "type": "boolean", "default": false, "description": "Ignored. The beta targets OpenCode 2.6.7; untested releases start and report untested status." }, "aurumPath": { "title": "Engine binary", "type": ["string", "null"], "default": null, "description": "An Aurum binary to use instead of the pinned engine. It is labelled unverified unless its digest matches." }, "assetsDir": { "title": "Pre-seeded model folder", "type": ["string", "null"], "default": null, "description": "A pre-seeded model folder. Files are taken from here and nothing is downloaded." }, "submit": { "title": "Dictation submit mode", "type": "string", "enum": ["send", "review"], "default": "send", "description": "Send a transcript at once, or open a prefilled review window first." }, "keybind": { "title": "Dictation key", "type": ["string", "null"], "default": null, "description": "The dictation key, in OpenCode's keymap syntax. Defaults to ctrl+shift+space on macOS and ctrl+space elsewhere." }, "autoSpeak": { "title": "Read replies aloud", "type": "boolean", "default": false, "description": "Read every completed reply aloud." }, "voice": { "title": "Voice", "type": "string", "default": "Luna", "description": "The local text-to-speech voice, passed to the engine as --voice." }, "sttModel": { "title": "Speech-to-text model", "type": "string", "default": "tiny-q5_1", "description": "The local speech-to-text model, as Aurum names it." }, "language": { "title": "Spoken language", "type": "string", "default": "auto", "description": "A spoken language code such as en or pt-BR, or auto." }, "maxRecordSeconds": { "title": "Longest recording", "type": "integer", "minimum": 5, "maximum": 120, "default": 120, "description": "The longest one recording may run, in whole seconds from 5 to 120." }, "statusIndicator": { "title": "Listening indicator", "type": "string", "enum": ["toast", "footer"], "default": "toast", "description": "Where the listening state shows: a toast, or a row above the prompt." }, "keepTranscripts": { "title": "Keep transcripts", "type": "boolean", "default": false, "description": "Keep the last 20 transcripts as text in the plugin's storage. Audio is never kept." } }, "additionalProperties": false }, "methods": { "status": { "class": "read", "accounts": "none", "operations": ["speech.status"] }, "doctor": { "class": "read", "accounts": "none", "operations": ["speech.doctor"] }, "plan_speak": { "class": "read", "accounts": "none", "operations": ["speech.plan_speak"], "plans": true }, "speak": { "class": "write", "accounts": "none", "operations": ["speech.speak"], "commits": "plan_speak" } }, "toolList": { "stable": true }, "sources": [], "actions": [{ "id": "speech.speak", "title": "Speak aloud", "description": "Read the planned text aloud on this machine with the local voice.", "reversible": false, "effects": ["local"], "preview": "plan_speak", "commit": "speak", "input": { "type": "object", "properties": { "text": { "title": "Text", "type": "string", "minLength": 1, "maxLength": 5e3, "description": "The text to read aloud." } }, "required": ["text"], "additionalProperties": false }, "output": { "type": "object", "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 5e3 }, "voice": { "type": "string", "minLength": 1 }, "played": { "type": "boolean" }, "seconds": { "type": "number" } }, "required": ["text", "voice"], "additionalProperties": false } }], "events": {} };
-var VERSION = "0.0.0-beta.1";
+var VERSION = "0.0.0-beta.2";
 
 // src/options.ts
 var TOP_KEYS = [

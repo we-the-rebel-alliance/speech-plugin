@@ -13,17 +13,40 @@ const dir = () => mkdtempSync(join(tmpdir(), "speech-release-"))
 const engineBinaryPath = (cacheRoot: string) => join(cacheRoot, "native", "v0.0.24", "aurum", "darwin-arm64", "aurum")
 
 describe("the pinned Aurum release", () => {
-  test("the upstream pin names exactly the platforms Speech ships, at 0.0.24", () => {
+  test("the pin names exactly the platforms Speech ships, at 0.0.24 from this plugin's v0.0.0-beta.2 release", () => {
     const pin = JSON.parse(readFileSync(fileURLToPath(new URL("../../manifest/aurum.json", import.meta.url)), "utf8"))
     expect(pin.version).toBe("0.0.24")
+    expect(pin.tag).toBe("v0.0.24")
     expect(pin.commit).toBe("1a3c28c00becd5bcf05a02cb920c8400f5cf8696")
     expect(pin.source).toBe("https://github.com/joe-broadhead/aurum/releases/tag/v0.0.24")
     expect(pin.licence).toBe("MIT")
     expect(Object.keys(pin.assets).sort()).toEqual(["darwin-arm64", "linux-arm64-gnu", "linux-x64-gnu"])
     for (const asset of Object.values(pin.assets) as { name: string; url: string; sha256: string; bytes: number }[]) {
-      expect(asset.url).toBe(`https://github.com/joe-broadhead/aurum/releases/download/v0.0.24/${asset.name}`)
+      expect(asset.url).toBe(`https://github.com/we-the-rebel-alliance/speech-plugin/releases/download/v0.0.0-beta.2/${asset.name}`)
       expect(asset.sha256).toMatch(/^[a-f0-9]{64}$/)
       expect(asset.bytes).toBeGreaterThan(0)
+    }
+  })
+
+  test("an existing verified cache installed under v0.0.24 is reused without fetching", async () => {
+    const root = packageWith(dir())
+    const cacheRoot = join(root, "cache")
+    let fetched = 0
+    const fetchImpl = (async () => {
+      fetched += 1
+      return new Response(EXECUTABLE, { status: 200 })
+    }) as unknown as typeof fetch
+    try {
+      const first = await installEngine({ packageRoot: root, cacheRoot, ...ON_PINNED, signal: new AbortController().signal, fetchImpl })
+      expect(first.downloaded).toBe(true)
+      const manifestPath = join(root, "manifest", "aurum.json")
+      const moved = JSON.parse(readFileSync(manifestPath, "utf8")) as { assets: Record<string, { url: string; name: string }> }
+      moved.assets["darwin-arm64"]!.url = `https://github.com/we-the-rebel-alliance/speech-plugin/releases/download/v0.0.0-beta.2/${moved.assets["darwin-arm64"]!.name}`
+      writeFileSync(manifestPath, JSON.stringify(moved))
+      const second = await installEngine({ packageRoot: root, cacheRoot, ...ON_PINNED, signal: new AbortController().signal, fetchImpl })
+      expect({ downloaded: second.downloaded, path: second.path, fetched }).toEqual({ downloaded: false, path: first.path, fetched: 1 })
+    } finally {
+      rmSync(root, { recursive: true, force: true })
     }
   })
 

@@ -1,6 +1,6 @@
-// Verifies this computer's pinned Aurum engine from manifest/aurum.json. It downloads the upstream asset into .cache/bin
-// and keeps it only when its size and SHA-256 match the pin. It never builds, gzips or mirrors release assets:
-// /speech-install reads the same pin and downloads from the same upstream address.
+// Verifies this computer's pinned Aurum engine from manifest/aurum.json. It downloads the pinned asset into .cache/bin
+// and keeps it only when its size and SHA-256 match the pin. /speech-install reads the same pin and downloads from the
+// same address.
 //   node scripts/build-native.mjs --ensure
 import { createHash } from "node:crypto"
 import { chmodSync, createWriteStream, mkdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs"

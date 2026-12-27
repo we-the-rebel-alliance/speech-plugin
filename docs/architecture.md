@@ -69,16 +69,16 @@ the rest, and never lets a late event resolve a timed-out request. When a reques
 child and starts a fresh one on the next request; a crash is never retried in place.
 
 `aurum record` owns the microphone, so the plugin needs no `ffmpeg`; `aurum play` owns the speaker, so it needs no
-`afplay`. `/speech-install` downloads the pinned engine from its upstream Aurum release into
+`afplay`. `/speech-install` downloads the pinned engine from the plugin release named in `manifest/aurum.json` into
 `<cache>/native/<tag>/aurum/<platform>/`, using the committed `manifest/aurum.json` and nothing else, verifies its size
 and SHA-256, and makes it executable. The engine path is re-resolved lazily when missing and refreshed on install, so
 `speak`, `doctor` and TUI dictation start working immediately after `/speech-install` without reloading OpenCode. An
 `aurumPath` option or `SPEECH_AURUM_PATH` takes precedence and is labelled unverified. The engine's `--version` is
 checked before the sidecar starts; a build older than 0.0.24 is refused.
 
-The maintainer's `scripts/build-native.mjs --ensure` downloads this computer's pinned engine from the same upstream
+The maintainer's `scripts/build-native.mjs --ensure` downloads this computer's pinned engine from the same pinned
 address into `.cache/bin` and verifies it. There is no repository variable and no mirror: the installed plugin reads
-the same pin and downloads from the same upstream address.
+the same pin and downloads from the release URL it names.
 
 During dictation, the recorder forwards per-event frame durations from Aurum `0.0.24`'s 100 ms `--level-events` cadence
 into the endpointer, keeping wall-clock noise-floor smoothing and pause detection accurate across 100 ms ticks. Silence
