@@ -14,12 +14,12 @@ Speech is a tools-only plugin: four methods, one local action, no sources and no
 
 ### Sources
 
-| Source | Kind | Reads or output | Method | Cost |
-|---|---|---|---|---|
+| Source | Kind | Reads or output | Method | Category | Private | Operations | Cost |
+|---|---|---|---|---|---|---|---|
 
 ### Actions
 
-| Action | Effect | Preview | Commit |
+| Action | Effects | Preview | Commit |
 |---|---|---|---|
 | `speech.speak` | local | `plan_speak` | `speak` |
 
@@ -30,7 +30,7 @@ None.
 
 ## The methods
 
-- **`status`** is the contract's closed shape (contract §11) and nothing else: the name, the version, the host range,
+- **`status`** is the contract's closed shape and nothing else: the name, the version, the host range,
   the state, the empty account list, the agents whose rules miss the generated ones, and one next step. Speech signs in
   to nothing, so `accounts` is always `[]` and `needs_sign_in` never applies. While something still needs doing (the
   engine, the models, a microphone grant), the next step is the one problem and the state is `error`; when nothing is
@@ -39,35 +39,44 @@ None.
   verification, the model cache and each model's state, the microphone permission and the input/output device names, the
   dictation key and submit mode, the access level, the tool counts, the unguarded agents and the one next step. It is a
   read: local paths and device names are the person's own machine. It never prints a token.
-- **`plan_speak`** is the preview of the one action: `{ text }`, one to 5,000 characters. It writes nothing and speaks
+- **`plan_speak`** is the preview of the one action: `{ text }`, one to 5,000 characters. It speaks
   nothing. It answers the exact text and voice the commit will use, so a person confirms what will be said. It checks
   the engine and the text-to-speech models first, and refuses with `UNAVAILABLE` and the one next step when they are
   missing, so it never previews a speak that cannot run and nothing downloads by itself.
 - **`speak`** is the commit: it takes only the `planId` that `plan_speak` answered. It reads the planned text aloud on
   this machine, synthesizes to a temporary file in the plugin cache, plays it, and deletes the file on every path. It
-  sends nothing to a model and keeps nothing. Both answers carry the action's `output` (the text and the voice), marked
-  `trust: "untrusted"`; the commit adds that it played and how many seconds it ran.
+  sends nothing to a model. The sound file is deleted, while the preview (including the spoken text and voice) is stored
+  locally in `execution.sqlite` (see [Security](security.md#what-is-stored)). Both answers carry the action's `output`
+  (the text and the voice), marked `trust: "untrusted"`; the commit adds that it played and how many seconds it ran.
 
 ## The one action
 
-`speech.speak` is the only write, and it is declared in `capabilities.actions` with effect `local`: it changes nothing
-beyond this machine and reaches no one. Its preview is `plan_speak`, a read that writes nothing, and its commit is
-`speak`, a different method that takes only the plan. A person or an app can therefore preview the exact text and voice,
-and commit that same plan, without trusting a value the preview did not show.
+`speech.speak` is the only write, and it is declared in `capabilities.actions` with `effects: ["local"]` and
+`reversible: false`: it changes nothing beyond this machine, plays local audio and reaches no one. Its preview is
+`plan_speak`, a read that speaks nothing, and its commit is `speak`, a different method that takes only the plan. A
+person or an app can therefore preview the exact text and voice, and commit that same plan, without trusting a value
+the preview did not show. A completed plan replays its first result without playing again; a cancelled or failed
+playback is refused and never reported as played.
+
+The action takes text only. It has no file input, no file transcription route and no file export; an unknown field such
+as `file`, `path` or `output` is refused before any effect.
 
 The access level still governs the commit: it asks under `ask-changes` and is off under `read-only`, through the
-contract's generated rules, and a non-read RPC call needs an ask or a host-signed action grant.
+contract's generated rules, and a non-read RPC call needs an ask or a host-signed action grant. In production, grant
+commits refuse with `GRANT_INVALID`. The synthetic register/act tests use a test-only typed fifth dependency for the
+kit seam.
 
 ## Not methods
 
-Dictation (`/speech-dictate`, the keybind), `/speech-speak`, `/speech-status`, `/speech-install` and the `/speech` window are
-the person's own actions in the terminal UI. They are documented in the README and the skill, and are deliberately
-outside `capabilities`: `methods` classifies what an agent or app can call.
+Dictation (`/speech-dictate`, the keybind), `/speech-speak` and the `/speech` window are terminal UI actions;
+`/speech-status` and `/speech-install` are server commands. They are the person's own actions, documented in the README
+and the skill, and are deliberately outside `capabilities`: `methods` classifies what an agent or app can call.
 
 ## Accounts and sources
 
 None. The plugin declares no account mechanism and no sources: `sources: []` and `events: {}`.
 
-The speech service (a gateway and a `speech mcp` server with voices, voiceprints, file transcription, dialogue, live
-translation and calls) is a separate product behind an account. This plugin registers none of its tools and reaches no
-service: it is local dictation and read-aloud, and it stays so.
+Hosted speech services such as ElevenLabs (including their `speech mcp` tools with voices, voiceprints, file
+transcription, dialogue, live translation and calls) are separate products behind an account. Plaud holds recordings,
+transcripts and meeting notes, and Utilities speech transcribes or generates WAV files. This plugin registers none of
+their tools and reaches no service: it is local dictation and read-aloud, and it stays so.

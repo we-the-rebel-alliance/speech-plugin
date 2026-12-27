@@ -7,7 +7,7 @@ text in the session you are in.
 
 Press `ctrl+shift+space` on macOS or `ctrl+space` on Linux, or run `/speech-dictate`. The default differs because macOS
 uses `ctrl+space` for input-source switching; set `keybind` to any key OpenCode's keymap accepts. A key that another
-plugin already owns is reported once in the window, and the other command keeps it.
+plugin already owns is reported once, in a toast and in the window; the other command keeps it.
 
 ## One turn
 

@@ -166,7 +166,6 @@ export class SpeechEngine {
     return this.sidecar
   }
 
-
   private async newPath(extension: "wav"): Promise<string> {
     await mkdir(this.temp, { recursive: true, mode: 0o700 })
     return join(this.temp, `speech-${randomUUID()}.${extension}`)

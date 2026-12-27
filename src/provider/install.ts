@@ -15,6 +15,8 @@ export interface InstallTarget {
   readonly platform?: string
   readonly arch?: string
   readonly store: ModelStore
+  /** Called right after installing the engine binary so custom STT model lookup can run in the same install. */
+  readonly onEngineInstalled?: () => void
   /** The network seam: tests pass a fake; the default is the global fetch. */
   readonly fetchImpl?: typeof fetch
 }
@@ -33,7 +35,10 @@ export async function installRequest(target: InstallTarget): Promise<InstallRequ
       return true
     }
   })()
-  const missing = await target.store.missing()
+  const missing = await target.store.missing().catch((error: unknown) => {
+    if (engineMissing && error instanceof EngineError && error.code === "MODEL_MISSING") return target.store.missingBase()
+    throw error
+  })
   return {
     files: [...(engineMissing ? [pinned.entry.name] : []), ...missing.map((item) => item.file)],
     bytes: (engineMissing ? pinned.entry.bytes : 0) + missing.reduce((total, item) => total + item.bytes, 0),
@@ -43,15 +48,17 @@ export async function installRequest(target: InstallTarget): Promise<InstallRequ
 }
 
 /**
- * Downloads every missing asset, one at a time, after one explicit ask, then verifies the files in place. A caller
+ * Downloads every missing asset (only the `approved` files when given), one at a time, after one explicit ask, then
+ * verifies the files in place. A caller
  * that cannot ask (no session) must pass an ask that asks the person directly, such as the dialog's confirm.
  */
 export async function installModels(
   store: ModelStore,
   signal: AbortSignal,
   ask: () => Promise<void> = async () => undefined,
+  approved?: readonly string[],
 ): Promise<{ downloaded: string[]; bytes: number }> {
-  const missing = await store.missing()
+  const missing = (await store.missing()).filter((item) => approved === undefined || approved.includes(item.file))
   if (missing.length === 0) return { downloaded: [], bytes: 0 }
   await ask()
   return store.withInstallLock(signal, async () => {
@@ -95,8 +102,9 @@ export async function installAll(
     })
     downloaded.push(installed.asset.name)
     bytes += installed.asset.bytes
+    target.onEngineInstalled?.()
   }
-  const models = await installModels(target.store, signal)
+  const models = await installModels(target.store, signal, undefined, request.files)
   downloaded.push(...models.downloaded)
   bytes += models.bytes
   return { downloaded, bytes }

@@ -9,6 +9,7 @@ const read = (path: string) => readFileSync(`${root}${path}`, "utf8")
 const pkg = JSON.parse(read("package.json")) as { version: string; capabilities: Manifest }
 const manifest = pkg.capabilities
 const version = pkg.version
+const tag = `v${version}`
 
 const FILES = [
   "README.md",
@@ -86,6 +87,15 @@ describe("the documentation set", () => {
     }
   })
 
+  test("the docs and skill state the truthful local scope: no sign-in, no file transcription or export", () => {
+    for (const file of ["README.md", "docs/reference/contract.md", "docs/capabilities.md", "skills/speech/SKILL.md"]) {
+      const text = read(file)
+      expect(text.toLowerCase()).toContain("no file input")
+    }
+    expect(read("docs/accounts.md")).toContain("signs in to nothing")
+    expect(read("skills/speech/SKILL.md")).toContain("no account")
+  })
+
   test("the docs name the speech-plugin cache root and not the old one", () => {
     expect(read("docs/configuration.md")).toContain("`speech-plugin`")
     expect(read("docs/architecture.md")).toContain("<cache>")
@@ -99,19 +109,30 @@ describe("the documentation set", () => {
   })
 
   test("the README names the release install line", () => {
-    expect(read("README.md")).toContain(`github:we-the-rebel-alliance/speech-plugin#v${version}`)
+    expect(read("README.md")).toContain(`github:we-the-rebel-alliance/speech-plugin#${tag}`)
   })
 
-  test("the installation page names the latest release it installs", () => {
+  test("the installation page names the release tag it installs", () => {
     const page = read("docs/getting-started/installation.md")
-    expect(page).toContain(`opencode plugin add github:we-the-rebel-alliance/speech-plugin#v${version}`)
-    expect(page).toContain(`\`v${version}\` is the latest release`)
+    expect(page).toContain(`opencode plugin add github:we-the-rebel-alliance/speech-plugin#${tag}`)
+    expect(page).toContain(`\`${tag}\` is a beta release for OpenCode 2.6.7.`)
   })
 
   test("every install line in the README and the docs pins the package version", () => {
-    const pins = [read("README.md"), ...markdownPages("docs").map(read)].flatMap((text) => [...text.matchAll(/speech-plugin#v\d+\.\d+\.\d+/g)].map((match) => match[0]))
+    const pins = [read("README.md"), ...markdownPages("docs").map(read)].flatMap((text) =>
+      [...text.matchAll(/speech-plugin#(?:beta-v\d+\.\d+\.\d+|v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/g)].map((match) => match[0]),
+    )
     expect(pins.length).toBeGreaterThan(0)
-    expect([...new Set(pins)]).toEqual([`speech-plugin#v${version}`])
+    expect([...new Set(pins)]).toEqual([`speech-plugin#${tag}`])
+  })
+
+  test("the docs name the exact beta host and the v2 manifest without old range claims", () => {
+    const text = [read("README.md"), read("docs/architecture.md"), read("docs/getting-started/installation.md"), read("docs/development/testing.md")].join("\n")
+    expect(text).toContain("2.6.7")
+    expect(text).not.toContain(">=2.5.1 <2.7.0")
+    expect(text).not.toContain("2.6.4")
+    expect(text).not.toContain("2.5.1")
+    expect(manifest.version).toBe(2)
   })
 
   test("the lock file names the package version", () => {

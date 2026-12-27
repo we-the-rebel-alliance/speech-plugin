@@ -45,7 +45,7 @@ function provider(engine: Engine | undefined, facts: Awaited<ReturnType<Provider
 }
 
 const handlers = (engine: Engine | undefined, facts?: Awaited<ReturnType<Provider["facts"]>>, readiness?: Provider["readiness"]) =>
-  createHandlers({ provider: provider(engine, facts, readiness), manifest, version: "0.0.0", options, keybind: "ctrl+space", hostVersion: "2.6.4" })
+  createHandlers({ provider: provider(engine, facts, readiness), manifest, version: "0.0.0", options, keybind: "ctrl+space", hostVersion: "2.6.7" })
 
 /** An engine that speaks nothing: enough for a preview, which only asks that one is present. */
 const engine = (): Engine => ({ synthesize: async (text) => ({ path: "/tmp/x.wav", spoken: text, durationMs: 1, voice: "Luna" }), play: async () => undefined, release: async () => undefined })
@@ -95,6 +95,8 @@ describe("plan_speak", () => {
     expect(schema.safeParse({ text: "" }).success).toBe(false)
     expect(schema.safeParse({ text: "x".repeat(5_001) }).success).toBe(false)
     expect(schema.safeParse({ text: "hello", account: "work" }).success).toBe(false)
+    expect(schema.safeParse({ text: "hello", file: "/tmp/audio.wav" }).success).toBe(false)
+    expect(schema.safeParse({ path: "/tmp/audio.wav" }).success).toBe(false)
     expect(schema.safeParse({}).success).toBe(false)
   })
 })
@@ -156,6 +158,73 @@ describe("speak", () => {
     expect(calls).toEqual([])
   })
 
+  test("an already aborted call is refused before synthesis or playback", async () => {
+    const calls: string[] = []
+    const engine: Engine = {
+      synthesize: async (text) => {
+        calls.push(`synthesize:${text}`)
+        return { path: "/tmp/speech.wav", spoken: text, durationMs: 100, voice: "Luna" }
+      },
+      play: async (path) => void calls.push(`play:${path}`),
+      release: async (path) => void calls.push(`release:${path}`),
+    }
+    const controller = new AbortController()
+    controller.abort()
+    const abortedCall = { ...call([], plan()), signal: controller.signal } as unknown as MethodCall
+    const failure = await handlers(engine).speak.run({ planId: "plan_1" }, abortedCall).then(() => undefined, (error: unknown) => error)
+    expect(String(failure)).toContain("UNAVAILABLE")
+    expect(String(failure)).toContain("stopped before it began")
+    expect(calls).toEqual([])
+  })
+
+  test("an abort during synthesis releases the file and plays nothing", async () => {
+    const calls: string[] = []
+    let releaseSynth!: () => void
+    const synthHeld = new Promise<void>((resolve) => {
+      releaseSynth = resolve
+    })
+    const engine: Engine = {
+      synthesize: async (text) => {
+        calls.push(`synthesize:${text}`)
+        await synthHeld
+        return { path: "/tmp/speech.wav", spoken: text, durationMs: 100, voice: "Luna" }
+      },
+      play: async (path) => void calls.push(`play:${path}`),
+      release: async (path) => void calls.push(`release:${path}`),
+    }
+    const controller = new AbortController()
+    const speaking = handlers(engine).speak.run({ planId: "plan_1" }, { ...call([], plan()), signal: controller.signal } as unknown as MethodCall)
+    controller.abort()
+    releaseSynth()
+    const failure = await speaking.then(() => undefined, (error: unknown) => error)
+    expect(String(failure)).toContain("UNAVAILABLE")
+    expect(calls).toEqual(["synthesize:hello", "release:/tmp/speech.wav"])
+  })
+
+  test("an abort during playback is UNAVAILABLE, releases the file and never claims it played", async () => {
+    const calls: string[] = []
+    const controller = new AbortController()
+    const engine: Engine = {
+      synthesize: async (text) => {
+        calls.push(`synthesize:${text}`)
+        return { path: "/tmp/speech.wav", spoken: text, durationMs: 100, voice: "Luna" }
+      },
+      play: async (path, options) => {
+        calls.push(`play:${path}`)
+        controller.abort()
+        expect(options?.signal?.aborted).toBe(true)
+        throw new EngineError("CANCELLED", "Playback was stopped.")
+      },
+      release: async (path) => void calls.push(`release:${path}`),
+    }
+    const failure = await handlers(engine)
+      .speak.run({ planId: "plan_1" }, { ...call([], plan()), signal: controller.signal } as unknown as MethodCall)
+      .then(() => undefined, (error: unknown) => error)
+    expect(String(failure)).toContain("UNAVAILABLE")
+    expect(String(failure)).toContain("Playback was stopped")
+    expect(calls).toEqual(["synthesize:hello", "play:/tmp/speech.wav", "release:/tmp/speech.wav"])
+  })
+
   test("an absent engine is UNAVAILABLE with the install step", async () => {
     const failure = await handlers(undefined).speak.run({ planId: "plan_1" }, call([], plan())).then(() => undefined, (error: unknown) => error)
     expect(String(failure)).toContain("UNAVAILABLE")
@@ -167,6 +236,7 @@ describe("speak", () => {
     expect(schema.safeParse({ planId: "plan_1" }).success).toBe(true)
     expect(schema.safeParse({}).success).toBe(false)
     expect(schema.safeParse({ planId: "plan_1", text: "hello" }).success).toBe(false)
+    expect(schema.safeParse({ planId: "plan_1", file: "/tmp/audio.wav" }).success).toBe(false)
   })
 })
 
@@ -185,6 +255,6 @@ describe("status and doctor through the handler table", () => {
     expect(answer["name"]).toBe("speech")
     expect(answer["state"]).toBe("not_configured")
     expect(answer["engine"]).toMatchObject({ installed: false })
-    expect(answer["host"]).toMatchObject({ version: "2.6.4" })
+    expect(answer["host"]).toMatchObject({ version: "2.6.7", range: "2.6.7", tested: false })
   })
 })

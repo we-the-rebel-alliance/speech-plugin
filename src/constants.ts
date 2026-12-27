@@ -1,3 +1,6 @@
+/** The package name the host signs action grants for. */
+export const PACKAGE_NAME = "@we-the-rebel-alliance/speech-plugin"
+
 /** The terminal UI part's id. The TUI is a second plugin definition, outside the manifest's methods. */
 export const TUI_ID = "speech-tui"
 

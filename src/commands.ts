@@ -62,7 +62,7 @@ export function registerCommands(ctx: CommandInput, hooks: CommandHooks): Promis
           return
         }
         const controller = new AbortController()
-        const result = await (async () => {
+        try {
           await ctx.permission.assert({
             sessionID,
             action: "speech.install",
@@ -70,12 +70,22 @@ export function registerCommands(ctx: CommandInput, hooks: CommandHooks): Promis
             save: [...request.hosts],
             metadata: { bytes: request.bytes, files: [...request.files] },
           })
-          return hooks.provider.install(controller.signal, async () => undefined)
-        })().then(
-          (installed) =>
-            installed.downloaded.length === 0
-              ? "The speech engine and every speech model are already installed and verified."
-              : `Installed ${installed.downloaded.join(", ")} (${Math.round(installed.bytes / (1024 * 1024))} MB), verified against their pinned hashes.`,
+        } catch {
+          await post(sessionID, "The install was not approved, so nothing was downloaded.", "Speech install")
+          return
+        }
+        const result = await hooks.provider.install(controller.signal, async () => undefined).then(
+          async (installed) => {
+            if (installed.downloaded.length === 0) {
+              return "The speech engine and every speech model are already installed and verified."
+            }
+            const base = `Installed ${installed.downloaded.join(", ")} (${Math.round(installed.bytes / (1024 * 1024))} MB), verified against their pinned hashes.`
+            if (!request.engine) return base
+            const remaining = await hooks.provider.installRequest().catch(() => undefined)
+            return remaining !== undefined && remaining.files.length > 0
+              ? `${base} Run /speech-install again to download ${remaining.files.join(", ")}.`
+              : base
+          },
           (error: unknown) => shortReason(asEngineError(error).message) ?? "The install failed.",
         )
         await post(sessionID, result, "Speech install")

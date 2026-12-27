@@ -16,7 +16,7 @@ const input: DoctorInput = {
   version: "0.0.0",
   options,
   keybind: "ctrl+shift+space",
-  hostVersion: "2.6.4",
+  hostVersion: "2.6.7",
 }
 
 const ready: EngineFacts = {
@@ -27,21 +27,25 @@ const ready: EngineFacts = {
     { role: "tts-model", name: "kitten", file: "kitten.onnx", url: "https://example.invalid/kitten.onnx", sha256: "b".repeat(64), bytes: 20, licence: "Apache-2.0", revision: "r", group: "kitten", path: "/cache/engine/tts/kitten/kitten.onnx", state: "cached" },
   ],
   modelsVersion: "0.0.24",
-  doctor: [{ id: "microphone", ok: true, detail: "Studio Mic" }],
+  doctor: [
+    { id: "microphone", ok: true, detail: "Studio Mic" },
+    { id: "speaker", ok: true, detail: "Studio Speakers" },
+  ],
   microphone: "authorized",
   input: "Studio Mic",
+  output: "Studio Speakers",
 }
 
 describe("doctor", () => {
   test("answers the engine, models, microphone, key and next step", () => {
     const answer = buildDoctor(input, ready, [])
     expect(answer.name).toBe("speech")
-    expect(answer.host).toEqual({ version: "2.6.4", range: ">=2.5.1 <2.7.0", tested: true })
+    expect(answer.host).toEqual({ version: "2.6.7", range: "2.6.7", tested: false })
     expect(answer.state).toBe("ready")
     expect(answer.engine).toMatchObject({ installed: true, version: "0.0.24", verified: true, compatible: true })
     expect(answer.models.stt?.state).toBe("cached")
     expect(answer.models.tts?.name).toBe("kitten")
-    expect(answer.microphone).toEqual({ permission: "authorized", input: "Studio Mic", output: null })
+    expect(answer.microphone).toEqual({ permission: "authorized", input: "Studio Mic", output: "Studio Speakers" })
     expect(answer.dictation).toEqual({ keybind: "ctrl+shift+space", submit: "send" })
     expect(answer.tools).toEqual({ registered: 4, readable: 3 })
     expect(answer.privacy).toEqual({ audioLeavesMachine: false, keepRecordings: false, transcriptHistory: false })
@@ -75,6 +79,28 @@ describe("doctor", () => {
     expect(buildDoctor(input, facts, []).nextStep).toContain("System Settings")
   })
 
+  test("a missing output device is the next step, and no playback is claimed", () => {
+    const facts: EngineFacts = {
+      ...ready,
+      output: undefined,
+      doctor: [
+        { id: "microphone", ok: true, detail: "Studio Mic" },
+        { id: "speaker", ok: false, detail: "No output device", next: "Connect an output device, then try again." },
+      ],
+    }
+    const answer = buildDoctor(input, facts, [])
+    expect(answer.nextStep).toContain("output device")
+  })
+
+  test("transcript history is reported only when the person opts in", () => {
+    expect(buildDoctor(input, ready, []).privacy).toEqual({ audioLeavesMachine: false, keepRecordings: false, transcriptHistory: false })
+    expect(buildDoctor({ ...input, options: { ...options, keepTranscripts: true } }, ready, []).privacy).toEqual({
+      audioLeavesMachine: false,
+      keepRecordings: false,
+      transcriptHistory: true,
+    })
+  })
+
   test("an incompatible engine is failed, with the library it needs when known", () => {
     const facts: EngineFacts = { ...ready, probe: { version: "0.0.24", compatible: false, missingLibrary: "libasound.so.2" } }
     const answer = buildDoctor(input, facts, [])
@@ -98,7 +124,7 @@ describe("status", () => {
     const answer = buildStatus(input, ready, { ok: true, agents: ["build"] })
     expect(Object.keys(answer).sort()).toEqual(["accounts", "host", "name", "nextStep", "state", "unguardedAgents", "version"])
     expect(answer).toMatchObject({ name: "speech", version: "0.0.0", state: "ready", accounts: [], unguardedAgents: ["build"], nextStep: null })
-    expect(answer.host).toEqual({ version: "2.6.4", range: ">=2.5.1 <2.7.0", tested: ["2.6.4", "2.5.1"] })
+    expect(answer.host).toEqual({ version: "2.6.7", range: "2.6.7", tested: [], note: "OpenCode 2.6.7 is the supported target for speech, and has not been recorded as tested yet." })
   })
 
   test("a next step is the one problem, and the state is error until it is done", () => {
@@ -117,6 +143,12 @@ describe("status", () => {
 
   test("an empty host version is named unknown, never an empty string", () => {
     expect(buildStatus({ ...input, hostVersion: "" }, ready, { ok: true, agents: [] }).host.version).toBe("unknown")
+  })
+
+  test("a host other than 2.6.7 is reported as untested and not ready", () => {
+    const answer = buildDoctor({ ...input, hostVersion: "2.6.4" }, ready, [])
+    expect(answer.state).toBe("host_untested")
+    expect(answer.host).toEqual({ version: "2.6.4", range: "2.6.7", tested: false })
   })
 
   test("a local engine path never reaches the status answer", () => {

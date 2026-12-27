@@ -5,12 +5,10 @@ import type { SpeechEngine } from "../../src/provider/index.js"
 
 function deferred<T>() {
   let resolve!: (value: T) => void
-  let reject!: (error: unknown) => void
-  const promise = new Promise<T>((res, rej) => {
+  const promise = new Promise<T>((res) => {
     resolve = res
-    reject = rej
   })
-  return { promise, resolve, reject }
+  return { promise, resolve }
 }
 
 interface Harness {
@@ -25,7 +23,6 @@ interface Harness {
   review: ReturnType<typeof deferred<string | undefined>>
   submit: ReturnType<typeof deferred<void>>
   toasts: string[]
-  phases: string[]
   recorder: { start: (handlers: { onLevel: (dbfs: number, frameMs?: number) => void }) => void; stop: () => Promise<{ path: string; bytes: number; seconds: number }>; cancel: () => void }
 }
 
@@ -33,7 +30,6 @@ function harness(options: { mode?: "send" | "review"; holdRecorder?: boolean; fa
   const submitted: string[] = []
   const released: string[] = []
   const toasts: string[] = []
-  const phases: string[] = []
   let cancelled = 0
   let started = 0
   let onLevel: ((dbfs: number, frameMs?: number) => void) | undefined
@@ -71,11 +67,11 @@ function harness(options: { mode?: "send" | "review"; holdRecorder?: boolean; fa
     },
     review: async () => review.promise,
     toast: (message) => void toasts.push(message),
-    status: (phase) => void phases.push(phase),
+    status: () => undefined,
     submitMode: () => options.mode ?? "send",
     record: () => undefined,
   })
-  return { flow, submitted, released, get cancelled() { return cancelled }, get started() { return started }, recorder, emit: (dbfs, frameMs) => onLevel?.(dbfs, frameMs), recorderReady, transcribe, review, submit, toasts, phases }
+  return { flow, submitted, released, get cancelled() { return cancelled }, get started() { return started }, recorder, emit: (dbfs, frameMs) => onLevel?.(dbfs, frameMs), recorderReady, transcribe, review, submit, toasts }
 }
 
 const speech = (h: Harness) => {

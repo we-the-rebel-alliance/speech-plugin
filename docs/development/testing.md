@@ -7,8 +7,8 @@ npm ci --ignore-scripts
 npm run check
 ```
 
-`npm run check` is the local gate, in the order CI runs it. CI adds the site build and the brand guard as their own
-jobs after it:
+`npm run check` is the local gate, in the order CI runs it. The brand guard and the site build also run as their own
+jobs in CI:
 
 | Step | What it proves |
 | --- | --- |
@@ -16,11 +16,11 @@ jobs after it:
 | `npm run lint` | Biome's recommended rules pass |
 | `npm run typecheck` | the sources and the tests typecheck under strict settings |
 | `npm test` | the unit tests, on Node through `vitest` |
-| `npm run test:host` | the built bundle in the real embedded OpenCode 2.6.4 host |
+| `npm run test:host` | the built bundle in the real embedded OpenCode 2.6.7 host |
 | `npm run conformance` | the conformance recording replays from the handler table |
-| `npx plugin-kit check` | conformance T0 and T1, the unsupported-host refusal, docs drift, forbidden text and no bundled kit |
+| `node scripts/check-contract.mjs` | conformance T0 and T1 with a trusted synthetic provider fixture, the unsupported-host refusal, docs drift, forbidden text and no bundled kit |
 | `npm run test:pack` | the packed tarball installs and both entries load |
-| `node scripts/brand-guard.mjs` | no runtime file names a product of ours |
+| `node scripts/brand-guard.mjs` | no runtime file names another restricted product |
 | `mkdocs build --strict` | the site builds, carries its OpenMono and Inter faces and asks no font host |
 
 The committed bundle is part of the gate: CI fails when `dist/` differs from what `npm run bundle` writes.
@@ -29,10 +29,11 @@ The committed bundle is part of the gate: CI fails when `dist/` differs from wha
 
 | Suite | Proves |
 | --- | --- |
-| `test/unit` | the handlers, the provider mapping, the options, the docs, redaction and the repository style |
+| `test/unit` | the handlers, the provider mapping, the options, the docs, redaction, the repository style and the actual register/act path with a synthetic test-only grant dependency |
 | `test/conformance` | writes `fixtures/conformance.json` from the handler table |
-| `test/host` | the built bundle in the real embedded 2.5.1 host, in an isolated `HOME` |
-| `test/pack` | the packed tarball installs with OpenCode's own plugin manager and starts |
+| `test/host` | the built bundle in the real embedded 2.6.7 host, in an isolated `HOME` |
+| `test/pack` | the package tarball contents, a clean npm install with both entries loading, and the built terminal UI |
+| `test/pack:host` | the packed checkout installs with OpenCode's own plugin manager and starts on the real host CLI |
 
 The host tests never point at the machine's real OpenCode state, a real microphone, a real speaker or a provider.
 

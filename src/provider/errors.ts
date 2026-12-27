@@ -83,14 +83,7 @@ export const isCancel = (error: unknown) => error instanceof EngineError && erro
 /** A sidecar error category, from Aurum's `error` event, as one of this plugin's codes. The text is redacted. */
 export function fromSidecarCategory(category: string, message: string): EngineError {
   const text = shortReason(message) ?? "The speech engine reported an error."
-  switch (category) {
-    case "user":
-      return new EngineError("BAD_AUDIO", text)
-    case "environment":
-      return new EngineError("SIDECAR_FAILED", text)
-    default:
-      return new EngineError("SIDECAR_FAILED", text)
-  }
+  return category === "user" ? new EngineError("BAD_AUDIO", text) : new EngineError("SIDECAR_FAILED", text)
 }
 
 /** What a failed engine call means to a person, without the internal code: the what, and the one next step. */

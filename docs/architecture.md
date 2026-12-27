@@ -3,14 +3,15 @@
 Speech has two plugin definitions and a host-agnostic provider:
 
 ```
-src/index.ts            server part: assertHost → register → /speech-status and /speech-install
+src/index.ts            server part: assertHost → registerForHost → /speech-status and /speech-install
 src/tui.tsx             terminal UI part: the window, the keymap, dictation and read-aloud
-src/handlers/           status, doctor and speak (preview and commit): schemas, answers, and the next step
-src/provider/           Aurum: the sidecar, the recorder, the player, models, the doctor, the pinned release
-src/dictation/          the one dictation flow and its pure state machine
+src/handlers/           status, doctor, plan_speak and speak: schemas, answers and the next step
+src/host-grants.ts      test-only typed grant dependency for the kit register seam
+src/provider/           Aurum: sidecar, recorder, player, endpointer, WAV checks, models, doctor and pinned release
+src/dictation/          the one dictation flow, phase labels and opt-in transcript history
 src/commands.ts         /speech-status and /speech-install, outside the method surface
 src/options.ts          the plugin's options, with the manifest's defaults
-src/constants.ts        the terminal UI id and the dictation key default
+src/constants.ts        the package name, terminal UI id and dictation key defaults
 src/manifest.ts         the capabilities manifest and the version, inlined at build time
 src/redact.ts           one line of external text, cut, with its credentials removed
 src/skills.ts           reads skills/speech/SKILL.md and registers it through ctx.skill
@@ -23,13 +24,17 @@ the shared code inlined and only the host's modules external.
 
 `src/index.ts` is one `Plugin.define({ id: "speech", setup })`:
 
-1. `assertHost(ctx, manifest)` refuses an OpenCode release outside `>=2.5.1 <2.7.0` with `HOST_UNTESTED`, unless
-   `allowUntestedHost` is set.
-2. `register(ctx, manifest, handlers)` wires `status`, `doctor`, `plan_speak` and `speak` through doors 1 to 3: an agent
-   tool in the `speech` namespace, `tools.speech.<method>` in Code Mode and automations, and
-   `POST /api/rpc/speech/<method>`. The same call generates the access rules from `methods` and `access`, and builds the
-   bus writer (`call.bus`) even though this plugin declares no events. `plan_speak` and `speak` are the preview and the
-   commit of the one `speech.speak` action.
+1. `assertHost(ctx, manifest)` checks the required host APIs and starts on every OpenCode release. OpenCode `2.6.7` is
+   the target and `tested` stays empty, so status reports an untested release in `host.note`; only a missing required
+   host API is refused, naming it, and `allowUntestedHost` is ignored.
+2. `registerForHost(ctx, manifest, handlers, telemetry, dependencies)` calls the kit's `register(ctx, manifest,
+   handlers, wiring)` and wires `status`, `doctor`, `plan_speak` and `speak` through doors 1 to 3: an agent tool in the
+   `speech` namespace, `tools.speech.<method>` in Code Mode and automations, and `POST /api/rpc/speech/<method>`. The
+   same call generates the access rules from `methods` and `access`, and builds the bus writer (`call.bus`) even though
+   this plugin declares no events. `plan_speak` and `speak` are the preview and the commit of the one `speech.speak`
+   action. The fifth `dependencies` argument is test-only: `src/index.ts` passes four arguments and supplies no grant
+   authority. In production, grant commits refuse with `GRANT_INVALID` while the permission ask path
+   remains.
 3. The packaged `skills/speech/SKILL.md` is registered in setup through `ctx.skill.transform`: OpenCode does not
    scan an installed plugin package for skills, so a package that only ships the file lists no skill.
 4. `/speech-status` and `/speech-install` are person-facing commands, registered with `ctx.command`; they are outside
@@ -102,8 +107,9 @@ nothing is left. Speech has no accounts, so `needs_sign_in` never applies.
 ## Errors
 
 Every handler failure uses the contract's codes: `INPUT_INVALID` for a bad call, `PLAN_INVALID` for a commit without its
-preview's plan, `UNAVAILABLE` for an engine, model or playback failure, `HOST_UNTESTED` at the host gate,
-`OPTIONS_INVALID` at setup. The internal speech codes
+preview's plan, `UNAVAILABLE` for an engine, model or playback failure,
+`OPTIONS_INVALID` at setup. An untested OpenCode version is not refused: the plugin starts and `status` reports it as
+untested; only a missing required host function is refused, naming it. The internal speech codes
 (`ENGINE_MISSING`, `MODEL_MISSING`, `SIDECAR_FAILED`, …) never cross a door; their meaning travels in the message's
 what and next step, and `doctor` names them precisely.
 

@@ -1,14 +1,15 @@
 // The standard's pack row: the packed plugin installs with OpenCode's own plugin manager from a local path and starts.
 // `opencode plugin add` takes an npm or Git specifier, so the path is a Git checkout with the committed `dist/`,
-// installed as `git+file://<checkout>#<sha>` on the stock 2.5.1 CLI in an isolated HOME. The service then answers the
+// installed as `git+file://<checkout>#<sha>` on the exact 2.6.7 CLI in an isolated HOME. The service then answers the
 // plugin's status RPC and lists its skill.
 //
 // npm "prepares" a git dependency that declares `build`, `prepack`, `prepare`, `preinstall`, `install` or `postinstall`
 // by running `npm install` inside it, and that fails in the OpenCode CLI ("git dep preparation failed"). The committed
 // bundle is what makes a checkout installable, so the test also asserts none of those scripts is declared.
 //
-// The stock CLI is `OPENCODE_BIN` when it names 2.5.1, an `opencode` 2.5.1 on PATH (this development machine), or an
-// npm install into a temp prefix (CI). The plugin install itself always runs in the isolated HOME.
+// The stock CLI is `OPENCODE_BIN` when it names 2.6.7, an `opencode` 2.6.7 on PATH (this development machine), or an
+// npm install into a temp prefix (CI). The plugin install itself always runs in the isolated HOME. This suite drives a
+// real host CLI, so the isolated synthetic checks do not run it.
 import { describe, expect, test } from "bun:test"
 import { spawnSync } from "node:child_process"
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs"
@@ -18,9 +19,9 @@ import { parse as parseYaml } from "yaml"
 
 const root = fileURLToPath(new URL("../..", import.meta.url))
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
-  capabilities: { plugin: { name: string; host: { tested: string[] } } }
+  capabilities: { plugin: { name: string; host: { opencode: string; tested: string[] } } }
 }
-const HOST = pkg.capabilities.plugin.host.tested[0]!
+const HOST = pkg.capabilities.plugin.host.opencode
 const NAME = pkg.capabilities.plugin.name
 const KEEP = process.env.KEEP === "1"
 /** The checkout to install: this repository, or a copy a proof points at with `PLUGIN_ADD_SOURCE`. */
@@ -117,7 +118,7 @@ describe("the standard's pack install path", () => {
       }
       let started = false
       try {
-        // The stock host, exactly the release in the manifest's tested list: an explicit binary, the one on PATH, or an
+        // The stock host, exactly the manifest's supported release: an explicit binary, the one on PATH, or an
         // npm install. `--prefer-offline` still verifies the cached package against the registry.
         const configured = process.env.OPENCODE_BIN
         if (configured !== undefined && existsSync(configured) && isStock(configured)) cliBin = configured

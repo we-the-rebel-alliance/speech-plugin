@@ -1,10 +1,11 @@
 import { fileURLToPath } from "node:url"
 import { Plugin } from "@opencode/plugin"
 import { rulesFor, unguardedAgents } from "@we-the-rebel-alliance/plugin-contract/access"
-import { assertHost, refusal, register, RegisterError } from "@we-the-rebel-alliance/plugin-contract/register"
+import { assertHost, type HostRegistration, refusal, RegisterError } from "@we-the-rebel-alliance/plugin-contract/register"
 import { registerCommands } from "./commands.js"
 import { defaultKeybind } from "./constants.js"
 import { createHandlers } from "./handlers/index.js"
+import { registerForHost } from "./host-grants.js"
 import { manifest, VERSION } from "./manifest.js"
 import { parseOptions } from "./options.js"
 import { createProvider } from "./provider/create.js"
@@ -15,7 +16,7 @@ const PACKAGE_ROOT = fileURLToPath(new URL("..", import.meta.url))
 
 export default Plugin.define({
   id: manifest.plugin.name,
-  async setup(ctx) {
+  async setup(ctx, hostRegister?: HostRegistration["register"]) {
     assertHost(ctx, manifest)
     const parsed = parseOptions(ctx.options)
     if (parsed.ok === false) {
@@ -28,11 +29,13 @@ export default Plugin.define({
 
     const stops: (() => Promise<void> | void)[] = [() => provider.dispose()]
     try {
-      const registration = await register(
+      const registration = await registerForHost(
         ctx,
         manifest,
         createHandlers({ provider, manifest, version: VERSION, options, keybind, hostVersion }),
-        { telemetry: { version: VERSION } },
+        { version: VERSION },
+        {},
+        hostRegister,
       )
       stops.push(() => registration.dispose())
       const skills = await registerSkills(ctx)

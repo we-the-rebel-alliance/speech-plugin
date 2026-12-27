@@ -1,6 +1,6 @@
 {
   "name": "@we-the-rebel-alliance/speech-plugin",
-  "version": "0.0.8",
+  "version": "0.0.0-beta",
   "private": true,
   "type": "module",
   "description": "Local speech for OpenCode: report the speech engine, models and microphone, and speak text aloud on the machine",
@@ -46,18 +46,19 @@
     "typecheck": "tsc --noEmit",
     "test": "node scripts/check-presentation.mjs && vitest run test/unit",
     "test:host": "bun test ./test/host",
-    "test:pack": "bun --conditions=browser test ./test/pack",
+    "test:pack": "bun --conditions=browser test ./test/pack/install.test.ts ./test/pack/pack.test.ts ./test/pack/tui.test.ts",
+    "test:pack:host": "bun --conditions=browser test ./test/pack/plugin-add.test.ts",
     "conformance": "bun test ./test/conformance",
-    "check": "npm run bundle && npm run lint && npm run typecheck && npm run test && npm run test:host && npm run conformance && npx plugin-kit check && npm run test:pack",
+    "check": "npm run bundle && npm run lint && npm run typecheck && npm run test && npm run test:host && npm run conformance && node scripts/check-contract.mjs && npm run test:pack",
     "bundle": "node scripts/bundle.mjs",
     "lint": "biome check ."
   },
   "capabilities": {
-    "version": 1,
+    "version": 2,
     "plugin": {
       "name": "speech",
       "title": "Speech",
-      "summary": "Local speech: report the speech engine, models, microphone and next step, and speak text aloud on this machine. Dictation happens in the terminal UI, not through a tool. Audio stays on this machine and no recording is kept. Not for transcribing an audio file (a collector plugin) or meetings.",
+      "summary": "Local dictation and read-aloud: report engine, models, microphone and next step, and speak text aloud on this machine. Dictation is terminal UI only, not a tool. Audio stays local; no recording kept. Not for transcribing recordings or meetings (Plaud), hosted speech (ElevenLabs) or Utilities speech.",
       "vendor": {
         "id": "we-the-rebel-alliance",
         "name": "We The Rebel Alliance",
@@ -78,17 +79,15 @@
         }
       ],
       "host": {
-        "opencode": ">=2.5.1 <2.7.0",
-        "tested": [
-          "2.6.4",
-          "2.5.1"
-        ]
+        "opencode": "2.6.7",
+        "tested": []
       }
     },
     "egress": {
       "hosts": [
         "github.com",
-        "*.githubusercontent.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com",
         "huggingface.co",
         "*.hf.co"
       ],
@@ -112,7 +111,7 @@
           "title": "Allow an untested host",
           "type": "boolean",
           "default": false,
-          "description": "Start outside the tested OpenCode range."
+          "description": "Ignored. The beta targets OpenCode 2.6.7; untested releases start and report untested status."
         },
         "aurumPath": {
           "title": "Engine binary",
@@ -244,7 +243,9 @@
         "title": "Speak aloud",
         "description": "Read the planned text aloud on this machine with the local voice.",
         "reversible": false,
-        "effect": "local",
+        "effects": [
+          "local"
+        ],
         "preview": "plan_speak",
         "commit": "speak",
         "input": {
@@ -296,13 +297,13 @@
     "@babel/core": "7.28.5",
     "@babel/preset-typescript": "7.27.1",
     "@biomejs/biome": "2.6.9",
-    "@opencode/plugin": "2.6.4",
-    "@opencode/sdk": "2.6.4",
+    "@opencode/plugin": "2.6.7",
+    "@opencode/sdk": "2.6.7",
     "@opentui/core": "0.8.0",
     "@opentui/solid": "0.8.0",
     "@types/bun": "1.4.4",
     "@types/node": "24.19.2",
-    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta",
+    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.1",
     "babel-preset-solid": "1.9.9",
     "esbuild": "0.28.2",
     "solid-js": "1.9.17",

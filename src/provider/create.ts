@@ -1,13 +1,14 @@
 import { homedir } from "node:os"
 import { join } from "node:path"
 import type { Options } from "../options.js"
+import { DEFAULTS } from "../options.js"
 import { ModelStore, defaultCacheRoot, type InspectedAsset } from "./assets.js"
 import { probeEngine, resolveEngine, type EngineInfo, type EngineProbe } from "./binary.js"
 import { deviceName, microphonePermission, runDoctor, type DoctorCheck } from "./doctor.js"
 import { EngineError, engineFailure, NEXT_STEPS } from "./errors.js"
 import { SpeechEngine, sweepStaleTemp } from "./index.js"
 import { installAll, installRequest, type InstallRequest } from "./install.js"
-
+import { readAurumSttModel } from "./models.js"
 
 /** The live engine facts a status or doctor answer is built from. Absent facts mean unknown, never zero. */
 export interface EngineFacts {
@@ -71,20 +72,26 @@ export function createProvider(input: ProviderInput): Provider {
   const engineCacheDir = join(cacheRoot, "engine")
   const options = input.options
 
-  const store = new ModelStore({
-    cacheRoot,
-    manifestPath: env.SPEECH_MODELS_MANIFEST ?? join(input.packageRoot, "manifest", "models.json"),
-    ...(options.assetsDir === undefined ? {} : { assetsDir: options.assetsDir }),
-    ...(input.fetchImpl === undefined ? {} : { fetchImpl: input.fetchImpl }),
-  })
-
-  const sweeping = sweepStaleTemp(cacheRoot).catch(() => 0)
-
   let engineInfo: EngineInfo | undefined
   let engineError: EngineError | undefined
   let engine: SpeechEngine | undefined
   let disposed = false
   let probe: { readonly at: number; readonly version: EngineProbe; readonly check: readonly DoctorCheck[] | undefined } | undefined
+
+  const store = new ModelStore({
+    cacheRoot,
+    manifestPath: env.SPEECH_MODELS_MANIFEST ?? join(input.packageRoot, "manifest", "models.json"),
+    sttModel: options.sttModel,
+    defaultSttModel: String(DEFAULTS.sttModel),
+    resolveModel: async (id) => {
+      if (engineInfo === undefined) return { ok: false, reason: "unavailable" }
+      return readAurumSttModel(engineInfo.path, id, { env, cacheDir: engineCacheDir })
+    },
+    ...(options.assetsDir === undefined ? {} : { assetsDir: options.assetsDir }),
+    ...(input.fetchImpl === undefined ? {} : { fetchImpl: input.fetchImpl }),
+  })
+
+  const sweeping = sweepStaleTemp(cacheRoot).catch(() => 0)
 
   const makeEngine = (info: EngineInfo): SpeechEngine =>
     new SpeechEngine({
@@ -95,7 +102,9 @@ export function createProvider(input: ProviderInput): Provider {
       voice: options.voice,
       maxRecordSeconds: options.maxRecordSeconds,
       env,
-      preflight: (role: "stt" | "tts") => store.verifyRoles(role === "stt" ? ["stt"] : ["tts-model", "tts-voices", "tts-config"]),
+      // The sidecar always starts with `--model <sttModel> --preload`, so TTS also verifies and prepares the STT model.
+      preflight: (role: "stt" | "tts") =>
+        store.verifyRoles(role === "stt" ? ["stt"] : ["stt", "tts-model", "tts-voices", "tts-config"]),
     })
 
   /** Resolves the engine binary, creating a SpeechEngine when newly present (for example after `/speech-install`). */
@@ -191,14 +200,13 @@ export function createProvider(input: ProviderInput): Provider {
           next: NEXT_STEPS.ENGINE_INCOMPATIBLE!,
         }
       }
-      // The TTS roles the engine reads: a voices or config file the install never fetched is the same refusal as a model.
-      const missing = await store
-        .inspect()
-        .then((assets) => assets.filter((asset) => ["tts-model", "tts-voices", "tts-config"].includes(asset.role) && asset.state === "missing"))
-        .catch(() => undefined)
-      if (missing === undefined) {
-        return { ok: false, what: "The speech models could not be read, so there is nothing to speak with", next: NEXT_STEPS.MODEL_MISSING! }
+      // The sidecar always starts with `--model <sttModel> --preload`, so a missing STT or TTS file refuses at plan time.
+      const inspected = await store.inspect().catch((error: unknown) => (error instanceof Error ? error : new Error("The speech models could not be read.")))
+      if (inspected instanceof Error) {
+        const failure = engineFailure(inspected)
+        return { ok: false, what: failure.what, next: failure.next }
       }
+      const missing = inspected.filter((asset) => ["stt", "tts-model", "tts-voices", "tts-config"].includes(asset.role) && asset.state === "missing")
       if (missing.length > 0) {
         return {
           ok: false,
@@ -225,6 +233,7 @@ export function createProvider(input: ProviderInput): Provider {
             platform,
             arch,
             store,
+            onEngineInstalled: () => resolveNow(true),
             ...(input.fetchImpl === undefined ? {} : { fetchImpl: input.fetchImpl }),
           },
           signal,

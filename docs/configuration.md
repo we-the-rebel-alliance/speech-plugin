@@ -7,7 +7,7 @@ refused with `OPTIONS_INVALID` at setup, and no option value is echoed in an err
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | How much the plugin's methods may do: everything, ask before a change, or reads only. |
-| `allowUntestedHost` | boolean | `false` | Start outside the tested OpenCode range. |
+| `allowUntestedHost` | boolean | `false` | Ignored. The beta targets OpenCode 2.6.7; untested releases start and report untested status. |
 | `aurumPath` | string \| null | `null` | An Aurum binary to use instead of the pinned engine. It is labelled unverified unless its digest matches. |
 | `assetsDir` | string \| null | `null` | A pre-seeded model folder. Files are taken from here and nothing is downloaded. |
 | `submit` | `send` \| `review` | `"send"` | Send a transcript at once, or open a prefilled review window first. |
@@ -27,7 +27,7 @@ The defaults leave auto-speak off, and dictation sends on pause:
 
 ```jsonc
 {
-  "plugins": [{ "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.8" }]
+  "plugins": [{ "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta" }]
 }
 ```
 
@@ -36,7 +36,7 @@ Ask before speech on a shared machine:
 ```jsonc
 {
   "plugins": [
-    { "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.8", "options": { "access": "ask-changes" } }
+    { "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta", "options": { "access": "ask-changes" } }
   ]
 }
 ```
@@ -47,7 +47,7 @@ Review a transcript instead of sending it, keep the last 20 texts, and use a nam
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.8",
+      "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta",
       "options": { "submit": "review", "keepTranscripts": true, "voice": "Luna", "language": "pt-BR" }
     }
   ]
@@ -59,7 +59,7 @@ A pre-seeded model folder never downloads:
 ```jsonc
 {
   "plugins": [
-    { "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.8", "options": { "assetsDir": "/srv/speech-models" } }
+    { "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta", "options": { "assetsDir": "/srv/speech-models" } }
   ]
 }
 ```
@@ -82,5 +82,7 @@ folder removes the engine and the models; the next install downloads them again.
   (its digest is not pinned), and needs no engine pin.
 - `SPEECH_AURUM_PATH`: the same override for development and tests. It is never a default; a project dependency named
   `aurum` on `PATH` is never used.
-- `assetsDir`: a folder that already holds the model files. Nothing is downloaded, and a missing file is refused rather
-  than fetched.
+- `assetsDir`: a folder that already holds the model files. Verified files are copied into the engine's own
+  cache before start. Nothing is downloaded, and a missing file is refused rather than fetched. Any `sttModel` other
+  than `tiny-q5_1` is also verified and downloaded only through `/speech-install` with its size shown in the ask; on a
+  new machine, run it once for the engine and once more for that model.

@@ -437,5 +437,4 @@ export class AurumSidecar {
     this.stopping = false
     this.setState("idle")
   }
-
 }

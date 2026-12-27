@@ -1,13 +1,15 @@
 import { createHash, randomUUID } from "node:crypto"
 import { constants } from "node:fs"
-import { open, mkdir, rename, rm, stat, unlink } from "node:fs/promises"
-import { dirname, join } from "node:path"
+import { copyFile, lstat, open, mkdir, readFile, rename, rm, stat, unlink } from "node:fs/promises"
+import { dirname, join, resolve } from "node:path"
 import { stripTraceHeaders } from "@we-the-rebel-alliance/plugin-contract/telemetry"
 import { EngineError } from "./errors.js"
+import type { ModelLookupResult } from "./models.js"
+import { isRedirectStatus, permittedDownloadUrl, REDIRECT_LIMIT } from "./redirect.js"
 
 type AssetRole = "stt" | "tts-model" | "tts-voices" | "tts-config"
 
-interface ModelAsset {
+export interface ModelAsset {
   readonly role: AssetRole
   readonly name: string
   /** The TTS model directory Aurum expects: `<cache>/tts/<group>/`. */
@@ -37,11 +39,6 @@ const HASH = /^[a-f0-9]{64}$/
 const STALL_MS = 60_000
 const LOCK_WAIT_MS = 30_000
 const LOCK_STALE_MS = 10 * 60_000
-const REDIRECTS = 3
-
-/** Hugging Face serves model bytes from its CDN (`*.cdn.hf.co`); those redirects keep the pinned GitHub-style host. */
-const allowedRedirect = (pinned: string, next: URL) =>
-  next.host === pinned || (pinned === "huggingface.co" && (next.host.endsWith(".hf.co") || next.host === "hf.co"))
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
@@ -87,6 +84,12 @@ interface ModelStoreInput {
   readonly cacheRoot: string
   readonly manifestPath: string
   readonly assetsDir?: string
+  /** Configured STT model name; defaults to the built-in manifest's model. */
+  readonly sttModel?: string
+  /** The plugin's built-in default STT model name (`tiny-q5_1`). */
+  readonly defaultSttModel?: string
+  /** Resolves a non-default STT model ID from the installed engine's offline registry. */
+  readonly resolveModel?: (id: string) => Promise<ModelLookupResult>
   /** Injected by tests: the only seam that can reach the network. Never called by status or transcription. */
   readonly fetchImpl?: typeof fetch
 }
@@ -94,7 +97,6 @@ interface ModelStoreInput {
 function sha256File(path: string): Promise<string> {
   return stat(path).then(async (info) => {
     if (!info.isFile()) throw new EngineError("MODEL_MISSING", "A speech model is not a regular file.")
-    const { readFile } = await import("node:fs/promises")
     return createHash("sha256").update(await readFile(path)).digest("hex")
   })
 }
@@ -102,6 +104,7 @@ function sha256File(path: string): Promise<string> {
 /** The pinned models, their cache and their one explicit download path. */
 export class ModelStore {
   private cached: ModelManifest | undefined
+  private baseCached: ModelManifest | undefined
 
   private readonly input: ModelStoreInput
 
@@ -109,16 +112,45 @@ export class ModelStore {
     this.input = input
   }
 
-  async manifest(): Promise<ModelManifest> {
-    if (this.cached !== undefined) return this.cached
-    const { readFile } = await import("node:fs/promises")
+  private async baseManifest(): Promise<ModelManifest> {
+    if (this.baseCached !== undefined) return this.baseCached
     let raw: unknown
     try {
       raw = JSON.parse(await readFile(this.input.manifestPath, "utf8"))
     } catch {
       throw new EngineError("MODEL_MISSING", "The model manifest is missing from the package.")
     }
-    this.cached = parseManifest(raw)
+    this.baseCached = parseManifest(raw)
+    return this.baseCached
+  }
+
+  async manifest(): Promise<ModelManifest> {
+    if (this.cached !== undefined) return this.cached
+    const base = await this.baseManifest()
+    const wanted = this.input.sttModel
+    const builtIn = base.models.find((model) => model.role === "stt")?.name
+    const isDefault = wanted === undefined || wanted === (this.input.defaultSttModel ?? "tiny-q5_1") || wanted === builtIn
+    if (isDefault) {
+      this.cached = base
+      return base
+    }
+    const lookup = this.input.resolveModel === undefined ? ({ ok: false, reason: "unavailable" } as const) : await this.input.resolveModel(wanted)
+    if (!lookup.ok) {
+      if (lookup.reason === "unknown") {
+        throw new EngineError(
+          "MODEL_MISSING",
+          `The speech-to-text model ${wanted} is not supported by this speech engine.`,
+          "Set sttModel to a model supported by the engine, such as tiny-q5_1.",
+        )
+      }
+      throw new EngineError(
+        "MODEL_MISSING",
+        `The speech-to-text model ${wanted} is not installed in the engine cache.`,
+        "Run /speech-install to download the speech models.",
+      )
+    }
+    const models = [...base.models.filter((model) => model.role !== "stt"), lookup.asset]
+    this.cached = { version: base.version, models }
     return this.cached
   }
 
@@ -130,11 +162,16 @@ export class ModelStore {
     return join(this.input.cacheRoot, "engine")
   }
 
+  /** Where the engine itself expects an asset under `--cache-dir`. */
+  enginePathOf(asset: ModelAsset): string {
+    if (asset.role === "stt") return join(this.engineRoot, "models", asset.file)
+    return join(this.engineRoot, "tts", asset.group ?? "custom", asset.file)
+  }
+
   /** Where a pinned asset lives: the pre-seeded folder when configured, else the engine's own cache layout. */
   pathOf(asset: ModelAsset): string {
     if (this.input.assetsDir !== undefined) return join(this.input.assetsDir, asset.file)
-    if (asset.role === "stt") return join(this.engineRoot, "models", asset.file)
-    return join(this.engineRoot, "tts", asset.group ?? "custom", asset.file)
+    return this.enginePathOf(asset)
   }
 
   /** Each asset, its path and whether a file of the pinned size is there. Status never hashes a model. */
@@ -154,6 +191,21 @@ export class ModelStore {
   /** The missing assets, by role, for the install action. */
   async missing(): Promise<readonly InspectedAsset[]> {
     return (await this.inspect()).filter((asset) => asset.state === "missing")
+  }
+
+  /** Missing built-in assets without the STT model: a custom one can be listed only once the engine is installed. */
+  async missingBase(): Promise<readonly InspectedAsset[]> {
+    const manifest = await this.baseManifest()
+    const inspected = await Promise.all(
+      manifest.models.map(async (asset): Promise<InspectedAsset> => {
+        const path = this.pathOf(asset)
+        const state: AssetState = await stat(path)
+          .then((info) => (info.isFile() && info.size === asset.bytes ? (this.input.assetsDir !== undefined ? "pre-seeded" : "cached") : "missing"))
+          .catch(() => "missing")
+        return { ...asset, path, state }
+      }),
+    )
+    return inspected.filter((asset) => asset.state === "missing" && asset.role !== "stt")
   }
 
 
@@ -218,14 +270,30 @@ export class ModelStore {
    */
   private async fetchPinned(asset: ModelAsset, signal: AbortSignal): Promise<Response> {
     const pinned = new URL(asset.url)
+    if (!permittedDownloadUrl(pinned, pinned, { hfCdn: true })) {
+      throw new EngineError("MODEL_DOWNLOAD_FAILED", `The pinned address for ${asset.file} is not a permitted HTTPS address.`)
+    }
     let url = pinned
-    for (let hop = 0; hop <= REDIRECTS; hop += 1) {
-      const response = await (this.input.fetchImpl ?? fetch)(url, { headers: stripTraceHeaders(), signal, redirect: "manual" })
-      if (![301, 302, 303, 307, 308].includes(response.status)) return response
+    for (let hop = 0; hop <= REDIRECT_LIMIT; hop += 1) {
+      const response = await (this.input.fetchImpl ?? fetch)(url, {
+        headers: stripTraceHeaders(),
+        signal,
+        redirect: "manual",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+      })
+      if (!isRedirectStatus(response.status)) return response
+      await response.body?.cancel().catch(() => undefined)
       const location = response.headers.get("location")
       if (location === null) throw new EngineError("MODEL_DOWNLOAD_FAILED", `Downloading ${asset.file} was redirected without a location.`)
-      const next = new URL(location, url)
-      if (next.protocol !== "https:" || !allowedRedirect(pinned.host, next)) {
+      const next = (() => {
+        try {
+          return new URL(location, url)
+        } catch {
+          throw new EngineError("MODEL_DOWNLOAD_FAILED", `Downloading ${asset.file} was redirected to an invalid address.`)
+        }
+      })()
+      if (!permittedDownloadUrl(pinned, next, { hfCdn: true })) {
         throw new EngineError("MODEL_DOWNLOAD_FAILED", `Downloading ${asset.file} was redirected away from ${pinned.host}, so it was refused.`)
       }
       url = next
@@ -274,13 +342,48 @@ export class ModelStore {
     return (await sha256File(path)) === asset.sha256
   }
 
-  /** Verifies every asset of these roles, and refuses with INTEGRITY_MISMATCH when one does not match. */
+  /**
+   * Ensures a verified `assetsDir` file is also present at the engine's own cache path so `--cache-dir` never triggers
+   * a download. The file is copied, because the engine refuses a model that is a symlink.
+   */
+  private async ensureInEngineCache(asset: ModelAsset): Promise<void> {
+    if (this.input.assetsDir === undefined) return
+    const source = resolve(this.pathOf(asset))
+    const target = this.enginePathOf(asset)
+    if (source === resolve(target)) return
+    await mkdir(dirname(target), { recursive: true, mode: 0o700 })
+    const existing = await lstat(target).catch(() => undefined)
+    if (existing !== undefined) {
+      if (existing.isFile() && existing.size === asset.bytes && (await sha256File(target)) === asset.sha256) return
+      await rm(target, { force: true })
+    }
+    const temp = join(dirname(target), `.copy-${randomUUID()}`)
+    try {
+      await copyFile(source, temp)
+      await rename(temp, target)
+    } catch (error) {
+      await rm(temp, { force: true }).catch(() => undefined)
+      throw error
+    }
+  }
+
+  /**
+   * Verifies every asset of these roles before the engine starts: missing files refuse with MODEL_MISSING (asking to
+   * run `/speech-install`), altered files refuse with INTEGRITY_MISMATCH, and `assetsDir` files are copied
+   * into the engine's own cache directory so the engine never downloads them itself.
+   */
   async verifyRoles(roles: readonly AssetRole[]): Promise<void> {
     const manifest = await this.manifest()
     for (const asset of manifest.models.filter((model) => roles.includes(model.role))) {
-      if (!(await this.verify(asset))) {
+      const path = this.pathOf(asset)
+      const info = await stat(path).catch(() => undefined)
+      if (info === undefined) {
+        throw new EngineError("MODEL_MISSING", `The model ${asset.file} is not installed in the engine cache.`)
+      }
+      if (!info.isFile() || info.size !== asset.bytes || (await sha256File(path)) !== asset.sha256) {
         throw new EngineError("INTEGRITY_MISMATCH", `The model ${asset.file} does not match its pinned SHA-256 hash, so it was not used.`)
       }
+      await this.ensureInEngineCache(asset)
     }
   }
 }

@@ -11,7 +11,7 @@ import { buildDoctor, formatDoctor, type DoctorAnswer } from "./handlers/doctor.
 import { defaultKeybind, TUI_ID } from "./constants.js"
 import { manifest, VERSION } from "./manifest.js"
 import { parseOptions } from "./options.js"
-import { createProvider } from "./provider/create.js"
+import { createProvider, type EngineFacts } from "./provider/create.js"
 import { asEngineError } from "./provider/errors.js"
 import { cut, oneLine } from "./redact.js"
 
@@ -137,19 +137,20 @@ export default Plugin.define({
     }
 
     /** The one doctor model, built from the same module the server's `doctor` method answers with. */
-    const readDoctor = async (): Promise<DoctorAnswer> => {
+    const readDoctor = async (knownFacts?: EngineFacts): Promise<DoctorAnswer> => {
+      const facts = knownFacts ?? (await provider.facts())
       const rules = rulesFor(manifest, options.access)
       const agents = context.data.location.agent.list(context.location) ?? []
       return buildDoctor(
         { provider, manifest, version: VERSION, options, keybind, hostVersion: context.app.version },
-        await provider.facts(),
+        facts,
         unguardedAgents(agents, rules),
       )
     }
 
     const doctorLines = async (): Promise<string> => {
-      const answer = await readDoctor()
       const facts = await provider.facts()
+      const answer = await readDoctor(facts)
       const checks = (facts.doctor ?? []).map((check) => `${check.ok ? "ok" : "failed"} · ${check.id}: ${cut(oneLine(check.detail), 120)}`)
       return [formatDoctor(answer), ...checks].join("\n")
     }

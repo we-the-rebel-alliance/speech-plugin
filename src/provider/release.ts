@@ -15,7 +15,7 @@ import { EngineError, type EngineCode } from "./errors.js"
 import { MINIMUM_ENGINE, platformKey, platformLabel, type PlatformKey } from "./platform.js"
 
 /** The shared installer's codes, as this plugin's codes. Each refusal keeps the installer's next step. */
-const CODE_FOR: Partial<Record<NativeCode, EngineCode>> = {
+const CODE_FOR: Readonly<Record<NativeCode, EngineCode>> = {
   NATIVE_MANIFEST_INVALID: "ENGINE_MISSING",
   NATIVE_UNSUPPORTED_PLATFORM: "UNSUPPORTED_PLATFORM",
   NATIVE_NETWORK: "MODEL_DOWNLOAD_FAILED",
@@ -30,7 +30,7 @@ const CODE_FOR: Partial<Record<NativeCode, EngineCode>> = {
 /** A shared-installer refusal, as this plugin's error. Any other error passes through unchanged. */
 export function toEngineError(error: unknown): unknown {
   if (!(error instanceof NativeError)) return error
-  return new EngineError(CODE_FOR[error.code] ?? "MODEL_DOWNLOAD_FAILED", error.message.replace(/^NATIVE_[A-Z_]+: /, ""), error.next)
+  return new EngineError(CODE_FOR[error.code], error.message.replace(/^NATIVE_[A-Z_]+: /, ""), error.next)
 }
 
 /** True when the file is the pinned SHA-256. A missing or unreadable file is not verified. */

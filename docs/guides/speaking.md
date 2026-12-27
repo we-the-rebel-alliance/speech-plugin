@@ -6,11 +6,13 @@ Speech reads text on this machine. The `speech.speak` action is the one agent-fa
 ## The `speech.speak` action
 
 The action has a preview and a commit. `plan_speak` takes `{ text }`, one to 5,000 characters, and is class `read`: it
-writes nothing and speaks nothing, and answers the exact text and voice the commit will use. It checks the engine and
+speaks nothing, and answers the exact text and voice the commit will use. It checks the engine and
 the text-to-speech models first: when they are missing it refuses with `UNAVAILABLE` and the `/speech-install` next step,
 so a preview never promises a speak that cannot run and nothing downloads by itself. `speak` takes only the
 `planId` that `plan_speak` answered: it synthesizes the planned text to a temporary file in the plugin cache, plays it on
-the machine's speaker, and deletes the file on every path. It sends nothing to a model and keeps nothing.
+the machine's speaker, and deletes the file on every path. It sends nothing to a model. The temporary sound file is
+deleted, while the preview (including the spoken text and voice) is stored locally in `execution.sqlite` (see
+[Security](../security.md#what-is-stored)).
 
 Both answers carry the same `output` (the text and the voice), marked `trust: "untrusted"`; the commit adds that it
 played and how many seconds it ran. An app that previews and commits through the contract's `act` sees one shape for
@@ -22,7 +24,8 @@ await tools.speech.speak({ planId: plan.planId })
 ```
 
 Over RPC the commit needs one of the contract's two confirmations, an answered permission ask in a session or a
-host-signed action grant. An allow rule alone is refused with `PERMISSION_DENIED`.
+host-signed action grant. An allow rule alone is refused with `PERMISSION_DENIED`. In production, grant commits refuse
+with `GRANT_INVALID`; the typed grant dependency is test-only.
 
 ## In the terminal UI
 
