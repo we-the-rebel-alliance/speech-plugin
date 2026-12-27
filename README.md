@@ -43,7 +43,7 @@ session's model provider. It is for a person who works in OpenCode and would rat
 account, no API key and no cloud speech provider.
 
 Speech is a plugin for [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) manifest v2.
-`v0.0.0-beta.1` is a beta release for OpenCode 2.6.7; `tested` is empty, and another release starts and reports that version
+`v0.0.0-beta.2` is a beta release for OpenCode 2.6.7; `tested` is empty, and another release starts and reports that version
 as untested, refusing only if a required API is missing.
 
 ## What it does
@@ -72,7 +72,7 @@ as untested, refusing only if a required API is missing.
   manifest v2, `capabilities.version` 2, the `./server` and `./tui` entries), `conformance.json` (the `plugin-kit check`
   report for the v2 contract) and `SHA256SUMS` (one SHA-256 for each of the other two files, each named by bare
   filename).
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.0.0-beta.2, at commit `e6eb2d0715665d27fbe5f921171c5de224d2c3bd`
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.0.0-beta.3, at commit `adf52f959f68bab604d8a28c457f7d60a1517986`
   (`package-lock.json` resolves the same commit), bundled at build time;
   OpenCode's plugin API 2.6.7, with OpenCode 2.6.7 the supported beta target, `tested` empty pending release
   qualification, and other versions starting and reporting untested status, refusing only when a required API is
@@ -85,7 +85,7 @@ as untested, refusing only if a required API is missing.
 
 Hosts can load `./package.json` and `./presentation.v1.json` from the installed package without starting the plugin.
 Use `./icon.svg`, `./icon-128.png` or `./icon-256.png` for the plugin. Supply your own product name, logo and theme through
-[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.0.0-beta.2/docs/reference/presentation.md).
+[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.0.0-beta.3/docs/reference/presentation.md).
 This plugin declares no separate account flow. Check service and local prerequisites before showing it as ready.
 
 ## Highlights
@@ -108,7 +108,7 @@ This plugin declares no separate account flow. Check service and local prerequis
 
 ```sh
 # 1. add the plugin, then reload OpenCode
-opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta.1
+opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta.2
 opencode reload
 
 # 2. in OpenCode, run /speech-install once to download the pinned engine and models
@@ -214,7 +214,7 @@ rules, the manifest-first order for a new capability and the release steps.
 ## Release
 
 Releases are tags, not npm packages. An annotated tag `v<version>` on a green commit of `master` starts `release.yml`.
-Install with `opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta.1`.
+Install with `opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta.2`.
 [docs/development/release.md](docs/development/release.md) has the steps.
 
 ## Licence

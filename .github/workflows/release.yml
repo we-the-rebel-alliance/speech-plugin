@@ -5,10 +5,15 @@ name: Release
 # dist/ is what that tag installs, with no build. Only the owner decides a release; an agent never pushes a tag on its
 # own.
 #
+# When the tag matches the release tag named by the asset URLs in manifest/aurum.json, scripts/stage-aurum.mjs fetches
+# the three pinned Aurum binaries from the upstream source release, checks each against its size and SHA-256, and adds
+# them with aurum-notices.txt before SHA256SUMS is written. Later releases keep naming that same release tag in
+# manifest/aurum.json, so they attach nothing extra.
+#
 # The organisation's reusable plugin release workflow builds and publishes it: it checks that the tag is on the default
 # branch and names the package's version, takes plugin-kit's conformance report from the committed dist/, packs the
 # package, writes SHA256SUMS by bare filename, checks the files with `sha256sum -c SHA256SUMS` and creates a non-draft
-# Release. The caller grants `contents: write` for the Release; nothing here rebuilds dist/ or names a file.
+# Release. The caller grants `contents: write` for the Release; nothing here rebuilds dist/.
 
 on:
   push:
@@ -29,10 +34,57 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  plan:
+    name: check whether this tag hosts Aurum
+    runs-on: boxd-public
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      attach: ${{ steps.check.outputs.attach }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: check
+        run: node scripts/stage-aurum.mjs --tag "$GITHUB_REF_NAME" --print-attach >> "$GITHUB_OUTPUT"
+
+  aurum:
+    name: stage the pinned Aurum binaries
+    needs: plan
+    if: ${{ needs.plan.outputs.attach == 'true' && vars.ENABLE_GITHUB_ARTIFACT_UPLOADS == 'true' }}
+    runs-on: boxd-public
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Fetch and verify Aurum binaries and notices
+        run: node scripts/stage-aurum.mjs --tag "$GITHUB_REF_NAME" --out "$RUNNER_TEMP/aurum-files"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aurum-files
+          path: ${{ runner.temp }}/aurum-files
+          if-no-files-found: error
+
   release:
     name: release
+    needs: [plan, aurum]
+    if: ${{ always() && needs.plan.result == 'success' && (needs.aurum.result == 'success' || needs.aurum.result == 'skipped') }}
     permissions:
       contents: write
-    uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@df619fa03ec7fcd69cf0c415170edc204c6418b9
+    uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@676c58ee37ae4d3661ffca68150f37bfe84adabc
     with:
       runner: boxd-public
+      extra-artifact: ${{ needs.plan.outputs.attach == 'true' && 'aurum-files' || '' }}
+      extra-build: ${{ needs.plan.outputs.attach == 'true' && 'node scripts/stage-aurum.mjs --tag "$GITHUB_REF_NAME" --out "$EXTRA_DIR"' || '' }}

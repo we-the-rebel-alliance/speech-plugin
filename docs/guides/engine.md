@@ -6,11 +6,12 @@ microphone and the speaker, and it does the speech-to-text and the text-to-speec
 ## The pin
 
 - The engine is pinned to Aurum `0.0.24` in `manifest/aurum.json`: one asset for each platform, with its size and
-  SHA-256 and the upstream release it comes from.
+  SHA-256, the `source` release and `commit` it comes from, and the `v0.0.0-beta.2` release of this plugin that hosts
+  the unchanged binary and `aurum-notices.txt`.
 - The models are pinned in `manifest/models.json`: each file with its size, SHA-256 and revision, and the host it comes
   from.
 - Nothing about the engine is repository-wide configuration. There is no mirror and no build: the installed plugin
-  reads the same pin and downloads from the same upstream address.
+  reads the same pin and downloads from the release URL it names.
 
 The engine's `--version` is checked before the sidecar starts. A build older than `0.0.24` is refused with
 `ENGINE_INCOMPATIBLE`.
@@ -39,7 +40,7 @@ downloads them again.
 ## What an install does
 
 `/speech-install`, or the window's install with `i`, asks once and names the files, the total size and the hosts. Then it
-downloads the engine from the upstream Aurum release and each model from the host its pin names, following at most
+downloads the engine from the plugin release named in `manifest/aurum.json` and each model from the host its pin names, following at most
 three manual HTTPS redirects with credentials omitted and no credentials or non-default ports in any URL. Every redirect
 must stay on the exact pinned host. A pinned GitHub Release asset URL may also follow only the exact canonical GitHub
 release CDN hosts `objects.githubusercontent.com` and `release-assets.githubusercontent.com`, and a model pinned at

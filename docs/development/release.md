@@ -1,9 +1,9 @@
 # Release
 
-Releases are tags, not npm packages. `v0.0.0-beta.1` is a beta release for OpenCode 2.6.7.
+Releases are tags, not npm packages. `v0.0.0-beta.2` is a beta release for OpenCode 2.6.7.
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta.1
+opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta.2
 ```
 
 ## Cutting a release
@@ -29,8 +29,13 @@ On a `v*` tag, `release.yml` calls `reusable-plugin-release.yml`, which:
 Each line of
 `SHA256SUMS` names its file by bare name, so `sha256sum -c SHA256SUMS` passes in the folder a person downloads.
 
-The pinned engine is never re-hosted: the release carries the pin, and the installed plugin downloads the engine from
-its upstream address.
+The pinned Aurum `v0.0.24` binaries and `aurum-notices.txt` are attached once to the release tag named in the asset URLs
+of `manifest/aurum.json` (`v0.0.0-beta.2`). Before `SHA256SUMS` is written, `scripts/stage-aurum.mjs` fetches the three
+unchanged binaries from the upstream `source` release, verifies every byte size and SHA-256 against `manifest/aurum.json`,
+adds `manifest/aurum-notices.txt` as `aurum-notices.txt`, and refuses any unexpected or mismatched file. Later releases
+keep naming `v0.0.0-beta.2` in `manifest/aurum.json`, so `plan` prints `attach=false` and those releases carry only the
+tarball, `conformance.json` and `SHA256SUMS`. Only a release that updates `manifest/aurum.json` to point at its own tag
+attaches a new set of engine binaries.
 
 ## The version line
 

@@ -33,14 +33,14 @@ test("a packed install carries no engine and no platform package: the engine com
   expect(existsSync(join(installed, "dist", "index.js"))).toBe(true)
   expect(existsSync(join(installed, "dist", "tui.js"))).toBe(true)
   expect(existsSync(join(installed, "manifest", "aurum.json"))).toBe(true)
-  // The upstream pin is part of the package; there is no re-hosted native manifest.
+  expect(existsSync(join(installed, "manifest", "aurum-notices.txt"))).toBe(true)
   expect(existsSync(join(installed, "manifest", "native.json"))).toBe(false)
   const pin = readRelease(installed)
   expect(pin?.tag).toBe("v0.0.24")
   expect(pin?.source).toBe("https://github.com/joe-broadhead/aurum/releases/tag/v0.0.24")
   expect(Object.keys(pin?.assets ?? {}).sort()).toEqual(["darwin-arm64", "linux-arm64-gnu", "linux-x64-gnu"])
   for (const asset of Object.values(pin?.assets ?? {})) {
-    expect(asset.url).toBe(`https://github.com/joe-broadhead/aurum/releases/download/v0.0.24/${asset.name}`)
+    expect(asset.url).toBe(`https://github.com/we-the-rebel-alliance/speech-plugin/releases/download/v0.0.0-beta.2/${asset.name}`)
   }
   const pinned = pinnedEngine(installed, "darwin", "arm64")
   expect(pinned.entry.name).toBe("aurum-macos-arm64")

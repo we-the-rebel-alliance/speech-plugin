@@ -41,9 +41,13 @@ SOFTWARE.
 
 ## Aurum
 
-The speech engine is **Aurum** (https://github.com/joe-broadhead/aurum), Copyright (c) 2026 we-the-rebel-alliance, MIT. It is not
-bundled in this package: `manifest/aurum.json` pins the upstream release and each platform's asset by size and SHA-256,
-and `/speech-install` downloads the binary from that upstream address.
+The speech engine is **Aurum** (https://github.com/joe-broadhead/aurum), Copyright (c) 2026 Joe Broadhead, MIT. It is not
+bundled in this package: `manifest/aurum.json` records the upstream source release and commit, pins each platform's
+asset by size and SHA-256, and names the `v0.0.0-beta.2` release of this plugin where `/speech-install` downloads the
+unchanged binary. Third-party notices and full licence texts for the redistributed binaries (MIT, Apache-2.0, ISC,
+BSD-3-Clause, Unicode-3.0, Zlib, CDLA-Permissive-2.0, Unlicense, WTFPL v2, MPL-2.0, and ONNX Runtime 1.28.0's
+`ThirdPartyNotices.txt`, including Eigen under MPL-2.0) live in `manifest/aurum-notices.txt` and ship with that release
+as `aurum-notices.txt`.
 
 ## Speech models
 
@@ -55,7 +59,7 @@ SHA-256, revision and licence; the cache stores them beside the file:
 
 A model's licence text ships with the model in the cache, not in this package.
 
-## @we-the-rebel-alliance/plugin-contract 0.0.0-beta.2 (MIT)
+## @we-the-rebel-alliance/plugin-contract 0.0.0-beta.3 (MIT)
 
 `dist/index.js` and `dist/tui.js` bundle **plugin-contract** (https://github.com/we-the-rebel-alliance/plugin-contract),
 the contract's runtime modules the plugin registers through, MIT, Copyright (c) 2026 we-the-rebel-alliance. Its licence:

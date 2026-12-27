@@ -41,8 +41,8 @@ Development and tests use `test/fixtures/fake-aurum.mjs` through `SPEECH_AURUM_P
 the recorder, the player and the doctor. A real engine can be used with `aurumPath` or `SPEECH_AURUM_PATH`.
 
 The maintainer's native check, `node scripts/build-native.mjs --ensure`, downloads this computer's pinned Aurum engine
-from the upstream address in `manifest/aurum.json` and verifies its size and SHA-256. There is no repository variable
-and no mirror; the installed plugin's `/speech-install` reads the same pin and downloads from the same upstream address.
+from the address in `manifest/aurum.json` and verifies its size and SHA-256. There is no repository variable
+and no mirror; the installed plugin's `/speech-install` reads the same pin and downloads from the same address.
 `.cache/` is git-ignored and never committed.
 
 ## Checks a review runs
