@@ -1,19 +1,17 @@
 {
-  "$comment": "Recorded from the plugin's own handler table with the pinned engine and models present: a tools-only plugin with no accounts, no sources, one local action and no bus events. rpc.calls records the LD-5 proof: speak is class write, and an allow rule with no ask and no grant is refused with PERMISSION_DENIED. test/host/plugin.test.ts proves the same refusal on the real 2.5.1 host, because plan_speak refuses at plan time on a machine with no engine and the kit's own replay cannot reach a plan there.",
+  "$comment": "Recorded from the plugin's own handler table with the pinned engine and models present: a tools-only plugin with no accounts, no sources, one local action and no bus events. rpc.calls records the LD-5 proof: speak is class write, and an allow rule with no ask and no grant is refused with PERMISSION_DENIED. test/host/plugin.test.ts proves the same refusal on the real 2.6.7 host with a valid plan, together with an approved local playback and a replay that does not re-execute it.",
   "plugin": "@we-the-rebel-alliance/speech-plugin",
-  "namespace": "Local speech: report the speech engine, models, microphone and next step, and speak text aloud on this machine. Dictation happens in the terminal UI, not through a tool. Audio stays on this machine and no recording is kept. Not for transcribing an audio file (a collector plugin) or meetings.",
+  "namespace": "Local dictation and read-aloud: report engine, models, microphone and next step, and speak text aloud on this machine. Dictation is terminal UI only, not a tool. Audio stays local; no recording kept. Not for transcribing recordings or meetings (Plaud), hosted speech (ElevenLabs) or Utilities speech.",
   "events": {
     "emitted": [],
     "status": {
       "name": "speech",
-      "version": "0.0.8",
+      "version": "0.0.0-beta",
       "host": {
-        "version": "2.6.4",
-        "range": ">=2.5.1 <2.7.0",
-        "tested": [
-          "2.6.4",
-          "2.5.1"
-        ]
+        "version": "2.6.7",
+        "range": "2.6.7",
+        "tested": [],
+        "note": "OpenCode 2.6.7 is the supported target for speech, and has not been recorded as tested yet."
       },
       "state": "ready",
       "accounts": [],

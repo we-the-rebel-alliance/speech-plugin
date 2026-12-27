@@ -14,14 +14,38 @@ import { Plugin } from "@opencode/plugin/tui";
 import { TextAttributes } from "@opentui/core";
 import { createSignal } from "solid-js";
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LM4KVT5S.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-FNQBAVJJ.js
+var SUBJECT_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device"];
+var PSEUDONYM_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device", "ip", "ref"];
+var TRACEPARENT = /^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/;
+var ZERO_TRACE = /^0{32}$/;
+var ZERO_SPAN = /^0{16}$/;
+var TRACESTATE_TEXT = /^[\x21-\x7e](?:[\x20-\x7e]{0,510}[\x21-\x7e])?$/;
+function isTraceparent(value) {
+  if (typeof value !== "string") return false;
+  const match = TRACEPARENT.exec(value);
+  if (match === null) return false;
+  const [, version2, traceId, spanId] = match;
+  return version2 !== "ff" && !ZERO_TRACE.test(traceId) && !ZERO_SPAN.test(spanId);
+}
+function isTracestate(value) {
+  return typeof value === "string" && TRACESTATE_TEXT.test(value);
+}
+var STRIPPED_EXTERNAL_HEADERS = ["traceparent", "tracestate", "baggage", "x-request-id"];
+function stripTraceHeaders(headers) {
+  const result = new Headers(headers);
+  for (const name of STRIPPED_EXTERNAL_HEADERS) result.delete(name);
+  return result;
+}
+
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-TYAMFMND.js
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-S5NTRWWY.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-P7A5IKOO.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -4566,7 +4590,7 @@ var recursive = /* @__PURE__ */ new WeakMap();
 var NONE = 0;
 var ASSUMED = 1;
 var PROVEN = 2;
-function isRecursive(inst, stack, resolve2) {
+function isRecursive(inst, stack, resolve3) {
   const cached2 = recursive.get(inst);
   if (cached2 !== void 0)
     return cached2 ? PROVEN : NONE;
@@ -4576,7 +4600,7 @@ function isRecursive(inst, stack, resolve2) {
   let result = NONE;
   const check2 = (child) => {
     if (result !== PROVEN && child?._zod) {
-      const answer = isRecursive(child, stack, resolve2);
+      const answer = isRecursive(child, stack, resolve3);
       if (answer > result)
         result = answer;
     }
@@ -4587,7 +4611,7 @@ function isRecursive(inst, stack, resolve2) {
       const desc = Object.getOwnPropertyDescriptor(sh, key);
       if (spread && !desc.enumerable)
         continue;
-      const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve2) : NONE;
+      const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve3) : NONE;
       if (child > answer)
         answer = child;
     }
@@ -4651,7 +4675,7 @@ function isRecursive(inst, stack, resolve2) {
       break;
     // `$ZodLazy` caches its inner on the def, so a resolved edge is followed exactly
     case "lazy": {
-      const inner = def._cachedInner ?? (resolve2 ? inst._zod.innerType : void 0);
+      const inner = def._cachedInner ?? (resolve3 ? inst._zod.innerType : void 0);
       merge2(inner ? isRecursive(inner, stack, false) : ASSUMED);
       break;
     }
@@ -8645,6 +8669,8 @@ function preprocess(fn, schema) {
     out: schema
   });
 }
+
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-OM63PN5R.js
 var iso_exports = {};
 __export(iso_exports, {
   ZodISODate: () => ZodISODate,
@@ -8657,16 +8683,16 @@ __export(iso_exports, {
   time: () => time2
 });
 function datetime2(params) {
-  return /* @__PURE__ */ _isoDateTime(ZodISODateTime, params);
+  return _isoDateTime(ZodISODateTime, params);
 }
 function date3(params) {
-  return /* @__PURE__ */ _isoDate(ZodISODate, params);
+  return _isoDate(ZodISODate, params);
 }
 function time2(params) {
-  return /* @__PURE__ */ _isoTime(ZodISOTime, params);
+  return _isoTime(ZodISOTime, params);
 }
 function duration2(params) {
-  return /* @__PURE__ */ _isoDuration(ZodISODuration, params);
+  return _isoDuration(ZodISODuration, params);
 }
 var z = {
   ...schemas_exports2,
@@ -9400,560 +9426,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-RCSIRPO7.js
-var MAX_CURSOR_LENGTH = 1024;
-
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LHSSMKLR.js
-var MANIFEST_VERSION = 1;
-var OPENCODE_RANGE = ">=2.5.1 <2.7.0";
-var TESTED_OPENCODE = "2.6.4";
-function hostInRange(version2) {
-  const match = /^(\d+)\.(\d+)\.(\d+)/.exec(String(version2));
-  if (match === null) return false;
-  const [major, minor, patch] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  return major === 2 && minor === 6 || major === 2 && minor === 5 && patch >= 1;
-}
-var AUDIENCE_NAME = /^[a-z][a-z0-9._-]{0,63}$/;
-var AUDIENCES_LIMIT = 16;
-var SERVICE_PROTOCOL = 1;
-var SERVICE_CAPABILITIES = ["ticket", "renewal", "wake", "delivery", "narrow", "announcement"];
-var SERVICE_HOST_CAPABILITIES = ["service.ticket@1", "service.renewal@1", "service.wake@1", "service.delivery@1"];
-var PLUGIN_NAME = /^[a-z0-9]{1,31}$/;
-var METHOD_CLASSES = ["read", "write", "send", "share", "delete", "export", "admin"];
-var METHOD_ACCOUNTS = ["optional", "none"];
-var METHOD_EFFECTS = ["ask", "deny"];
-var ACCOUNT_MECHANISMS = ["integration", "mcp", "local"];
-var SOURCE_CATEGORIES = [
-  "email",
-  "chat",
-  "meeting",
-  "calendar",
-  "session",
-  "document",
-  "file",
-  "web",
-  "work",
-  "code",
-  "social"
-];
-var SOURCE_SIGNALS = ["bus", "mcp-events", "webhook"];
-var COST_CLASSES = ["free", "metered", "billed"];
-var ACTION_EFFECTS = ["local", "notify", "spend", "irreversible"];
-var ERROR_SURFACES = ["status"];
-var TOOL_LIST_EVENTS = ["sign_in", "sign_out", "account_change", "credential_refresh"];
-var MAX_BYTES_LIMIT = 1048576;
-var SERVICE_ID_MAX = 128;
-var SERVICE_LABEL_MAX = 64;
-var SERVICE_NAME_MAX = 64;
-var OWNER_ORGS_LIMIT = 5;
-var THUMBNAIL_URL_MAX = 2048;
-var DETAIL_FIELDS = ["external_id", "kind", "occurred_at", "url", "thread", "actors", "labels", "hash"];
-
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LK5ZUGIF.js
-var CREDENTIAL_KEYS = "api[_-]?key|apikey|access[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|client[_-]?secret|secret[_-]?key|private[_-]?key|passphrase|password|passwd|pwd|token|secret";
-var ASSIGNMENT = new RegExp(
-  String.raw`(?<![A-Za-z0-9])([A-Za-z0-9_.-]*?(${CREDENTIAL_KEYS}))["']?((?:[ \t]+(?:is|was))?[ \t]*[:=][ \t]*(?:\r?\n[ \t]*)?)(?:"([^"\n]*)"|'([^'\n]*)'|` + "`([^`\\n]*)`" + String.raw`|([^\s,;&]+))`,
-  "gi"
-);
-var PROSE_WORDS = new Set(
-  "a an the is are was were be been must should shall will can may not no never always every each at least most of to in on for and or with by from via see use uses used set stored managed rotated rotate required policy characters chars minimum maximum change changed expires expire reset same as one this that it its".split(" ")
-);
-
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-VJVCF4DZ.js
-var URL_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]{0,31}$/;
-var URL_SCHEMES_MAX = 8;
-var FORBIDDEN_URL_SCHEMES = /* @__PURE__ */ Object.freeze([
-  "about",
-  "afp",
-  "applescript",
-  "blob",
-  "chrome",
-  "chrome-devtools",
-  "chrome-extension",
-  "chrome-search",
-  "chrome-untrusted",
-  "cifs",
-  "content",
-  "data",
-  "dav",
-  "davs",
-  "devtools",
-  "dict",
-  "edge",
-  "file",
-  "filesystem",
-  "ftp",
-  "ftps",
-  "gopher",
-  "hcp",
-  "http",
-  "intent",
-  "itms-services",
-  "jar",
-  "javascript",
-  "jnlp",
-  "ldap",
-  "ldaps",
-  "livescript",
-  "mhtml",
-  "microsoft-edge",
-  "mk",
-  "moz-extension",
-  "ms-appinstaller",
-  "ms-browser-extension",
-  "ms-its",
-  "ms-msdt",
-  "ms-officecmd",
-  "ms-search",
-  "nfs",
-  "rdp",
-  "res",
-  "resource",
-  "rlogin",
-  "safari-extension",
-  "safari-web-extension",
-  "search",
-  "search-ms",
-  "sftp",
-  "shell",
-  "shortcuts",
-  "smb",
-  "ssh",
-  "telnet",
-  "vbscript",
-  "view-source",
-  "vnc",
-  "vscode",
-  "ws",
-  "wss"
-]);
-function urlSchemeProblem(scheme) {
-  if (typeof scheme !== "string" || !URL_SCHEME_PATTERN.test(scheme)) {
-    return "is not a lowercase scheme name such as tg, with no colon and no slashes";
-  }
-  if (scheme === "https") return "is https, which is always allowed and is not declared";
-  if (FORBIDDEN_URL_SCHEMES.includes(scheme)) return "is forbidden and can never be declared";
-  return null;
-}
-var EVENT_KINDS = ["message", "meeting", "session", "bookmark", "issue", "pr", "commit", "doc", "event", "task", "file", "signal"];
-var EXTENSION_SEGMENT_MAX = 32;
-var EXTENSION_NAME = new RegExp(`^x-[a-z][a-z0-9-]{0,${EXTENSION_SEGMENT_MAX - 1}}/[a-z][a-z0-9-]{0,${EXTENSION_SEGMENT_MAX - 1}}$`);
-var EVENT_LIMITS = {
-  source: 64,
-  account: 128,
-  externalId: 512,
-  thread: 512,
-  title: 300,
-  text: 4096,
-  url: 2048,
-  actors: 20,
-  actorRole: 32,
-  actorId: 320,
-  actorName: 200,
-  labels: 20,
-  label: 64,
-  ownerId: 320,
-  ownerLabel: 200,
-  cursor: MAX_CURSOR_LENGTH,
-  scopeKeys: 16,
-  scopeKey: 64,
-  scopeValues: 64,
-  scopeValue: 256,
-  refused: 500,
-  failed: 500,
-  detail: 200,
-  costUnits: 8,
-  /** The identities one actor may carry, and the lengths of each part of one. */
-  identities: 10,
-  identityBasis: 64,
-  /** The metadata one event may carry. */
-  replyTo: 512,
-  domains: 20,
-  domain: 253,
-  sections: 20,
-  sectionHeading: 300,
-  parts: 50,
-  partId: 512,
-  /** The facts one event may carry, and the lengths of their fields. */
-  facts: 20,
-  factKey: 200,
-  factTitle: 300,
-  factAttribute: 120,
-  /** The structured metadata one `signal` event may carry, and the lengths of its fields. */
-  signalSchema: 128,
-  signalSubjectType: 64,
-  signalSubjectId: 320,
-  signalSubjectLabel: 200,
-  signalCondition: 300,
-  signalMetrics: 20,
-  signalMetricName: 64,
-  signalMetricValue: 100,
-  signalMetricUnit: 20,
-  signalMetricWindow: 64,
-  signalConfidenceMethod: 64,
-  signalConfidenceCalibration: 128,
-  signalObjectBytes: 4096,
-  signalArtifactId: 320,
-  signalArtifactType: 64,
-  signalArtifactVersion: 128,
-  signalArtifactLabel: 200,
-  signalRecipients: 20,
-  signalRecipientRole: 32
-};
-var PAGE = { default: 100, min: 1, max: 500 };
-var TRUST = "untrusted";
-var ACTOR_KINDS = ["person", "agent", "bot", "service"];
-var IDENTITY_STRENGTHS = ["strong", "weak"];
-var AUDIENCES = ["dm", "group", "channel", "email", "public"];
-var FACT_TYPES = ["commitment", "person.attribute", "meeting.attended"];
-var SIGNAL_SEVERITIES = ["info", "watch", "act"];
-var REFUSAL_REASONS = ["instruction", "secret", "owner"];
-var REMOVAL_REASONS = ["deleted", "withheld", "expired"];
-var GAP_REASONS = ["expired", "window-truncated"];
-var FORBIDDEN_SCHEME_PATTERN = [...FORBIDDEN_URL_SCHEMES, "https"].map((scheme) => scheme.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
-var EVENT_URL_PATTERN = `^(?:https:\\/\\/\\S+|(?!(?:${FORBIDDEN_SCHEME_PATTERN}):)[a-z][a-z0-9+.-]{0,31}:[\\x21-\\x7e]+)$`;
-var EVENT_SCHEMA = {
-  type: "object",
-  properties: {
-    source: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.source, pattern: "^[a-z][a-z0-9-]*$" },
-    account: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.account },
-    external_id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.externalId },
-    kind: {
-      type: "string",
-      pattern: `^(?:${EVENT_KINDS.join("|")}|x-[a-z][a-z0-9-]{0,${EXTENSION_SEGMENT_MAX - 1}}/[a-z][a-z0-9-]{0,${EXTENSION_SEGMENT_MAX - 1}})$`
-    },
-    occurred_at: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$" },
-    thread: { type: ["string", "null"], maxLength: EVENT_LIMITS.thread },
-    actors: {
-      type: "array",
-      maxItems: EVENT_LIMITS.actors,
-      items: {
-        type: "object",
-        properties: {
-          role: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.actorRole, pattern: "^[a-z][a-z0-9_-]*$" },
-          id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.actorId, pattern: "^[a-z][a-z0-9+.-]*:\\S+$" },
-          name: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.actorName },
-          kind: { type: "string", enum: [...ACTOR_KINDS] },
-          identities: {
-            type: "array",
-            maxItems: EVENT_LIMITS.identities,
-            items: {
-              type: "object",
-              properties: {
-                id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.actorId, pattern: "^[a-z][a-z0-9+.-]*:\\S+$" },
-                strength: { type: "string", enum: [...IDENTITY_STRENGTHS] },
-                basis: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.identityBasis }
-              },
-              required: ["id", "strength", "basis"],
-              additionalProperties: true
-            }
-          },
-          self: { type: "boolean" }
-        },
-        required: ["role", "id"],
-        additionalProperties: true
-      }
-    },
-    title: { type: "string", maxLength: EVENT_LIMITS.title },
-    text: { type: "string", maxLength: EVENT_LIMITS.text },
-    // A JSON Schema cannot know a source's `urlSchemes`; `eventProblems` with the source's declaration is the real check.
-    url: { type: ["string", "null"], maxLength: EVENT_LIMITS.url, pattern: EVENT_URL_PATTERN },
-    labels: { type: "array", maxItems: EVENT_LIMITS.labels, uniqueItems: true, items: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.label, pattern: "^\\S+$" } },
-    hash: { type: "string", pattern: "^sha256:[0-9a-f]{64}$" },
-    reply_to: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.replyTo },
-    audience: { type: "string", enum: [...AUDIENCES] },
-    domains: {
-      type: "array",
-      maxItems: EVENT_LIMITS.domains,
-      items: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.domain, pattern: "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$" }
-    },
-    sections: {
-      type: "array",
-      maxItems: EVENT_LIMITS.sections,
-      items: {
-        type: "object",
-        properties: {
-          heading: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.sectionHeading },
-          text: { type: "string", maxLength: EVENT_LIMITS.text }
-        },
-        required: ["heading", "text"],
-        additionalProperties: true
-      }
-    },
-    parts: {
-      type: "array",
-      maxItems: EVENT_LIMITS.parts,
-      items: {
-        type: "object",
-        properties: {
-          id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.partId },
-          text: { type: "string", maxLength: EVENT_LIMITS.text },
-          actor: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.actorId }
-        },
-        required: ["id", "text"],
-        additionalProperties: true
-      }
-    },
-    facts: {
-      type: "array",
-      maxItems: EVENT_LIMITS.facts,
-      items: {
-        type: "object",
-        properties: { type: { type: "string", enum: [...FACT_TYPES] } },
-        required: ["type"],
-        additionalProperties: true
-      }
-    },
-    signal: {
-      type: "object",
-      properties: {
-        schema: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalSchema },
-        subject: {
-          type: "object",
-          properties: {
-            type: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalSubjectType, pattern: "^[a-z][a-z0-9_.-]*$" },
-            id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalSubjectId },
-            label: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalSubjectLabel }
-          },
-          required: ["type", "id"],
-          additionalProperties: true
-        },
-        condition: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalCondition },
-        severity: { type: "string", enum: [...SIGNAL_SEVERITIES] },
-        metrics: {
-          type: "array",
-          maxItems: EVENT_LIMITS.signalMetrics,
-          items: {
-            type: "object",
-            properties: {
-              name: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalMetricName },
-              value: {
-                anyOf: [
-                  { type: "number" },
-                  { type: "string", maxLength: EVENT_LIMITS.signalMetricValue },
-                  { type: "boolean" },
-                  { type: "null" }
-                ]
-              },
-              unit: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalMetricUnit },
-              baseline: { anyOf: [{ type: "number" }, { type: "string", maxLength: EVENT_LIMITS.signalMetricValue }] },
-              delta: { type: "number" },
-              window: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalMetricWindow },
-              at: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$" }
-            },
-            required: ["name", "value"],
-            additionalProperties: true
-          }
-        },
-        confidence: {
-          type: "object",
-          properties: {
-            value: { type: "number", minimum: 0, maximum: 1 },
-            lower: { type: "number", minimum: 0, maximum: 1 },
-            upper: { type: "number", minimum: 0, maximum: 1 },
-            method: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalConfidenceMethod },
-            sampleSize: { type: "integer", minimum: 0 },
-            calibration: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalConfidenceCalibration }
-          },
-          additionalProperties: true
-        },
-        provenance: {
-          type: "object",
-          properties: {
-            manifestSha256: { type: "string", pattern: "^(?:sha256:)?[0-9a-f]{64}$" },
-            sqlHash: { type: "string", pattern: "^(?:sha256:)?[0-9a-f]{64}$" },
-            recipeId: { type: "string", minLength: 1, maxLength: 200 }
-          },
-          additionalProperties: true
-        },
-        artifactRef: {
-          type: "object",
-          properties: {
-            id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalArtifactId },
-            type: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalArtifactType },
-            version: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalArtifactVersion },
-            url: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.url, pattern: "^https:\\/\\/\\S+$" },
-            label: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalArtifactLabel }
-          },
-          required: ["id"],
-          additionalProperties: true
-        },
-        recipients: {
-          type: "array",
-          maxItems: EVENT_LIMITS.signalRecipients,
-          items: {
-            type: "object",
-            properties: {
-              id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.actorId, pattern: "^[a-z][a-z0-9+.-]*:\\S+$" },
-              role: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalRecipientRole, pattern: "^[a-z][a-z0-9_-]*$" },
-              label: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalSubjectLabel }
-            },
-            required: ["id"],
-            additionalProperties: true
-          }
-        }
-      },
-      required: ["subject", "condition", "severity"],
-      additionalProperties: true
-    },
-    thumbnail: { type: "string", minLength: 1, maxLength: THUMBNAIL_URL_MAX, pattern: "^https:\\/\\/\\S+$" }
-  },
-  required: ["source", "account", "external_id", "kind", "occurred_at", "thread", "actors", "title", "text", "url", "labels", "hash"],
-  additionalProperties: true
-};
-var REMOVAL_SCHEMA = {
-  type: "object",
-  properties: {
-    external_id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.externalId },
-    at: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$" },
-    reason: { type: "string", enum: [...REMOVAL_REASONS] }
-  },
-  required: ["external_id", "at", "reason"],
-  additionalProperties: true
-};
-var pageOwnerSchema = {
-  type: "object",
-  properties: {
-    id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.ownerId, pattern: "^[a-z][a-z0-9+.-]*:\\S+$" },
-    label: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.ownerLabel },
-    verified: { const: false },
-    orgs: {
-      type: "array",
-      maxItems: OWNER_ORGS_LIMIT,
-      items: {
-        type: "object",
-        properties: {
-          id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.ownerId, pattern: "^[a-z][a-z0-9+.-]*:\\S+$" },
-          label: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.ownerLabel }
-        },
-        required: ["id", "label"],
-        additionalProperties: true
-      }
-    }
-  },
-  required: ["id", "label"],
-  additionalProperties: true
-};
-var scopeValueSchema = { type: "string", minLength: 1, maxLength: EVENT_LIMITS.scopeValue };
-var PAGE_SCHEMA = {
-  type: "object",
-  properties: {
-    source: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.source, pattern: "^[a-z][a-z0-9-]*$" },
-    account: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.account },
-    owner: pageOwnerSchema,
-    events: { type: "array", items: EVENT_SCHEMA },
-    cursor: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.cursor },
-    more: { type: "boolean" },
-    trust: { const: TRUST },
-    scope: {
-      type: "object",
-      maxProperties: EVENT_LIMITS.scopeKeys,
-      propertyNames: { pattern: "^[a-z][A-Za-z0-9_-]*$", maxLength: EVENT_LIMITS.scopeKey },
-      additionalProperties: {
-        anyOf: [scopeValueSchema, { type: "array", maxItems: EVENT_LIMITS.scopeValues, uniqueItems: true, items: scopeValueSchema }]
-      }
-    },
-    refused: {
-      type: "array",
-      maxItems: EVENT_LIMITS.refused,
-      items: {
-        type: "object",
-        properties: {
-          external_id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.externalId },
-          reason: { type: "string", enum: [...REFUSAL_REASONS] },
-          detail: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.detail }
-        },
-        required: ["external_id", "reason"],
-        additionalProperties: true
-      }
-    },
-    failed: {
-      type: "array",
-      maxItems: EVENT_LIMITS.failed,
-      items: {
-        type: "object",
-        properties: {
-          external_id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.externalId },
-          code: { type: "string", pattern: "^[A-Z][A-Z0-9_]*$" },
-          retryAfterSec: { type: "integer", minimum: 0 }
-        },
-        required: ["external_id", "code"],
-        additionalProperties: true
-      }
-    },
-    removals: { type: "array", maxItems: EVENT_LIMITS.refused, items: REMOVAL_SCHEMA },
-    gap: {
-      type: "object",
-      properties: {
-        reason: { type: "string", enum: [...GAP_REASONS] },
-        since: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$" }
-      },
-      required: ["reason", "since"],
-      additionalProperties: true
-    },
-    cost: {
-      type: "object",
-      properties: {
-        units: {
-          type: "array",
-          maxItems: EVENT_LIMITS.costUnits,
-          items: {
-            type: "object",
-            properties: {
-              per: { type: "string", minLength: 1, pattern: "^[a-z][a-z0-9_-]*$" },
-              count: { type: "integer", minimum: 0 }
-            },
-            required: ["per", "count"],
-            additionalProperties: true
-          }
-        },
-        usd: { type: "number", minimum: 0 }
-      },
-      required: ["units"],
-      additionalProperties: true
-    },
-    plugin: { type: "string", minLength: 1, maxLength: 214 },
-    asOf: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$" }
-  },
-  required: ["source", "account", "owner", "events", "cursor", "more", "trust"],
-  additionalProperties: true
-};
-var EVENTS_LIST_INPUT_SCHEMA = {
-  type: "object",
-  properties: {
-    source: { type: "string" },
-    cursor: { type: "string" },
-    since: { type: "string" },
-    limit: { type: "integer", minimum: PAGE.min, maximum: PAGE.max },
-    scope: { type: "object" }
-  },
-  additionalProperties: false
-};
-var ERROR_CODES = [
-  "NEEDS_SIGN_IN",
-  "SCOPE_MISSING",
-  "ACCOUNT_REQUIRED",
-  "ACCOUNT_UNKNOWN",
-  "ACCOUNT_MISMATCH",
-  "CURSOR_INVALID",
-  "CURSOR_EXPIRED",
-  "RATE_LIMITED",
-  "BUDGET_EXCEEDED",
-  "SOURCE_DISABLED",
-  "TOO_LARGE",
-  "INPUT_INVALID",
-  "SOURCE_UNKNOWN",
-  "SCHEMA_VIOLATION",
-  "PERMISSION_DENIED",
-  "PLAN_INVALID",
-  "PLAN_USED",
-  "GRANT_INVALID",
-  "HOST_UNTESTED",
-  "OPTIONS_INVALID",
-  "UNAVAILABLE"
-];
-
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-DCENCSYP.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-5RTOD32Q.js
 function pathText(path) {
   if (path.length === 0) return "the value";
   return path.map((part, index) => typeof part === "number" ? `[${part}]` : index === 0 ? String(part) : `.${String(part)}`).join("");
@@ -9983,622 +9456,17 @@ function validator(name, schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-AS3IUVQX.js
-var text = (max) => string2().max(max);
-var httpsUrl = string2().max(2048).refine((value) => {
-  try {
-    return new URL(value).protocol === "https:";
-  } catch {
-    return false;
-  }
-}, "must be an https URL");
-var timestamp = iso_exports.datetime({ offset: true });
-var date4 = union([timestamp, string2().regex(/^\d{4}-\d{2}-\d{2}$/, "must be an ISO date-time with an offset, or a date")]);
-var item = {
-  id: string2().min(1).max(128),
-  url: httpsUrl.optional(),
-  ask: text(200).optional()
-};
-var IMAGE_DATA_URI_MAX = 1024 * 1024 - 4 * 1024;
-var TABLE_COLUMN_TYPES = ["string", "number", "integer", "boolean", "date", "date-time", "json"];
-var TABLE_LIMITS = {
-  columns: 32,
-  rows: 500,
-  cell: 4096,
-  maxBytes: 1024 * 1024
-};
-var agenda = object({
-  items: array(
-    object({
-      ...item,
-      title: text(120),
-      start: date4,
-      end: date4.optional(),
-      allDay: boolean2().optional(),
-      location: text(120).optional(),
-      calendar: text(60).optional(),
-      joinUrl: httpsUrl.optional()
-    }).strict()
-  ).max(50),
-  rangeEnd: date4.optional()
-}).strict();
-var inbox = object({
-  unread: number2().int().nonnegative().nullable(),
-  unit: text(20).optional(),
-  label: text(60).optional(),
-  items: array(
-    object({
-      ...item,
-      title: text(120),
-      from: text(60).optional(),
-      preview: text(200).optional(),
-      at: timestamp,
-      count: number2().int().nonnegative().optional(),
-      important: boolean2().optional()
-    }).strict()
-  ).max(30)
-}).strict();
-var metric = object({
-  label: text(40),
-  value: union([number2().finite(), text(20)]),
-  unit: text(10).optional(),
-  delta: object({
-    value: number2().finite(),
-    direction: _enum(["up", "down", "flat"]),
-    good: boolean2().optional()
-  }).strict().optional(),
-  spark: array(number2().finite()).max(48).optional()
-}).strict();
-var list = object({
-  items: array(
-    object({
-      id: item.id,
-      text: text(200),
-      done: boolean2().optional(),
-      note: text(200).optional(),
-      due: date4.optional()
-    }).strict()
-  ).max(50),
-  editable: boolean2()
-}).strict();
-var progress = object({
-  label: text(60),
-  value: number2().nonnegative(),
-  max: number2().positive(),
-  steps: array(object({ label: text(40), done: boolean2() }).strict()).max(12).optional(),
-  eta: timestamp.optional()
-}).strict().refine((value) => value.value <= value.max, { message: "value must not exceed max", path: ["value"] });
-var note = object({ markdown: text(16 * 1024) }).strict();
-var links = object({
-  items: array(
-    object({
-      ...item,
-      title: text(60),
-      url: httpsUrl,
-      hint: text(60).optional()
-    }).strict()
-  ).max(12)
-}).strict();
-var countdown = object({
-  label: text(60),
-  target: timestamp,
-  style: _enum(["relative", "timer"])
-}).strict();
-var image = object({
-  url: httpsUrl.optional(),
-  dataUri: string2().max(IMAGE_DATA_URI_MAX).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/, "must be a base64 data URI of a png, jpeg or webp image").optional(),
-  alt: string2().min(1).max(200),
-  caption: text(120).optional()
-}).strict().refine((value) => value.url === void 0 !== (value.dataUri === void 0), { message: "give exactly one of url and dataUri" });
-var thread = object({
-  subject: text(200),
-  messages: array(
-    object({
-      ...item,
-      from: text(120),
-      at: timestamp,
-      body: text(4e3),
-      quoted: text(4e3).optional()
-    }).strict()
-  ).min(1).max(50)
-}).strict();
-var tableKey = string2().regex(/^[A-Za-z0-9_-]{1,40}$/);
-var tableColumns = union([
-  object({ key: tableKey, label: text(40) }).strict(),
-  object({ name: tableKey, type: _enum(TABLE_COLUMN_TYPES), label: text(40).optional() }).strict()
-]);
-var tableCell = union([text(TABLE_LIMITS.cell), number2().finite(), boolean2(), _null3()]);
-var tableProvenance = object({
-  manifestSha256: string2().regex(/^(?:sha256:)?[0-9a-f]{64}$/, "must be 64 lowercase hex digits, optionally prefixed with sha256:").optional(),
-  sqlHash: string2().regex(/^(?:sha256:)?[0-9a-f]{64}$/, "must be 64 lowercase hex digits, optionally prefixed with sha256:").optional(),
-  recipeId: string2().min(1).max(200).optional()
-}).strict();
-var table = object({
-  columns: array(tableColumns).min(1).max(TABLE_LIMITS.columns),
-  rows: array(record(string2(), tableCell)).max(TABLE_LIMITS.rows),
-  asOf: timestamp.optional(),
-  truncated: boolean2().optional(),
-  provenance: tableProvenance.optional(),
-  dryRun: boolean2().optional(),
-  bytesEstimated: number2().int().nonnegative().max(TABLE_LIMITS.maxBytes).optional(),
-  rowCount: number2().int().nonnegative().optional(),
-  notice: text(300).optional()
-}).strict().superRefine((value, context) => {
-  if (value.dryRun === true && value.rows.length > 0) {
-    context.addIssue({ code: "custom", path: ["rows"], message: "a dry run carries no rows" });
-  }
-  const bytes = new TextEncoder().encode(JSON.stringify(value)).length;
-  if (bytes > TABLE_LIMITS.maxBytes) {
-    context.addIssue({ code: "custom", path: [], message: `must be at most ${TABLE_LIMITS.maxBytes} bytes of JSON` });
-  }
-});
-var record2 = object({
-  title: text(120),
-  fields: array(object({ label: text(60), value: text(400) }).strict()).min(1).max(24)
-}).strict();
-var OUTPUTS = {
-  agenda: validator("output.agenda", agenda),
-  inbox: validator("output.inbox", inbox),
-  metric: validator("output.metric", metric),
-  list: validator("output.list", list),
-  progress: validator("output.progress", progress),
-  note: validator("output.note", note),
-  links: validator("output.links", links),
-  countdown: validator("output.countdown", countdown),
-  image: validator("output.image", image),
-  thread: validator("output.thread", thread),
-  table: validator("output.table", table),
-  record: validator("output.record", record2)
-};
-var OUTPUT_NAMES = Object.keys(OUTPUTS);
-function isOutputName(name) {
-  return typeof name === "string" && Object.hasOwn(OUTPUTS, name);
-}
-function isExtensionOutput(name) {
-  return typeof name === "string" && EXTENSION_NAME.test(name);
-}
-function inlineOutputSchema(schema) {
-  if (typeof schema !== "object" || schema === null || Array.isArray(schema)) return { problem: "must be a JSON Schema object" };
-  let codec2;
-  try {
-    codec2 = fromJSONSchema(schema);
-  } catch (error2) {
-    const reason = error2 instanceof Error ? error2.message.replace(/\s+/g, " ").slice(0, 200) : "it cannot be read";
-    return { problem: `must be a JSON Schema 2020-12 object this package compiles: ${reason}` };
-  }
-  return {
-    check: (data) => {
-      const checked = codec2.safeParse(data);
-      return checked.success ? { ok: true, value: checked.data } : { ok: false, problems: problemsOf(checked.error) };
-    }
-  };
-}
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-PHDEYVKM.js
+var CREDENTIAL_KEYS = "api[_-]?key|apikey|access[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|client[_-]?secret|secret[_-]?key|private[_-]?key|passphrase|password|passwd|pwd|token|secret";
+var ASSIGNMENT = new RegExp(
+  String.raw`(?<![A-Za-z0-9])([A-Za-z0-9_.-]*?(${CREDENTIAL_KEYS}))["']?((?:[ \t]+(?:is|was))?[ \t]*[:=][ \t]*(?:\r?\n[ \t]*)?)(?:"([^"\n]*)"|'([^'\n]*)'|` + "`([^`\\n]*)`" + String.raw`|([^\s,;&]+))`,
+  "gi"
+);
+var PROSE_WORDS = new Set(
+  "a an the is are was were be been must should shall will can may not no never always every each at least most of to in on for and or with by from via see use uses used set stored managed rotated rotate required policy characters chars minimum maximum change changed expires expire reset same as one this that it its".split(" ")
+);
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-RZ4ULITW.js
-var SOURCE_CATEGORY_TOKENS = {
-  email: ["email", "emails", "mail", "mails", "mailbox", "mailboxes", "imap", "smtp"],
-  chat: ["chat", "chats", "channel", "channels", "dm", "dms", "messaging"],
-  meeting: ["meeting", "meetings", "interview", "interviews", "recording", "recordings", "call", "calls", "transcript", "transcripts"],
-  calendar: ["calendar", "calendars", "agenda", "agendas", "schedule", "schedules"],
-  session: ["session", "sessions"],
-  document: ["doc", "docs", "document", "documents", "page", "pages", "note", "notes", "wiki", "wikis", "envelope", "envelopes"],
-  file: ["file", "files", "drive", "drives", "folder", "folders", "attachment", "attachments"],
-  web: ["url", "urls", "web", "webpage", "webpages", "site", "sites", "link", "links", "bookmark", "bookmarks"],
-  work: ["issue", "issues", "ticket", "tickets", "task", "tasks", "todo", "todos", "crm", "deal", "deals", "pipeline", "pipelines"],
-  code: ["code", "repo", "repos", "repository", "repositories", "commit", "commits", "pr", "prs"],
-  social: ["social", "post", "posts", "timeline", "timelines"]
-};
-var TOKEN_TO_CATEGORY = (() => {
-  const map2 = /* @__PURE__ */ new Map();
-  for (const category of SOURCE_CATEGORIES) {
-    for (const token of SOURCE_CATEGORY_TOKENS[category]) {
-      map2.set(token, category);
-    }
-  }
-  return map2;
-})();
-var METHOD_NAME = /^[a-z][a-z0-9_]*$/;
-var MCP_METHOD_NAME = /^mcp:(?:[A-Za-z0-9][A-Za-z0-9_.-]{0,99}|\*)$/;
-var SOURCE_ID = /^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+$/;
-var SOURCE_PREFIX = /^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)*$/;
-var SCOPE_KEY = /^[a-z][a-z0-9_]{0,31}$/;
-var OPERATION = /^[A-Za-z][A-Za-z0-9._-]{0,199}$/;
-var HOST = /^(?:\*\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
-var SCHEME = /^[a-z][a-z0-9+.-]{0,31}$/;
-var SERVICE_NAME = /^(?!(?:mailto|tel|domain|http|https|urn|email)$)[a-z](?:[a-z0-9-]*[a-z0-9])?$/;
-var VENDOR_ID = /^[a-z][a-z0-9-]{0,31}$/;
-var DOMAIN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
-var ICON_TYPE = /^image\/[a-z0-9][a-z0-9.+-]*$/;
-var FILE_PATH = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*\.md$/;
-var CATALOGUE_PATH = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*\.json$/;
-var SHA256_HEX = /^[0-9a-f]{64}$/;
-var PRICE_PER = /^[a-z][a-z0-9-]{0,31}$/;
-var ERROR_CODE = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/;
-var PROFILE_REF = "#/options/properties/accounts/additionalProperties";
-var nonEmpty = (max) => string2().min(1).max(max);
-var vendor = strictObject({
-  id: string2().regex(VENDOR_ID, { error: "must be a lowercase vendor id such as google" }),
-  name: nonEmpty(80),
-  domain: string2().regex(DOMAIN, { error: "must be a domain such as google.com, with no scheme or path" })
-}).describe("Who makes the provider the plugin talks to.");
-var icon = strictObject({
-  src: string2().min(1).max(200).describe("A path inside the installed package, such as assets/icon.svg."),
-  type: string2().regex(ICON_TYPE, { error: "must be an image MIME type such as image/svg+xml" })
-}).describe("One icon the package ships.");
-var host = strictObject({
-  opencode: literal(OPENCODE_RANGE, { error: `must be exactly "${OPENCODE_RANGE}" in version 1 of the contract` }),
-  tested: array(string2().min(1).max(40)).min(1).describe(`The OpenCode releases CI ran. It includes ${TESTED_OPENCODE}.`)
-}).superRefine((value, context) => {
-  if (!value.tested.includes(TESTED_OPENCODE)) context.addIssue({ code: "custom", path: ["tested"], message: `must include ${TESTED_OPENCODE}, the release this contract is tested on` });
-  for (const release of value.tested) {
-    if (!RELEASE.test(release) || !hostInRange(release)) {
-      context.addIssue({ code: "custom", path: ["tested"], message: `must list released OpenCode versions inside ${OPENCODE_RANGE}` });
-    }
-  }
-  if (new Set(value.tested).size !== value.tested.length) context.addIssue({ code: "custom", path: ["tested"], message: "must not repeat a release" });
-}).describe("The OpenCode range, and the releases the plugin was tested on.");
-var RELEASE = /^\d+\.\d+\.\d+$/;
-var HISTORICAL_OPENCODE_RANGES = [">=2.4.5 <2.6.0", ">=2.5.1 <2.6.0", ">=2.4.1 <2.5.0"];
-function hostInDeclaredRange(range, version2) {
-  const match = /^(\d+)\.(\d+)\.(\d+)/.exec(String(version2));
-  if (match === null) return false;
-  const [major, minor, patch] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  if (range === OPENCODE_RANGE) return hostInRange(version2);
-  if (range === ">=2.4.5 <2.6.0") return major === 2 && minor === 5 && patch >= 1 || major === 2 && minor === 4 && patch >= 5;
-  if (range === ">=2.5.1 <2.6.0") return major === 2 && minor === 5 && patch >= 1;
-  if (range === ">=2.4.1 <2.5.0") return major === 2 && minor === 4 && patch >= 1;
-  return false;
-}
-var hostHistorical = strictObject({
-  opencode: union([
-    literal(OPENCODE_RANGE),
-    literal(HISTORICAL_OPENCODE_RANGES[0]),
-    literal(HISTORICAL_OPENCODE_RANGES[1]),
-    literal(HISTORICAL_OPENCODE_RANGES[2])
-  ], { error: `must be "${OPENCODE_RANGE}" or a prior contract range` }),
-  tested: array(string2().min(1).max(40)).min(1).describe("The OpenCode releases CI ran, each inside the declared range.")
-}).superRefine((value, context) => {
-  for (const release of value.tested) {
-    if (!RELEASE.test(release) || !hostInDeclaredRange(value.opencode, release)) {
-      context.addIssue({ code: "custom", path: ["tested"], message: `must list released OpenCode versions inside ${value.opencode}` });
-    }
-  }
-  if (new Set(value.tested).size !== value.tested.length) context.addIssue({ code: "custom", path: ["tested"], message: "must not repeat a release" });
-}).describe("The OpenCode range, and the releases the plugin was tested on.");
-var pluginOn = (hostSchema) => strictObject({
-  name: string2().regex(PLUGIN_NAME, { error: "must be 1 to 31 lowercase letters or digits, with no hyphen" }),
-  title: nonEmpty(80),
-  summary: nonEmpty(300),
-  vendor,
-  icons: array(icon).min(1).describe("At least one icon; a consumer picks the size it needs."),
-  host: hostSchema
-}).describe("The plugin's identity, title, summary, vendor, icons and OpenCode range.");
-var plugin = pluginOn(host);
-var pluginHistorical = pluginOn(hostHistorical);
-var ATTRIBUTION_HEADER = /^[A-Za-z][A-Za-z0-9-]{0,63}$/;
-var accountsAttribution = strictObject({
-  kind: _enum(["none", "on_behalf_of"]),
-  header: string2().regex(ATTRIBUTION_HEADER, { error: "must be an HTTP header name such as X-On-Behalf-Of" }).optional()
-}).superRefine((value, context) => {
-  if (value.kind === "none" && value.header !== void 0) {
-    context.addIssue({ code: "custom", path: ["header"], message: 'cannot declare header when attribution.kind is "none"' });
-  }
-});
-var accountsInfo = strictObject({
-  via: _enum(ACCOUNT_MECHANISMS),
-  profile: strictObject({ $ref: literal(PROFILE_REF, { error: `must be { "$ref": "${PROFILE_REF}" }` }) }).describe("A JSON-Schema $ref to the profile schema in options.").optional(),
-  owner: string2().regex(SCHEME, { error: "must be a scheme such as mailto" }),
-  attribution: accountsAttribution.optional()
-}).describe("How accounts work. Absent: the plugin signs in to nothing.");
-var EGRESS_HOST = /^(?:\*\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
-var egressHost = string2().min(1).max(253, { error: "must be at most 253 characters, the longest a DNS name may be" }).regex(EGRESS_HOST, {
-  error: "must be a lowercase DNS name ending in a name label with a letter, or *. before one for its subdomains, with no scheme, port or path and no IPv4 address"
-}).describe("A host the plugin calls.");
-var egress = strictObject({
-  hosts: array(egressHost).min(1).describe("Every host the plugin's code, or a binary it runs, calls to read or act. Not a host it only displays as a link."),
-  authorization: array(egressHost).describe("The authorisation server and token endpoint hosts a sign-in uses. Empty when sign-in is a key.")
-}).superRefine((value, context) => {
-  for (const field of ["hosts", "authorization"]) {
-    if (new Set(value[field]).size !== value[field].length) {
-      context.addIssue({ code: "custom", path: [field], message: "must not repeat a host" });
-    }
-  }
-}).describe("The hosts the plugin calls, and the authorisation server a sign-in uses. Absent: it declares none.");
-var methodName = string2().refine((value) => METHOD_NAME.test(value) || MCP_METHOD_NAME.test(value), {
-  error: "must be a method name such as events_list, or mcp:<tool> / mcp:*"
-});
-var methodItem = strictObject({
-  class: _enum(METHOD_CLASSES),
-  description: string2().min(1).optional().describe("The tool's description. Not on mcp:*, which has no one tool."),
-  input: record(string2(), unknown()).optional().describe("The tool's input, as JSON Schema 2020-12. Not on mcp:*, which has no one tool."),
-  accounts: _enum(METHOD_ACCOUNTS).optional().describe("optional when the method takes an account, none when it does not. Defaults to none."),
-  operations: array(string2().regex(OPERATION, { error: "must be a provider operation of letters, digits, dots, underscores or hyphens" })).min(1).optional(),
-  plans: literal(true).optional().describe("The method dry-runs a change and answers { planId, method }."),
-  commits: methodName.optional().describe("The planning method this method commits. It then takes only { planId }."),
-  effect: _enum(METHOD_EFFECTS).optional().describe("A narrowing of the access setting: ask or deny, never allow."),
-  pinned: literal(true).optional().describe("The one method Code Mode sends on every turn. None by default."),
-  intent: literal(true).optional().describe("True for an evidence-gated escape-hatch method that accepts a short intent string.")
-}).superRefine((value, context) => {
-  if (value.plans === true && value.commits !== void 0) context.addIssue({ code: "custom", path: ["commits"], message: "a method either plans a change or commits one, not both" });
-  if (value.commits !== void 0 && value.intent === true) context.addIssue({ code: "custom", path: ["intent"], message: "a commit method takes only { planId } and cannot declare intent" });
-  if (value.commits !== void 0 && !METHOD_NAME.test(value.commits)) {
-    context.addIssue({ code: "custom", path: ["commits"], message: "must name a declared method" });
-  }
-  if (value.operations !== void 0 && new Set(value.operations).size !== value.operations.length) {
-    context.addIssue({ code: "custom", path: ["operations"], message: "must not repeat an operation" });
-  }
-}).describe("One callable: a contract method, a plugin tool or a pass-through MCP tool.");
-var serviceProduct = strictObject({
-  id: string2().min(1).max(SERVICE_ID_MAX),
-  label: string2().min(1).max(SERVICE_LABEL_MAX)
-}).describe("A product a person turns on or off, such as Gmail. Sources with the same id are one service with one label.");
-var serviceName = string2().min(1).max(SERVICE_NAME_MAX, { error: `must be at most ${SERVICE_NAME_MAX} characters` }).regex(SERVICE_NAME, { error: "must be an identity service such as slack or google: lowercase letters, digits and hyphens, starting and ending with a letter or digit, and never an address scheme such as mailto" }).describe("An identity service a source's actor ids belong to, such as slack or google.");
-var service = union([serviceName, serviceProduct]).describe("The outside system a source belongs to: a bare identity service name, or the product a person turns on or off.");
-var price = strictObject({
-  per: string2().regex(PRICE_PER, { error: "must be a lowercase word such as post or call" }),
-  usd: number2().finite().nonnegative()
-});
-var cost = strictObject({
-  class: _enum(COST_CLASSES),
-  units: array(price).min(1).optional()
-}).superRefine((value, context) => {
-  if (value.class === "free" && value.units !== void 0) context.addIssue({ code: "custom", path: ["units"], message: "a free source states no price units" });
-  if (value.class !== "free" && value.units === void 0) context.addIssue({ code: "custom", path: ["units"], message: `a ${value.class} source must state its price units` });
-}).describe("What one read costs. A billed or metered source states its price units.");
-var scope = strictObject({
-  keys: array(string2().regex(SCOPE_KEY, { error: "must be a lowercase scope key such as channels" })).min(1).describe("The keys a person confirms: labels, channels, repositories."),
-  describe: string2().min(1).max(200),
-  suggest: strictObject({ method: methodName, operations: array(string2().regex(OPERATION)).min(1).optional() }).describe("The read-only method that lists the values a person may pick.").optional()
-}).superRefine((value, context) => {
-  if (new Set(value.keys).size !== value.keys.length) context.addIssue({ code: "custom", path: ["keys"], message: "must not repeat a key" });
-}).describe("What a person confirms at consent.");
-var cadence = strictObject({
-  providerMinMinutes: number2().int().positive().optional(),
-  suggestMinutes: number2().int().positive().optional()
-}).describe("The provider's floor between reads, and a suggested cadence, in minutes.");
-var detail = strictObject({
-  id: string2().regex(SOURCE_ID, { error: "must be a dotted, lowercase detail id such as gws.gmail.message" }),
-  method: methodName,
-  from: array(_enum(DETAIL_FIELDS)).min(1).describe("The event fields the detail's input comes from: identifiers, never the event's prose.")
-}).describe("One follow-up read of an event's detail.");
-var sourceBase = {
-  id: string2().regex(SOURCE_ID, { error: "must be a dotted, lowercase source id such as gws.gmail" }),
-  category: _enum(SOURCE_CATEGORIES).optional().describe("The semantic category of what the source reads, such as email, chat or document."),
-  method: methodName.describe("The declared method that reads this source."),
-  input: record(string2(), unknown()).optional().describe("The fixed input that selects this source."),
-  service: service.optional(),
-  operations: array(string2().regex(OPERATION, { error: "must be a provider operation" })).min(1).optional(),
-  scope: scope.optional(),
-  cadence: cadence.optional(),
-  signals: array(_enum(SOURCE_SIGNALS)).min(1).optional(),
-  private: boolean2().optional(),
-  cost,
-  maxBytes: number2().int().positive().max(MAX_BYTES_LIMIT, { error: `must be at most ${MAX_BYTES_LIMIT} (1 MB)` }).optional(),
-  details: array(detail).min(1).optional(),
-  facts: array(_enum(FACT_TYPES)).min(1).optional(),
-  hints: array(string2().max(200).regex(FILE_PATH, { error: "must be a relative path in the package ending in .md" })).min(1).optional(),
-  urlHosts: array(string2().regex(HOST, { error: "must be a lowercase domain, or *. and a domain for its subdomains" })).min(1).optional().describe("The hosts an event's url and thumbnail may point at.")
-};
-var eventsSource = strictObject({
-  ...sourceBase,
-  kind: literal("events"),
-  reads: string2().describe("A core event kind, or x-<name>/<kind>."),
-  thumbnails: literal(true).optional().describe("The source can answer an event's thumbnail (#42). Requires urlHosts."),
-  urlSchemes: array(string2()).min(1).max(URL_SCHEMES_MAX).optional().describe("The schemes besides https that an event's url may use, such as tg.")
-}).superRefine((value, context) => {
-  if (value.thumbnails === true && value.urlHosts === void 0) context.addIssue({ code: "custom", path: ["thumbnails"], message: "a source that declares thumbnails must declare urlHosts" });
-  if (value.signals !== void 0 && new Set(value.signals).size !== value.signals.length) context.addIssue({ code: "custom", path: ["signals"], message: "must not repeat a signal" });
-  if (value.details !== void 0 && new Set(value.details.map((entry) => entry.id)).size !== value.details.length) context.addIssue({ code: "custom", path: ["details"], message: "must not repeat a detail id" });
-  if (value.urlSchemes !== void 0) {
-    for (const [index, scheme] of value.urlSchemes.entries()) {
-      const problem = urlSchemeProblem(scheme);
-      if (problem !== null) context.addIssue({ code: "custom", path: ["urlSchemes", index], message: problem });
-    }
-    if (new Set(value.urlSchemes).size !== value.urlSchemes.length) context.addIssue({ code: "custom", path: ["urlSchemes"], message: "must not repeat a scheme" });
-  }
-}).describe("An events source: append-only items read with a cursor.");
-var paramSpec = looseObject({
-  relative: boolean2().optional().describe("The param resolves a relative time or a window at read time."),
-  me: boolean2().optional().describe("The param may be $me, the signed-in account."),
-  required: union([boolean2(), array(string2())]).optional().describe("True when every read must supply it; a JSON Schema required list is part of the schema."),
-  describe: string2().min(1).max(200).optional().describe("The sentence a person reads for this param.")
-}).describe("One param: a JSON Schema 2020-12 with optional annotations beside it.");
-var snapshotSource = strictObject({
-  ...sourceBase,
-  kind: literal("snapshot"),
-  output: string2().describe("A registry output name such as agenda, or x-<namespace>/<name>."),
-  outputSchema: record(string2(), unknown()).optional().describe("The output's JSON Schema 2020-12 on an x- output, which the registry does not hold. A registry output keeps the registry's schema and refuses the key."),
-  params: record(string2().min(1), paramSpec).optional().describe("The params a consumer supplies at read time, each with a JSON Schema. Absent: the source takes none.")
-}).superRefine((value, context) => {
-  const output = value.output;
-  if (!isOutputName(output) && !isExtensionOutput(output)) context.addIssue({ code: "custom", path: ["output"], message: `"${output}" is not a registered output and not an x-<namespace>/<name>` });
-  if (isOutputName(output) && value.outputSchema !== void 0) {
-    context.addIssue({ code: "custom", path: ["outputSchema"], message: `"${output}" is a registry output, so it keeps the registry's schema and the source does not state one` });
-  }
-  if (isExtensionOutput(output) && value.outputSchema !== void 0) {
-    for (const problem of inlineProblems(value.outputSchema)) context.addIssue({ code: "custom", path: ["outputSchema"], message: problem });
-  }
-  if (value.signals !== void 0 && new Set(value.signals).size !== value.signals.length) context.addIssue({ code: "custom", path: ["signals"], message: "must not repeat a signal" });
-  if (value.details !== void 0) context.addIssue({ code: "custom", path: ["details"], message: "only an events source has detail reads" });
-}).describe("A snapshot source: the latest state, read on demand.");
-var source = discriminatedUnion("kind", [eventsSource, snapshotSource]).describe("A source: an events feed or a snapshot.");
-var actionEventBinding = strictObject({
-  kind: string2().refine((value) => EVENT_KINDS.includes(value) || /^x-[a-z][a-z0-9-]{0,31}\/[a-z][a-z0-9-]{0,31}$/.test(value), {
-    error: `must be one of ${EVENT_KINDS.join(", ")}, or x-<plugin>/<kind>`
-  }).describe("The event kind that fills the action's input."),
-  input: record(string2().min(1).max(128), _enum(DETAIL_FIELDS)).refine((value) => Object.keys(value).length > 0, { error: "must name at least one input field" }).describe("The action input's fields, each mapped to the event field it comes from.")
-}).describe("An event kind and the action input fields it fills.");
-var actionAppliesTo = strictObject({
-  sources: array(
-    string2().max(128).regex(SOURCE_PREFIX, { error: "must be a dotted, lowercase source prefix such as gws.gmail" })
-  ).min(1).describe("The source prefixes the action writes to."),
-  events: array(actionEventBinding).min(1).optional().describe("The event kinds that fill the action's input.")
-}).superRefine((value, context) => {
-  if (new Set(value.sources).size !== value.sources.length) context.addIssue({ code: "custom", path: ["sources"], message: "must not repeat a source prefix" });
-}).describe("What an action acts on: source prefixes, and optionally how an event fills its input.");
-var action = strictObject({
-  id: string2().regex(SOURCE_ID, { error: "must be a dotted, lowercase action id such as gws.gmail.send" }),
-  title: nonEmpty(80).optional().describe("The name a person reads, such as Send reply."),
-  description: nonEmpty(500).optional().describe("What the action does, in one sentence."),
-  reversible: boolean2().optional().describe("True when the action can be undone. Independent of effect."),
-  appliesTo: actionAppliesTo.optional(),
-  effect: _enum(ACTION_EFFECTS),
-  preview: methodName.describe("The declared method that previews the action. It writes nothing."),
-  commit: methodName.describe("The declared method that commits the action. A different method from preview."),
-  input: record(string2(), unknown()).describe("JSON Schema 2020-12 for the caller's input."),
-  output: record(string2(), unknown()).describe("JSON Schema 2020-12 for the answer's output.")
-}).describe("One write an app can offer a person.");
-var events = strictObject({
-  changed: strictObject({}).optional().describe("The plugin knows a source changed."),
-  status: strictObject({}).optional().describe("The plugin's state changed."),
-  account: strictObject({}).optional().describe("An account signed in, out, or needs sign-in.")
-}).describe("The bus events the plugin emits. Each is declared with an empty object.");
-var telemetryField = strictObject({
-  catalogue: string2().min(1).max(200).regex(CATALOGUE_PATH, { error: "must be a relative JSON path inside the package, such as telemetry/catalogue.json" }).refine((value) => !value.split("/").some((segment) => segment === "." || segment === ".."), {
-    error: "must not contain . or .. path segments"
-  }).describe("Relative path inside the package to the plugin's brick telemetry catalogue."),
-  sha256: string2().regex(SHA256_HEX, { error: "must be 64 lower-case hexadecimal digits" }).optional().describe("Optional SHA-256 hex digest of the catalogue file.")
-}).describe("Optional telemetry catalogue declaration for plugin.<plugin>.<event>@<version> events.");
-var errorItem = strictObject({
-  surface: _enum(ERROR_SURFACES),
-  meaning: string2().min(1).max(200).refine((value) => !/[\u0000-\u001f\u007f]/.test(value), { error: "must be one line of plain text" })
-}).describe("One error code the plugin declares beyond the contract's table.");
-var errorsField = record(string2(), errorItem).superRefine((codes, context) => {
-  for (const name of Object.keys(codes)) {
-    if (!ERROR_CODE.test(name) || name.length > 40) context.addIssue({ code: "custom", path: [name], message: "must be an upper-case code of at most 40 characters, such as SKILLS_INVALID" });
-    else if (ERROR_CODES.includes(name)) context.addIssue({ code: "custom", path: [name], message: "is in the contract's error table already, so the plugin does not declare it" });
-  }
-}).describe("The plugin's own error codes, beyond the contract's table (\xA712). Absent: the plugin uses only the contract's.");
-function inlineProblems(schema) {
-  const inline = inlineOutputSchema(schema);
-  return inline.check === void 0 ? [inline.problem ?? "must be a JSON Schema object"] : [];
-}
-var versionField = literal(MANIFEST_VERSION);
-var optionsField = record(string2(), unknown()).describe("JSON Schema 2020-12 of the plugin's options. It must include access.");
-var audiencesField = array(
-  string2().regex(AUDIENCE_NAME, { error: "must be a lowercase service audience such as artifacts or models" })
-).min(1).max(AUDIENCES_LIMIT, { error: `must declare at most ${AUDIENCES_LIMIT} audiences` }).superRefine((values, context) => {
-  if (new Set(values).size !== values.length) context.addIssue({ code: "custom", path: [], message: "must not repeat an audience" });
-}).describe("Service audiences this plugin requests short-lived resource tokens for via resourceToken(audience). Absent: it requests none.");
-var serviceInfoField = strictObject({
-  protocol: literal(SERVICE_PROTOCOL, { error: `must be ${SERVICE_PROTOCOL} in version 1 of the contract` }),
-  capabilities: array(_enum(SERVICE_CAPABILITIES)).min(1).superRefine((values, context) => {
-    if (new Set(values).size !== values.length) context.addIssue({ code: "custom", path: [], message: "must not repeat a capability" });
-  }).describe("Host-embedding capabilities this service plugin offers."),
-  requires: array(_enum(SERVICE_HOST_CAPABILITIES)).min(1).superRefine((values, context) => {
-    if (new Set(values).size !== values.length) context.addIssue({ code: "custom", path: [], message: "must not repeat a host capability" });
-  }).optional().describe("Host capabilities this service plugin requires; a host without one refuses with HOST_UNTESTED.")
-}).describe("Host-neutral service-embedding declaration. Absent: the plugin is not a host-embedded service plugin.");
-var normalizedMCPTool = (tool) => tool.replace(/[^A-Za-z0-9_-]/g, "_").toLowerCase();
-var guestToolsField = array(string2().regex(METHOD_NAME, { error: "must be a tool name such as done" })).max(64).describe("Tools a plugin's helper adds on another machine, such as the guest's done tool. They are names for T0, not methods this plugin registers.");
-var methodsField = record(methodName, methodItem).superRefine((methods, context) => {
-  const wildcard2 = methods["mcp:*"];
-  for (const field of ["description", "input", "intent"]) {
-    if (wildcard2?.[field] === void 0) continue;
-    context.addIssue({
-      code: "custom",
-      path: ["mcp:*", field],
-      message: `mcp:* is a wildcard and has no one tool, so it cannot carry a ${field === "description" ? "description" : field === "input" ? "input schema" : "intent flag"}; put it on an mcp:<tool> row`
-    });
-  }
-  const groups = /* @__PURE__ */ new Map();
-  for (const name of Object.keys(methods)) {
-    if (!name.startsWith("mcp:") || name === "mcp:*") continue;
-    const tool = name.slice("mcp:".length);
-    const effective = normalizedMCPTool(tool);
-    const group = groups.get(effective);
-    if (group === void 0) groups.set(effective, [name]);
-    else group.push(name);
-  }
-  for (const [effective, names] of groups) {
-    if (names.length < 2) continue;
-    for (const name of names) {
-      context.addIssue({
-        code: "custom",
-        path: [name],
-        message: `collides with ${names.filter((other) => other !== name).join(", ")}: OpenCode's tool action is ${effective} (punctuation becomes _, and Windows matches case-insensitively)`
-      });
-    }
-  }
-}).describe("Every callable, including pass-through MCP tools.");
-var sourcesField = array(source);
-var actionsField = array(action);
-var eventsField = events;
-var toolListField = strictObject({
-  stable: literal(true).optional().describe("The tool list never changes after the plugin starts."),
-  changesOn: array(_enum(TOOL_LIST_EVENTS)).min(1).optional().describe("The closed list of events that change the tool list.")
-}).superRefine((value, context) => {
-  if (value.stable !== true && value.changesOn === void 0) {
-    context.addIssue({ code: "custom", path: [], message: "must declare stable: true, or changesOn with at least one event" });
-  }
-  if (value.stable === true && value.changesOn !== void 0) {
-    context.addIssue({ code: "custom", path: ["changesOn"], message: "a stable tool list names no event" });
-  }
-  if (value.changesOn !== void 0 && new Set(value.changesOn).size !== value.changesOn.length) {
-    context.addIssue({ code: "custom", path: ["changesOn"], message: "must not repeat an event" });
-  }
-}).describe("Whether the plugin's tool list is stable, or the closed list of events that change it. Absent: a host may list again on any event.");
-var fieldsOf = (pluginSchema) => ({
-  version: { schema: versionField, required: true },
-  plugin: { schema: pluginSchema, required: true },
-  accounts: { schema: accountsInfo, required: false },
-  audiences: { schema: audiencesField, required: false },
-  service: { schema: serviceInfoField, required: false },
-  egress: { schema: egress, required: false },
-  options: { schema: optionsField, required: true },
-  methods: { schema: methodsField, required: true },
-  toolList: { schema: toolListField, required: false },
-  guestTools: { schema: guestToolsField, required: false },
-  sources: { schema: sourcesField, required: true },
-  actions: { schema: actionsField, required: true },
-  telemetry: { schema: telemetryField, required: false },
-  events: { schema: eventsField, required: true },
-  errors: { schema: errorsField, required: false }
-});
-var FIELDS = fieldsOf(plugin);
-var top = looseObject({
-  version: versionField,
-  plugin,
-  accounts: accountsInfo.optional(),
-  audiences: audiencesField.optional(),
-  service: serviceInfoField.optional(),
-  egress: egress.optional(),
-  options: optionsField,
-  methods: methodsField,
-  toolList: toolListField.optional(),
-  guestTools: guestToolsField.optional(),
-  sources: sourcesField,
-  actions: actionsField,
-  telemetry: telemetryField.optional(),
-  events: eventsField,
-  errors: errorsField.optional()
-});
-
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WQKJFZFP.js
-var SUBJECT_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device"];
-var PSEUDONYM_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device", "ip", "ref"];
-var TRACEPARENT = /^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/;
-var ZERO_TRACE = /^0{32}$/;
-var ZERO_SPAN = /^0{16}$/;
-var TRACESTATE_TEXT = /^[\x21-\x7e](?:[\x20-\x7e]{0,510}[\x21-\x7e])?$/;
-function isTraceparent(value) {
-  if (typeof value !== "string") return false;
-  const match = TRACEPARENT.exec(value);
-  if (match === null) return false;
-  const [, version2, traceId, spanId] = match;
-  return version2 !== "ff" && !ZERO_TRACE.test(traceId) && !ZERO_SPAN.test(spanId);
-}
-function isTracestate(value) {
-  return typeof value === "string" && TRACESTATE_TEXT.test(value);
-}
-var STRIPPED_EXTERNAL_HEADERS = ["traceparent", "tracestate", "baggage", "x-request-id"];
-function stripTraceHeaders(headers) {
-  const result = new Headers(headers);
-  for (const name of STRIPPED_EXTERNAL_HEADERS) result.delete(name);
-  return result;
-}
-
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-TW3OPT3Q.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-Y7PNVUWT.js
 import { isIPv4, isIPv6 } from "node:net";
 var TIME = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(?:[Zz]|([+-])(\d{2}):(\d{2}))$/;
 var NANOS_PER_SECOND = 1000000000n;
@@ -11345,14 +10213,1365 @@ var TELEMETRY_EVENT_SCHEMA = validator("telemetry.event", envelope);
 var DEFAULT_SPOOL_MAX_BYTES = 256 * 1024 * 1024;
 var SUBJECT_SET = new Set(SUBJECT_KINDS);
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ZC6XAFWO.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LZWHDFBY.js
+function surrogateProblem(text3) {
+  for (let index = 0; index < text3.length; index++) {
+    const unit = text3.charCodeAt(index);
+    if (unit >= 55296 && unit <= 56319) {
+      const next = text3.charCodeAt(index + 1);
+      if (!(next >= 56320 && next <= 57343)) return "holds a lone surrogate";
+      index++;
+    } else if (unit >= 56320 && unit <= 57343) {
+      return "holds a lone surrogate";
+    }
+  }
+  return void 0;
+}
+
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-SMQB65C4.js
+var MANIFEST_VERSION = 2;
+var OPENCODE_RANGE = "2.6.7";
+var TESTED_OPENCODE = OPENCODE_RANGE;
+function hostInRange(version2) {
+  return version2 === OPENCODE_RANGE;
+}
+var AUDIENCE_NAME = /^[a-z][a-z0-9._-]{0,63}$/;
+var AUDIENCES_LIMIT = 16;
+var SERVICE_PROTOCOL = 1;
+var SERVICE_CAPABILITIES = ["ticket", "renewal", "wake", "delivery", "narrow", "announcement"];
+var SERVICE_HOST_CAPABILITIES = ["service.ticket@1", "service.renewal@1", "service.wake@1", "service.delivery@1"];
+var PLUGIN_NAME = /^[a-z0-9]{1,31}$/;
+var METHOD_CLASSES = ["read", "write", "send", "share", "delete", "export", "admin"];
+var METHOD_ACCOUNTS = ["optional", "none"];
+var METHOD_EFFECTS = ["ask", "deny"];
+var ACCOUNT_MECHANISMS = ["integration", "mcp", "local"];
+var SOURCE_CATEGORIES = [
+  "email",
+  "chat",
+  "meeting",
+  "calendar",
+  "session",
+  "document",
+  "file",
+  "web",
+  "work",
+  "code",
+  "social"
+];
+var SOURCE_SIGNALS = ["bus", "mcp-events", "webhook"];
+var ACTION_EFFECTS = ["local", "notify", "spend", "irreversible"];
+var ERROR_SURFACES = ["status"];
+var TOOL_LIST_EVENTS = ["sign_in", "sign_out", "account_change", "credential_refresh"];
+var MAX_BYTES_LIMIT = 1048576;
+var SERVICE_ID_MAX = 128;
+var SERVICE_LABEL_MAX = 64;
+var SERVICE_NAME_MAX = 64;
+var OWNER_ORGS_LIMIT = 5;
+var THUMBNAIL_URL_MAX = 2048;
+var SCOPE_KEY_KINDS = ["set", "scalar", "opaque"];
+var DETAIL_FIELDS = ["external_id", "kind", "occurred_at", "url", "thread", "actors", "labels", "hash"];
+var ACTION_EVENT_FIELDS = [...DETAIL_FIELDS, "source", "account", "reply_to", "audience", "domains"];
+
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-FQVOPKL7.js
+var MAX_CURSOR_LENGTH = 1024;
+
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-O4IZCV2A.js
+var URL_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]{0,31}$/;
+var URL_SCHEMES_MAX = 8;
+var FORBIDDEN_URL_SCHEMES = /* @__PURE__ */ Object.freeze([
+  "about",
+  "afp",
+  "applescript",
+  "blob",
+  "chrome",
+  "chrome-devtools",
+  "chrome-extension",
+  "chrome-search",
+  "chrome-untrusted",
+  "cifs",
+  "content",
+  "data",
+  "dav",
+  "davs",
+  "devtools",
+  "dict",
+  "edge",
+  "file",
+  "filesystem",
+  "ftp",
+  "ftps",
+  "gopher",
+  "hcp",
+  "http",
+  "intent",
+  "itms-services",
+  "jar",
+  "javascript",
+  "jnlp",
+  "ldap",
+  "ldaps",
+  "livescript",
+  "mhtml",
+  "microsoft-edge",
+  "mk",
+  "moz-extension",
+  "ms-appinstaller",
+  "ms-browser-extension",
+  "ms-its",
+  "ms-msdt",
+  "ms-officecmd",
+  "ms-search",
+  "nfs",
+  "rdp",
+  "res",
+  "resource",
+  "rlogin",
+  "safari-extension",
+  "safari-web-extension",
+  "search",
+  "search-ms",
+  "sftp",
+  "shell",
+  "shortcuts",
+  "smb",
+  "ssh",
+  "telnet",
+  "vbscript",
+  "view-source",
+  "vnc",
+  "vscode",
+  "ws",
+  "wss"
+]);
+function urlSchemeProblem(scheme) {
+  if (typeof scheme !== "string" || !URL_SCHEME_PATTERN.test(scheme)) {
+    return "is not a lowercase scheme name such as tg, with no colon and no slashes";
+  }
+  if (scheme === "https") return "is https, which is always allowed and is not declared";
+  if (FORBIDDEN_URL_SCHEMES.includes(scheme)) return "is forbidden and can never be declared";
+  return null;
+}
+var PRICE_PER = /^[a-z][a-z0-9-]{0,31}$/;
+var USD_MICRO_USD = 1e-6;
+var MAX_USD_MICROS = Number.MAX_SAFE_INTEGER;
+var MAX_USD = 900719925474099e-5;
+var USD_NUMBER_CONTRACT = "JSON numbers are IEEE-754 binary64 values checked through their canonical shortest roundtrip decimal string (String(value)), then exact decimal divisibility to a whole safe USD micro amount. At and above 2^33 binary64 ULP exceeds 1e-6, so multipleOf: 0.000001 is not portable across JSON Schema validators (standard Python jsonschema, zod floatSafeRemainder, exact-binary and exact-decimal token parsers disagree); usd_micros is the exact integer alternative for unambiguous values.";
+var positiveExactMicros = (value) => {
+  const micros = usdMicrosOf(value);
+  return micros !== void 0 && micros > 0;
+};
+var priceSchema = strictObject({
+  per: string2().regex(PRICE_PER, { error: "must be a lowercase word such as post or call" }),
+  usd: number2().finite().positive().max(MAX_USD, { error: `must be at most ${MAX_USD} USD, the largest exact safe USD micro price` }).refine(positiveExactMicros, { error: "must convert exactly to a whole positive USD micro amount" }).meta({ multipleOf: USD_MICRO_USD }).describe(`Positive USD price per unit. ${USD_NUMBER_CONTRACT}`)
+}).describe("One price unit: its name and exact positive USD price convertible to whole safe USD micros under the canonical IEEE-754 binary64 roundtrip decimal rule.");
+var costSchema = discriminatedUnion("class", [
+  strictObject({ class: literal("free") }).describe("A source with no provider charge. It states no price units."),
+  strictObject({ class: literal("billed"), units: array(priceSchema).min(1) }).describe("A source with a known provider charge. It states exact nonempty price units."),
+  strictObject({ class: literal("metered"), units: array(priceSchema).min(1).optional() }).describe("A metered source. Priced units are authoritative when present; omitted units mean the unit price is unknown, never free or zero.")
+]).describe("What one read costs. free states no units; billed states exact nonempty price units; metered without units means the unit price is unknown, never free.");
+function usdMicrosOf(value) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return void 0;
+  if (value === 0) return 0;
+  const text22 = String(value);
+  const match = /^(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(text22);
+  if (match === null) return void 0;
+  const whole = match[1];
+  const fraction = match[2] ?? "";
+  const exponent = match[3] === void 0 ? 0 : Number(match[3]);
+  if (!Number.isSafeInteger(exponent)) return void 0;
+  const digits = BigInt(`${whole}${fraction}`);
+  const scale = exponent - fraction.length + 6;
+  let micros;
+  if (scale >= 0) {
+    if (scale > 400) return void 0;
+    micros = digits * 10n ** BigInt(scale);
+  } else {
+    if (-scale > 400) return void 0;
+    const divisor = 10n ** BigInt(-scale);
+    if (digits % divisor !== 0n) return void 0;
+    micros = digits / divisor;
+  }
+  if (micros > BigInt(Number.MAX_SAFE_INTEGER)) return void 0;
+  return Number(micros);
+}
+var EVENT_KINDS = ["message", "meeting", "session", "bookmark", "issue", "pr", "commit", "doc", "event", "task", "file", "signal"];
+var EXTENSION_SEGMENT_MAX = 32;
+var EXTENSION_NAME = new RegExp(`^x-[a-z][a-z0-9-]{0,${EXTENSION_SEGMENT_MAX - 1}}/[a-z][a-z0-9-]{0,${EXTENSION_SEGMENT_MAX - 1}}$`);
+var EVENT_LIMITS = {
+  source: 64,
+  account: 128,
+  externalId: 512,
+  thread: 512,
+  title: 300,
+  text: 4096,
+  url: 2048,
+  actors: 20,
+  actorRole: 32,
+  actorId: 320,
+  actorName: 200,
+  labels: 20,
+  label: 64,
+  ownerId: 320,
+  ownerLabel: 200,
+  cursor: MAX_CURSOR_LENGTH,
+  scopeKeys: 16,
+  scopeKey: 64,
+  scopeValues: 64,
+  scopeValue: 256,
+  refused: 500,
+  failed: 500,
+  detail: 200,
+  costUnits: 8,
+  /** The identities one actor may carry, and the lengths of each part of one. */
+  identities: 10,
+  identityBasis: 64,
+  /** The identifier map one event may carry: at most 16 identifiers, keys up to 64 characters, string values up to 256. */
+  idKeys: 16,
+  idKey: 64,
+  idValue: 256,
+  /** The metadata one event may carry. */
+  replyTo: 512,
+  domains: 20,
+  domain: 253,
+  sections: 20,
+  sectionHeading: 300,
+  parts: 50,
+  partId: 512,
+  /** The facts one event may carry, and the lengths of their fields. */
+  facts: 20,
+  factKey: 200,
+  factTitle: 300,
+  factAttribute: 120,
+  /** The structured metadata one `signal` event may carry, and the lengths of its fields. */
+  signalSchema: 128,
+  signalSubjectType: 64,
+  signalSubjectId: 320,
+  signalSubjectLabel: 200,
+  signalCondition: 300,
+  signalMetrics: 20,
+  signalMetricName: 64,
+  signalMetricValue: 100,
+  signalMetricUnit: 20,
+  signalMetricWindow: 64,
+  signalConfidenceMethod: 64,
+  signalConfidenceCalibration: 128,
+  signalObjectBytes: 4096,
+  signalArtifactId: 320,
+  signalArtifactType: 64,
+  signalArtifactVersion: 128,
+  signalArtifactLabel: 200,
+  signalRecipients: 20,
+  signalRecipientRole: 32
+};
+var PAGE = { default: 100, min: 1, max: 500 };
+var TRUST = "untrusted";
+var ACTOR_KINDS = ["person", "agent", "bot", "service"];
+var IDENTITY_STRENGTHS = ["strong", "weak"];
+var AUDIENCES = ["dm", "group", "channel", "email", "public"];
+var FACT_TYPES = ["commitment", "person.attribute", "meeting.attended"];
+var SIGNAL_SEVERITIES = ["info", "watch", "act"];
+var REFUSAL_REASONS = ["instruction", "secret", "owner"];
+var REMOVAL_REASONS = ["deleted", "withheld", "expired"];
+var GAP_REASONS = ["expired", "window-truncated"];
+var FORBIDDEN_SCHEME_PATTERN = [...FORBIDDEN_URL_SCHEMES, "https"].map((scheme) => scheme.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+var EVENT_URL_PATTERN = `^(?:https:\\/\\/\\S+|(?!(?:${FORBIDDEN_SCHEME_PATTERN}):)[a-z][a-z0-9+.-]{0,31}:[\\x21-\\x7e]+)$`;
+var EVENT_SCHEMA = {
+  type: "object",
+  properties: {
+    source: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.source, pattern: "^[a-z][a-z0-9-]*$" },
+    account: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.account },
+    external_id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.externalId },
+    kind: {
+      type: "string",
+      pattern: `^(?:${EVENT_KINDS.join("|")}|x-[a-z][a-z0-9-]{0,${EXTENSION_SEGMENT_MAX - 1}}/[a-z][a-z0-9-]{0,${EXTENSION_SEGMENT_MAX - 1}})$`
+    },
+    occurred_at: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$" },
+    thread: { type: ["string", "null"], maxLength: EVENT_LIMITS.thread },
+    actors: {
+      type: "array",
+      maxItems: EVENT_LIMITS.actors,
+      items: {
+        type: "object",
+        properties: {
+          role: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.actorRole, pattern: "^[a-z][a-z0-9_-]*$" },
+          id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.actorId, pattern: "^[a-z][a-z0-9+.-]*:\\S+$" },
+          name: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.actorName },
+          kind: { type: "string", enum: [...ACTOR_KINDS] },
+          identities: {
+            type: "array",
+            maxItems: EVENT_LIMITS.identities,
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.actorId, pattern: "^[a-z][a-z0-9+.-]*:\\S+$" },
+                strength: { type: "string", enum: [...IDENTITY_STRENGTHS] },
+                basis: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.identityBasis }
+              },
+              required: ["id", "strength", "basis"],
+              additionalProperties: true
+            }
+          },
+          self: { type: "boolean" }
+        },
+        required: ["role", "id"],
+        additionalProperties: true
+      }
+    },
+    title: { type: "string", maxLength: EVENT_LIMITS.title },
+    text: { type: "string", maxLength: EVENT_LIMITS.text },
+    // A JSON Schema cannot know a source's `urlSchemes`; `eventProblems` with the source's declaration is the real check.
+    url: { type: ["string", "null"], maxLength: EVENT_LIMITS.url, pattern: EVENT_URL_PATTERN },
+    labels: { type: "array", maxItems: EVENT_LIMITS.labels, uniqueItems: true, items: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.label, pattern: "^\\S+$" } },
+    hash: { type: "string", pattern: "^sha256:[0-9a-f]{64}$" },
+    reply_to: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.replyTo },
+    audience: { type: "string", enum: [...AUDIENCES] },
+    domains: {
+      type: "array",
+      maxItems: EVENT_LIMITS.domains,
+      items: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.domain, pattern: "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$" }
+    },
+    sections: {
+      type: "array",
+      maxItems: EVENT_LIMITS.sections,
+      items: {
+        type: "object",
+        properties: {
+          heading: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.sectionHeading },
+          text: { type: "string", maxLength: EVENT_LIMITS.text }
+        },
+        required: ["heading", "text"],
+        additionalProperties: true
+      }
+    },
+    parts: {
+      type: "array",
+      maxItems: EVENT_LIMITS.parts,
+      items: {
+        type: "object",
+        properties: {
+          id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.partId },
+          text: { type: "string", maxLength: EVENT_LIMITS.text },
+          actor: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.actorId }
+        },
+        required: ["id", "text"],
+        additionalProperties: true
+      }
+    },
+    facts: {
+      type: "array",
+      maxItems: EVENT_LIMITS.facts,
+      items: {
+        type: "object",
+        properties: { type: { type: "string", enum: [...FACT_TYPES] } },
+        required: ["type"],
+        additionalProperties: true
+      }
+    },
+    signal: {
+      type: "object",
+      properties: {
+        schema: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalSchema },
+        subject: {
+          type: "object",
+          properties: {
+            type: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalSubjectType, pattern: "^[a-z][a-z0-9_.-]*$" },
+            id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalSubjectId },
+            label: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalSubjectLabel }
+          },
+          required: ["type", "id"],
+          additionalProperties: true
+        },
+        condition: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalCondition },
+        severity: { type: "string", enum: [...SIGNAL_SEVERITIES] },
+        metrics: {
+          type: "array",
+          maxItems: EVENT_LIMITS.signalMetrics,
+          items: {
+            type: "object",
+            properties: {
+              name: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalMetricName },
+              value: {
+                anyOf: [
+                  { type: "number" },
+                  { type: "string", maxLength: EVENT_LIMITS.signalMetricValue },
+                  { type: "boolean" },
+                  { type: "null" }
+                ]
+              },
+              unit: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalMetricUnit },
+              baseline: { anyOf: [{ type: "number" }, { type: "string", maxLength: EVENT_LIMITS.signalMetricValue }] },
+              delta: { type: "number" },
+              window: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalMetricWindow },
+              at: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$" }
+            },
+            required: ["name", "value"],
+            additionalProperties: true
+          }
+        },
+        confidence: {
+          type: "object",
+          properties: {
+            value: { type: "number", minimum: 0, maximum: 1 },
+            lower: { type: "number", minimum: 0, maximum: 1 },
+            upper: { type: "number", minimum: 0, maximum: 1 },
+            method: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalConfidenceMethod },
+            sampleSize: { type: "integer", minimum: 0 },
+            calibration: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalConfidenceCalibration }
+          },
+          additionalProperties: true
+        },
+        provenance: {
+          type: "object",
+          properties: {
+            manifestSha256: { type: "string", pattern: "^(?:sha256:)?[0-9a-f]{64}$" },
+            sqlHash: { type: "string", pattern: "^(?:sha256:)?[0-9a-f]{64}$" },
+            recipeId: { type: "string", minLength: 1, maxLength: 200 }
+          },
+          additionalProperties: true
+        },
+        artifactRef: {
+          type: "object",
+          properties: {
+            id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalArtifactId },
+            type: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalArtifactType },
+            version: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalArtifactVersion },
+            url: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.url, pattern: "^https:\\/\\/\\S+$" },
+            label: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalArtifactLabel }
+          },
+          required: ["id"],
+          additionalProperties: true
+        },
+        recipients: {
+          type: "array",
+          maxItems: EVENT_LIMITS.signalRecipients,
+          items: {
+            type: "object",
+            properties: {
+              id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.actorId, pattern: "^[a-z][a-z0-9+.-]*:\\S+$" },
+              role: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalRecipientRole, pattern: "^[a-z][a-z0-9_-]*$" },
+              label: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.signalSubjectLabel }
+            },
+            required: ["id"],
+            additionalProperties: true
+          }
+        }
+      },
+      required: ["subject", "condition", "severity"],
+      additionalProperties: true
+    },
+    ids: {
+      type: "object",
+      maxProperties: EVENT_LIMITS.idKeys,
+      propertyNames: { pattern: "^[a-zA-Z][a-zA-Z0-9_]{0,63}$" },
+      additionalProperties: {
+        anyOf: [
+          { type: "string", minLength: 1, maxLength: EVENT_LIMITS.idValue },
+          { type: "integer", minimum: Number.MIN_SAFE_INTEGER, maximum: Number.MAX_SAFE_INTEGER }
+        ]
+      }
+    },
+    thumbnail: { type: "string", minLength: 1, maxLength: THUMBNAIL_URL_MAX, pattern: "^https:\\/\\/\\S+$" }
+  },
+  required: ["source", "account", "external_id", "kind", "occurred_at", "thread", "actors", "title", "text", "url", "labels", "hash"],
+  additionalProperties: true
+};
+var REMOVAL_SCHEMA = {
+  type: "object",
+  properties: {
+    external_id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.externalId },
+    at: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$" },
+    reason: { type: "string", enum: [...REMOVAL_REASONS] }
+  },
+  required: ["external_id", "at", "reason"],
+  additionalProperties: true
+};
+var pageOwnerSchema = {
+  type: "object",
+  properties: {
+    id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.ownerId, pattern: "^[a-z][a-z0-9+.-]*:\\S+$" },
+    label: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.ownerLabel },
+    verified: { const: false },
+    orgs: {
+      type: "array",
+      maxItems: OWNER_ORGS_LIMIT,
+      items: {
+        type: "object",
+        properties: {
+          id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.ownerId, pattern: "^[a-z][a-z0-9+.-]*:\\S+$" },
+          label: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.ownerLabel }
+        },
+        required: ["id", "label"],
+        additionalProperties: true
+      }
+    }
+  },
+  required: ["id", "label"],
+  additionalProperties: true
+};
+var scopeValueSchema = { type: "string", minLength: 1, maxLength: EVENT_LIMITS.scopeValue };
+var eventCostUnitsSchema = {
+  type: "array",
+  minItems: 1,
+  maxItems: EVENT_LIMITS.costUnits,
+  items: {
+    type: "object",
+    properties: {
+      per: { type: "string", minLength: 1, pattern: "^[a-z][a-z0-9_-]*$" },
+      count: { type: "integer", minimum: 0, maximum: MAX_USD_MICROS }
+    },
+    required: ["per", "count"],
+    additionalProperties: false
+  }
+};
+var eventCostUsdSchema = {
+  type: "number",
+  minimum: 0,
+  maximum: MAX_USD,
+  multipleOf: USD_MICRO_USD,
+  description: `Non-negative USD measured usage. ${USD_NUMBER_CONTRACT}`
+};
+var eventCostUsdMicrosSchema = {
+  type: "integer",
+  minimum: 0,
+  maximum: MAX_USD_MICROS,
+  description: "Exact non-negative safe integer USD micros (at most 9007199254740991), the unambiguous integer alternative to usd for measured usage."
+};
+var eventCostSchema = {
+  type: "object",
+  properties: {
+    units: eventCostUnitsSchema,
+    usd: eventCostUsdSchema,
+    usd_micros: eventCostUsdMicrosSchema
+  },
+  additionalProperties: false,
+  description: "Measured usage: non-empty units, canonical IEEE-754 binary64 exact non-negative USD (use usd_micros for unambiguous integer micros), or safe non-negative usd_micros; never both usd and usd_micros.",
+  oneOf: [
+    {
+      type: "object",
+      properties: { units: eventCostUnitsSchema, usd: eventCostUsdSchema },
+      required: ["usd"],
+      additionalProperties: false
+    },
+    {
+      type: "object",
+      properties: { units: eventCostUnitsSchema, usd_micros: eventCostUsdMicrosSchema },
+      required: ["usd_micros"],
+      additionalProperties: false
+    },
+    {
+      type: "object",
+      properties: { units: eventCostUnitsSchema },
+      required: ["units"],
+      additionalProperties: false
+    }
+  ]
+};
+var PAGE_SCHEMA = {
+  type: "object",
+  properties: {
+    source: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.source, pattern: "^[a-z][a-z0-9-]*$" },
+    account: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.account },
+    owner: pageOwnerSchema,
+    events: { type: "array", items: EVENT_SCHEMA },
+    cursor: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.cursor },
+    more: { type: "boolean" },
+    trust: { const: TRUST },
+    scope: {
+      type: "object",
+      maxProperties: EVENT_LIMITS.scopeKeys,
+      propertyNames: { pattern: "^[a-z][A-Za-z0-9_-]*$", maxLength: EVENT_LIMITS.scopeKey },
+      additionalProperties: {
+        anyOf: [scopeValueSchema, { type: "array", maxItems: EVENT_LIMITS.scopeValues, uniqueItems: true, items: scopeValueSchema }]
+      }
+    },
+    refused: {
+      type: "array",
+      maxItems: EVENT_LIMITS.refused,
+      items: {
+        type: "object",
+        properties: {
+          external_id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.externalId },
+          reason: { type: "string", enum: [...REFUSAL_REASONS] },
+          detail: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.detail }
+        },
+        required: ["external_id", "reason"],
+        additionalProperties: true
+      }
+    },
+    failed: {
+      type: "array",
+      maxItems: EVENT_LIMITS.failed,
+      items: {
+        type: "object",
+        properties: {
+          external_id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.externalId },
+          code: { type: "string", pattern: "^[A-Z][A-Z0-9_]*$" },
+          retryAfterSec: { type: "integer", minimum: 0 }
+        },
+        required: ["external_id", "code"],
+        additionalProperties: true
+      }
+    },
+    removals: { type: "array", maxItems: EVENT_LIMITS.refused, items: REMOVAL_SCHEMA },
+    gap: {
+      type: "object",
+      properties: {
+        reason: { type: "string", enum: [...GAP_REASONS] },
+        since: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$" }
+      },
+      required: ["reason", "since"],
+      additionalProperties: true
+    },
+    cost: eventCostSchema,
+    plugin: { type: "string", minLength: 1, maxLength: 214 },
+    asOf: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$" }
+  },
+  required: ["source", "account", "owner", "events", "cursor", "more", "trust"],
+  additionalProperties: true
+};
+var EVENTS_LIST_INPUT_SCHEMA = {
+  type: "object",
+  properties: {
+    source: { type: "string" },
+    cursor: { type: "string" },
+    since: { type: "string" },
+    limit: { type: "integer", minimum: PAGE.min, maximum: PAGE.max },
+    scope: { type: "object" }
+  },
+  additionalProperties: false
+};
+var ERROR_CODES = [
+  "NEEDS_SIGN_IN",
+  "SCOPE_MISSING",
+  "ACCOUNT_REQUIRED",
+  "ACCOUNT_UNKNOWN",
+  "ACCOUNT_MISMATCH",
+  "CURSOR_INVALID",
+  "CURSOR_EXPIRED",
+  "RATE_LIMITED",
+  "BUDGET_EXCEEDED",
+  "SOURCE_DISABLED",
+  "TOO_LARGE",
+  "INPUT_INVALID",
+  "SOURCE_UNKNOWN",
+  "SCHEMA_VIOLATION",
+  "PERMISSION_DENIED",
+  "PLAN_INVALID",
+  "PLAN_USED",
+  "GRANT_INVALID",
+  "HOST_UNTESTED",
+  "OPTIONS_INVALID",
+  "UNAVAILABLE"
+];
+
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-GQAGAMHA.js
+var text = (max) => string2().max(max);
+var httpsUrl = string2().max(2048).refine((value) => {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+}, "must be an https URL");
+var timestamp = iso_exports.datetime({ offset: true });
+var date4 = union([timestamp, string2().regex(/^\d{4}-\d{2}-\d{2}$/, "must be an ISO date-time with an offset, or a date")]);
+var item = {
+  id: string2().min(1).max(128),
+  url: httpsUrl.optional(),
+  ask: text(200).optional()
+};
+var IMAGE_DATA_URI_MAX = 1024 * 1024 - 4 * 1024;
+var TABLE_COLUMN_TYPES = ["string", "number", "integer", "boolean", "date", "date-time", "json"];
+var TABLE_LIMITS = {
+  columns: 32,
+  rows: 500,
+  cell: 4096,
+  maxBytes: 1024 * 1024
+};
+var agenda = object({
+  items: array(
+    object({
+      ...item,
+      title: text(120),
+      start: date4,
+      end: date4.optional(),
+      allDay: boolean2().optional(),
+      location: text(120).optional(),
+      calendar: text(60).optional(),
+      joinUrl: httpsUrl.optional()
+    }).strict()
+  ).max(50),
+  rangeEnd: date4.optional()
+}).strict();
+var inbox = object({
+  unread: number2().int().nonnegative().nullable(),
+  unit: text(20).optional(),
+  label: text(60).optional(),
+  items: array(
+    object({
+      ...item,
+      title: text(120),
+      from: text(60).optional(),
+      preview: text(200).optional(),
+      at: timestamp,
+      count: number2().int().nonnegative().optional(),
+      important: boolean2().optional()
+    }).strict()
+  ).max(30)
+}).strict();
+var metric = object({
+  label: text(40),
+  value: union([number2().finite(), text(20)]),
+  unit: text(10).optional(),
+  delta: object({
+    value: number2().finite(),
+    direction: _enum(["up", "down", "flat"]),
+    good: boolean2().optional()
+  }).strict().optional(),
+  spark: array(number2().finite()).max(48).optional()
+}).strict();
+var list = object({
+  items: array(
+    object({
+      id: item.id,
+      text: text(200),
+      done: boolean2().optional(),
+      note: text(200).optional(),
+      due: date4.optional()
+    }).strict()
+  ).max(50),
+  editable: boolean2()
+}).strict();
+var progress = object({
+  label: text(60),
+  value: number2().nonnegative(),
+  max: number2().positive(),
+  steps: array(object({ label: text(40), done: boolean2() }).strict()).max(12).optional(),
+  eta: timestamp.optional()
+}).strict().refine((value) => value.value <= value.max, { message: "value must not exceed max", path: ["value"] });
+var note = object({ markdown: text(16 * 1024) }).strict();
+var links = object({
+  items: array(
+    object({
+      ...item,
+      title: text(60),
+      url: httpsUrl,
+      hint: text(60).optional()
+    }).strict()
+  ).max(12)
+}).strict();
+var countdown = object({
+  label: text(60),
+  target: timestamp,
+  style: _enum(["relative", "timer"])
+}).strict();
+var image = object({
+  url: httpsUrl.optional(),
+  dataUri: string2().max(IMAGE_DATA_URI_MAX).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/, "must be a base64 data URI of a png, jpeg or webp image").optional(),
+  alt: string2().min(1).max(200),
+  caption: text(120).optional()
+}).strict().refine((value) => value.url === void 0 !== (value.dataUri === void 0), { message: "give exactly one of url and dataUri" });
+var thread = object({
+  subject: text(200),
+  messages: array(
+    object({
+      ...item,
+      from: text(120),
+      at: timestamp,
+      body: text(4e3),
+      quoted: text(4e3).optional()
+    }).strict()
+  ).min(1).max(50)
+}).strict();
+var tableKey = string2().regex(/^[A-Za-z0-9_-]{1,40}$/);
+var tableColumns = union([
+  object({ key: tableKey, label: text(40) }).strict(),
+  object({ name: tableKey, type: _enum(TABLE_COLUMN_TYPES), label: text(40).optional() }).strict()
+]);
+var tableCell = union([text(TABLE_LIMITS.cell), number2().finite(), boolean2(), _null3()]);
+var tableProvenance = object({
+  manifestSha256: string2().regex(/^(?:sha256:)?[0-9a-f]{64}$/, "must be 64 lowercase hex digits, optionally prefixed with sha256:").optional(),
+  sqlHash: string2().regex(/^(?:sha256:)?[0-9a-f]{64}$/, "must be 64 lowercase hex digits, optionally prefixed with sha256:").optional(),
+  recipeId: string2().min(1).max(200).optional()
+}).strict();
+var table = object({
+  columns: array(tableColumns).min(1).max(TABLE_LIMITS.columns),
+  rows: array(record(string2(), tableCell)).max(TABLE_LIMITS.rows),
+  asOf: timestamp.optional(),
+  truncated: boolean2().optional(),
+  provenance: tableProvenance.optional(),
+  dryRun: boolean2().optional(),
+  bytesEstimated: number2().int().nonnegative().max(TABLE_LIMITS.maxBytes).optional(),
+  rowCount: number2().int().nonnegative().optional(),
+  notice: text(300).optional()
+}).strict().superRefine((value, context) => {
+  if (value.dryRun === true && value.rows.length > 0) {
+    context.addIssue({ code: "custom", path: ["rows"], message: "a dry run carries no rows" });
+  }
+  const bytes = new TextEncoder().encode(JSON.stringify(value)).length;
+  if (bytes > TABLE_LIMITS.maxBytes) {
+    context.addIssue({ code: "custom", path: [], message: `must be at most ${TABLE_LIMITS.maxBytes} bytes of JSON` });
+  }
+});
+var record2 = object({
+  title: text(120),
+  fields: array(object({ label: text(60), value: text(400) }).strict()).min(1).max(24)
+}).strict();
+var OUTPUTS = {
+  agenda: validator("output.agenda", agenda),
+  inbox: validator("output.inbox", inbox),
+  metric: validator("output.metric", metric),
+  list: validator("output.list", list),
+  progress: validator("output.progress", progress),
+  note: validator("output.note", note),
+  links: validator("output.links", links),
+  countdown: validator("output.countdown", countdown),
+  image: validator("output.image", image),
+  thread: validator("output.thread", thread),
+  table: validator("output.table", table),
+  record: validator("output.record", record2)
+};
+var OUTPUT_NAMES = Object.keys(OUTPUTS);
+function isOutputName(name) {
+  return typeof name === "string" && Object.hasOwn(OUTPUTS, name);
+}
+function isExtensionOutput(name) {
+  return typeof name === "string" && EXTENSION_NAME.test(name);
+}
+function inlineOutputSchema(schema) {
+  if (typeof schema !== "object" || schema === null || Array.isArray(schema)) return { problem: "must be a JSON Schema object" };
+  let codec2;
+  try {
+    codec2 = fromJSONSchema(schema);
+  } catch (error2) {
+    const reason = error2 instanceof Error ? error2.message.replace(/\s+/g, " ").slice(0, 200) : "it cannot be read";
+    return { problem: `must be a JSON Schema 2020-12 object this package compiles: ${reason}` };
+  }
+  return {
+    check: (data) => {
+      const checked = codec2.safeParse(data);
+      return checked.success ? { ok: true, value: checked.data } : { ok: false, problems: problemsOf(checked.error) };
+    }
+  };
+}
+
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-RUDZEFQM.js
+var plain = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+var METHOD_NAME = /^[a-z][a-z0-9_]*$/;
+var MCP_METHOD_NAME = /^mcp:(?:[A-Za-z0-9][A-Za-z0-9_.-]{0,99}|\*)$/;
+var SOURCE_ID = /^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+$/;
+var SOURCE_PREFIX = /^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)*$/;
+var SCOPE_KEY = /^[a-z][a-z0-9_]{0,31}$/;
+var OPERATION = /^[A-Za-z][A-Za-z0-9._-]{0,199}$/;
+var CONTROL_TEXT = /[\u0000-\u001f\u007f-\u009f]/;
+var contractText = (max, what) => string2().min(1).max(max).refine((value) => !CONTROL_TEXT.test(value) && surrogateProblem(value) === void 0, {
+  error: `${what} must be well-formed text without control characters`
+});
+var jsonScalar = (value) => value === null || typeof value === "string" || typeof value === "boolean" || typeof value === "number";
+function emptyJsonValueProblem(value, where) {
+  if (typeof value === "string") return value.length === 0 ? `${where} must not be empty` : void 0;
+  if (Array.isArray(value)) {
+    if (value.length === 0) return `${where} must not be empty`;
+    for (let index = 0; index < value.length; index++) {
+      const problem = emptyJsonValueProblem(value[index], `${where}[${index}]`);
+      if (problem !== void 0) return problem;
+    }
+    return void 0;
+  }
+  if (plain(value)) {
+    const keys = Object.keys(value);
+    if (keys.length === 0) return `${where} must not be empty`;
+    for (const key of keys) {
+      const problem = emptyJsonValueProblem(value[key], `${where}.${key}`);
+      if (problem !== void 0) return problem;
+    }
+  }
+  return void 0;
+}
+var HOST = /^(?:\*\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+var SCHEME = /^[a-z][a-z0-9+.-]{0,31}$/;
+var SERVICE_NAME = /^(?!(?:mailto|tel|domain|http|https|urn|email)$)[a-z](?:[a-z0-9-]*[a-z0-9])?$/;
+var VENDOR_ID = /^[a-z][a-z0-9-]{0,31}$/;
+var DOMAIN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
+var ICON_TYPE = /^image\/[a-z0-9][a-z0-9.+-]*$/;
+var FILE_PATH = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*\.md$/;
+var CATALOGUE_PATH = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*\.json$/;
+var SHA256_HEX = /^[0-9a-f]{64}$/;
+var ERROR_CODE = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/;
+var PROFILE_REF = "#/options/properties/accounts/additionalProperties";
+var nonEmpty = (max) => string2().min(1).max(max).regex(/\S/);
+var vendor = strictObject({
+  id: string2().regex(VENDOR_ID, { error: "must be a lowercase vendor id such as google" }),
+  name: nonEmpty(80),
+  domain: string2().regex(DOMAIN, { error: "must be a domain such as google.com, with no scheme or path" })
+}).describe("Who makes the provider the plugin talks to.");
+var icon = strictObject({
+  src: string2().min(1).max(200).describe("A path inside the installed package, such as assets/icon.svg."),
+  type: string2().regex(ICON_TYPE, { error: "must be an image MIME type such as image/svg+xml" })
+}).describe("One icon the package ships.");
+var host = strictObject({
+  opencode: literal(OPENCODE_RANGE),
+  tested: array(literal(TESTED_OPENCODE)).max(1).describe("Verified stock releases only. Empty pending verification.")
+});
+var plugin = strictObject({
+  name: string2().regex(PLUGIN_NAME, { error: "must be 1 to 31 lowercase letters or digits, with no hyphen" }),
+  title: nonEmpty(80),
+  summary: nonEmpty(300),
+  vendor,
+  icons: array(icon).min(1).describe("At least one icon; a consumer picks the size it needs."),
+  host,
+  localMachine: literal(true).optional().describe("Explicit local-machine opt-in: ordinary local tools follow the person's rules, and only send, share and spending tools force a fresh question.")
+}).describe("The plugin's identity, title, summary, vendor, icons and OpenCode range.");
+var ATTRIBUTION_HEADER = /^[A-Za-z][A-Za-z0-9-]{0,63}$/;
+var accountsAttribution = strictObject({
+  kind: _enum(["none", "on_behalf_of"]),
+  header: string2().regex(ATTRIBUTION_HEADER, { error: "must be an HTTP header name such as X-On-Behalf-Of" }).optional()
+}).superRefine((value, context) => {
+  if (value.kind === "none" && value.header !== void 0) {
+    context.addIssue({ code: "custom", path: ["header"], message: 'cannot declare header when attribution.kind is "none"' });
+  }
+});
+var accountsInfo = strictObject({
+  via: _enum(ACCOUNT_MECHANISMS),
+  profile: strictObject({ $ref: literal(PROFILE_REF, { error: `must be { "$ref": "${PROFILE_REF}" }` }) }).describe("A JSON-Schema $ref to the profile schema in options.").optional(),
+  owner: string2().regex(SCHEME, { error: "must be a scheme such as mailto" }),
+  attribution: accountsAttribution.optional()
+}).describe("How accounts work. Absent: the plugin signs in to nothing.");
+var EGRESS_HOST = /^(?:\*\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+var egressHost = string2().min(1).max(253, { error: "must be at most 253 characters, the longest a DNS name may be" }).regex(EGRESS_HOST, {
+  error: "must be a lowercase DNS name ending in a name label with a letter, or *. before one for its subdomains, with no scheme, port or path and no IPv4 address"
+}).describe("A host the plugin calls.");
+var egress = strictObject({
+  hosts: array(egressHost).min(1).describe("Every host the plugin's code, or a binary it runs, calls to read or act. Not a host it only displays as a link."),
+  authorization: array(egressHost).describe("The authorisation server and token endpoint hosts a sign-in uses. Empty when sign-in is a key.")
+}).superRefine((value, context) => {
+  for (const field of ["hosts", "authorization"]) {
+    if (new Set(value[field]).size !== value[field].length) {
+      context.addIssue({ code: "custom", path: [field], message: "must not repeat a host" });
+    }
+  }
+}).describe("The hosts the plugin calls, and the authorisation server a sign-in uses. Absent: it declares none.");
+var methodName = string2().refine((value) => METHOD_NAME.test(value) || MCP_METHOD_NAME.test(value), {
+  error: "must be a method name such as events_list, or mcp:<tool> / mcp:*"
+});
+var methodItem = strictObject({
+  class: _enum(METHOD_CLASSES),
+  description: string2().min(1).optional().describe("The tool's description. Not on mcp:*, which has no one tool."),
+  input: record(string2(), unknown()).optional().describe("The tool's input, as JSON Schema 2020-12. Not on mcp:*, which has no one tool."),
+  accounts: _enum(METHOD_ACCOUNTS).optional().describe("optional when the method takes an account, none when it does not. Defaults to none."),
+  operations: array(string2().regex(OPERATION, { error: "must be a provider operation of letters, digits, dots, underscores or hyphens" })).min(1).optional(),
+  plans: literal(true).optional().describe("The method dry-runs a change and answers { planId, method }."),
+  commits: methodName.optional().describe("The planning method this method commits. It then takes only { planId }."),
+  effect: _enum(METHOD_EFFECTS).optional().describe("A narrowing of the access setting: ask or deny, never allow."),
+  pinned: literal(true).optional().describe("The one method Code Mode sends on every turn. None by default."),
+  intent: literal(true).optional().describe("True for an evidence-gated escape-hatch method that accepts a short intent string.")
+}).superRefine((value, context) => {
+  if (value.plans === true && value.commits !== void 0) context.addIssue({ code: "custom", path: ["commits"], message: "a method either plans a change or commits one, not both" });
+  if (value.commits !== void 0 && value.intent === true) context.addIssue({ code: "custom", path: ["intent"], message: "a commit method takes only { planId } and cannot declare intent" });
+  if (value.commits !== void 0 && !METHOD_NAME.test(value.commits)) {
+    context.addIssue({ code: "custom", path: ["commits"], message: "must name a declared method" });
+  }
+  if (value.operations !== void 0 && new Set(value.operations).size !== value.operations.length) {
+    context.addIssue({ code: "custom", path: ["operations"], message: "must not repeat an operation" });
+  }
+}).describe("One callable: a contract method, a plugin tool or a pass-through MCP tool.");
+var serviceProduct = strictObject({
+  id: nonEmpty(SERVICE_ID_MAX),
+  label: nonEmpty(SERVICE_LABEL_MAX)
+}).describe("A product a person turns on or off, such as Gmail. Sources with the same id are one service with one label.");
+var serviceName = string2().min(1).max(SERVICE_NAME_MAX, { error: `must be at most ${SERVICE_NAME_MAX} characters` }).regex(SERVICE_NAME, { error: "must be an identity service such as slack or google: lowercase letters, digits and hyphens, starting and ending with a letter or digit, and never an address scheme such as mailto" }).describe("An identity service a source's actor ids belong to, such as slack or google.");
+var cost = costSchema;
+var scopeKeyName = string2().regex(SCOPE_KEY, { error: "must be a lowercase scope key such as channels" });
+var scopeCardinality = strictObject({
+  min: number2().int().min(1).optional().describe("The fewest values a restriction may hold."),
+  max: number2().int().min(1).optional().describe("The most values a restriction may hold.")
+}).superRefine((value, context) => {
+  if (value.min !== void 0 && value.max !== void 0 && value.min > value.max) {
+    context.addIssue({ code: "custom", path: ["min"], message: "min is greater than max" });
+  }
+}).describe("Published cardinality bounds for a set or array restriction.");
+var scopeKeyDescriptor = strictObject({
+  key: scopeKeyName,
+  kind: _enum(SCOPE_KEY_KINDS).describe("set: a list of exact strings; scalar: one JSON scalar; opaque: an exact JSON value."),
+  independent: boolean2().optional().describe("Only on a set: true allows a request subset within the granted set. Default false."),
+  dynamic: boolean2().optional().describe("True when membership can change over time; dynamic dimensions require exact equality. Default false."),
+  cardinality: scopeCardinality.optional(),
+  default: unknown().optional().describe("Published default value. Omission still inherits the grant."),
+  describe: contractText(200, "describe")
+}).superRefine((value, context) => {
+  if (value.kind !== "set" && value.independent === true) {
+    context.addIssue({ code: "custom", path: ["independent"], message: "independent is only declared on a set key" });
+  }
+  if (value.cardinality !== void 0 && value.kind === "scalar") {
+    context.addIssue({ code: "custom", path: ["cardinality"], message: "cardinality is not supported on a scalar key" });
+  }
+  if (value.default !== void 0) {
+    const fallback = value.default;
+    const min = value.cardinality?.min;
+    const max = value.cardinality?.max;
+    if (value.kind === "set") {
+      if (!Array.isArray(fallback) || fallback.length === 0) {
+        context.addIssue({ code: "custom", path: ["default"], message: "default must be a non-empty list of strings for a set key" });
+      } else {
+        const items = [];
+        let valid = true;
+        for (const [index, item2] of fallback.entries()) {
+          if (typeof item2 !== "string" || item2.length === 0 || item2.length > 200 || CONTROL_TEXT.test(item2) || surrogateProblem(item2) !== void 0) {
+            context.addIssue({ code: "custom", path: ["default", index], message: "default items must be non-empty well-formed strings of at most 200 characters" });
+            valid = false;
+          } else {
+            items.push(item2);
+          }
+        }
+        if (valid) {
+          const count = new Set(items).size;
+          if (min !== void 0 && count < min) context.addIssue({ code: "custom", path: ["default"], message: `default has ${count} values, under the declared minimum ${min}` });
+          if (max !== void 0 && count > max) context.addIssue({ code: "custom", path: ["default"], message: `default has ${count} values, over the declared maximum ${max}` });
+        }
+      }
+    } else if (value.kind === "scalar") {
+      if (!jsonScalar(fallback)) context.addIssue({ code: "custom", path: ["default"], message: "default must be a JSON scalar for a scalar key" });
+      else if (typeof fallback === "string") {
+        if (fallback.length === 0) context.addIssue({ code: "custom", path: ["default"], message: "default must not be empty for a scalar key" });
+        else if (fallback.length > 200 || CONTROL_TEXT.test(fallback) || surrogateProblem(fallback) !== void 0) {
+          context.addIssue({ code: "custom", path: ["default"], message: "default must be well-formed text of at most 200 characters for a scalar key" });
+        }
+      }
+    } else if (value.kind === "opaque") {
+      const empty = emptyJsonValueProblem(fallback, "default");
+      if (empty !== void 0) context.addIssue({ code: "custom", path: ["default"], message: empty });
+      if (value.cardinality !== void 0 && !Array.isArray(fallback)) {
+        context.addIssue({ code: "custom", path: ["default"], message: "default must be an array when an opaque key declares cardinality" });
+      }
+      if (Array.isArray(fallback)) {
+        if (min !== void 0 && fallback.length < min) context.addIssue({ code: "custom", path: ["default"], message: `default has ${fallback.length} values, under the declared minimum ${min}` });
+        if (max !== void 0 && fallback.length > max) context.addIssue({ code: "custom", path: ["default"], message: `default has ${fallback.length} values, over the declared maximum ${max}` });
+      }
+    }
+  }
+}).describe("One declared scope key: its normalisation, cardinality, default and meaning.");
+var scopeKey = union([scopeKeyName, scopeKeyDescriptor]).describe("A bare scope key name (exact non-independent set) or a strict descriptor.");
+var scope = strictObject({
+  keys: array(scopeKey).min(1).describe("The keys a person confirms: labels, channels, repositories. A bare name is an exact non-independent set."),
+  describe: contractText(200, "scope describe"),
+  suggest: strictObject({ method: methodName, operations: array(string2().regex(OPERATION)).min(1).optional() }).describe("The read-only method that lists the values a person may pick.").optional()
+}).superRefine((value, context) => {
+  const seen = /* @__PURE__ */ new Set();
+  for (const [index, entry] of value.keys.entries()) {
+    const key = typeof entry === "string" ? entry : entry.key;
+    if (seen.has(key)) context.addIssue({ code: "custom", path: ["keys", index], message: `"${key}" is declared twice` });
+    seen.add(key);
+  }
+}).describe("What a person confirms at consent.");
+var cadence = strictObject({
+  providerMinMinutes: number2().int().positive().optional(),
+  suggestMinutes: number2().int().positive().optional()
+}).describe("The provider's floor between reads, and a suggested cadence, in minutes.");
+var detail = strictObject({
+  id: string2().regex(SOURCE_ID, { error: "must be a dotted, lowercase detail id such as gws.gmail.message" }),
+  method: methodName,
+  from: array(_enum(DETAIL_FIELDS)).min(1).describe("The event fields the detail's input comes from: identifiers, never the event's prose.")
+}).describe("One follow-up read of an event's detail.");
+var sourceBase = {
+  id: string2().regex(SOURCE_ID, { error: "must be a dotted, lowercase source id such as gws.gmail" }),
+  category: _enum(SOURCE_CATEGORIES).describe("The semantic category of what the source reads, such as email, chat or document."),
+  method: methodName.describe("The declared method that reads this source."),
+  input: record(string2(), unknown()).optional().describe("The fixed input that selects this source."),
+  service: serviceProduct.optional(),
+  identityService: serviceName.optional(),
+  operations: array(string2().regex(OPERATION, { error: "must be a provider operation" })).min(1).refine((ops) => new Set(ops).size === ops.length, "must not repeat an operation").meta({ uniqueItems: true }),
+  scope: scope.optional(),
+  cadence: cadence.optional(),
+  signals: array(_enum(SOURCE_SIGNALS)).min(1).optional(),
+  private: boolean2(),
+  cost,
+  maxBytes: number2().int().positive().max(MAX_BYTES_LIMIT, { error: `must be at most ${MAX_BYTES_LIMIT} (1 MB)` }).optional(),
+  details: array(detail).min(1).optional(),
+  facts: array(_enum(FACT_TYPES)).min(1).optional(),
+  hints: array(string2().max(200).regex(FILE_PATH, { error: "must be a relative path in the package ending in .md" })).min(1).optional(),
+  urlHosts: array(string2().regex(HOST, { error: "must be a lowercase domain, or *. and a domain for its subdomains" })).min(1).optional().describe("The hosts an event's url and thumbnail may point at.")
+};
+var eventsSource = strictObject({
+  ...sourceBase,
+  kind: literal("events"),
+  reads: string2().describe("A core event kind, or x-<name>/<kind>."),
+  thumbnails: literal(true).optional().describe("The source can answer an event's thumbnail (#42). Requires urlHosts."),
+  urlSchemes: array(string2()).min(1).max(URL_SCHEMES_MAX).optional().describe("The schemes besides https that an event's url may use, such as tg.")
+}).superRefine((value, context) => {
+  if (value.thumbnails === true && value.urlHosts === void 0) context.addIssue({ code: "custom", path: ["thumbnails"], message: "a source that declares thumbnails must declare urlHosts" });
+  if (value.signals !== void 0 && new Set(value.signals).size !== value.signals.length) context.addIssue({ code: "custom", path: ["signals"], message: "must not repeat a signal" });
+  if (value.details !== void 0 && new Set(value.details.map((entry) => entry.id)).size !== value.details.length) context.addIssue({ code: "custom", path: ["details"], message: "must not repeat a detail id" });
+  if (value.urlSchemes !== void 0) {
+    for (const [index, scheme] of value.urlSchemes.entries()) {
+      const problem = urlSchemeProblem(scheme);
+      if (problem !== null) context.addIssue({ code: "custom", path: ["urlSchemes", index], message: problem });
+    }
+    if (new Set(value.urlSchemes).size !== value.urlSchemes.length) context.addIssue({ code: "custom", path: ["urlSchemes"], message: "must not repeat a scheme" });
+  }
+}).describe("An events source: append-only items read with a cursor.");
+var paramBinding = discriminatedUnion("kind", [
+  strictObject({ kind: literal("scope"), key: scopeKeyName.describe("A scope key the source declares.") }),
+  strictObject({ kind: literal("trusted") }),
+  strictObject({
+    kind: literal("authority"),
+    capability: contractText(100, "capability").describe("The host-verified capability this param requires.")
+  })
+]).describe("How a read-time param is authorised: a granted scope key, trusted host resolution, or a host-verified capability.");
+var paramSpec = looseObject({
+  binding: paramBinding.optional().describe("Published binding for this param. Absent only when relative: true or me: true implies trusted."),
+  relative: boolean2().optional().describe("The param resolves a relative time or a window at read time."),
+  me: boolean2().optional().describe("The param may be $me, the signed-in account."),
+  required: union([boolean2(), array(string2())]).optional().describe("True when every read must supply it; a JSON Schema required list is part of the schema."),
+  describe: contractText(200, "param describe").optional().describe("The sentence a person reads for this param.")
+}).describe("One param: a JSON Schema 2020-12 with optional annotations and a binding beside it.");
+var snapshotSource = strictObject({
+  ...sourceBase,
+  kind: literal("snapshot"),
+  output: string2().describe("A registry output name such as agenda, or x-<namespace>/<name>."),
+  outputSchema: record(string2(), unknown()).optional().describe("The output's JSON Schema 2020-12 on an x- output, which the registry does not hold. A registry output keeps the registry's schema and refuses the key."),
+  params: record(string2().min(1), paramSpec).optional().describe("The params a consumer supplies at read time, each with a JSON Schema. Absent: the source takes none.")
+}).superRefine((value, context) => {
+  const output = value.output;
+  if (!isOutputName(output) && !isExtensionOutput(output)) context.addIssue({ code: "custom", path: ["output"], message: `"${output}" is not a registered output and not an x-<namespace>/<name>` });
+  if (isOutputName(output) && value.outputSchema !== void 0) {
+    context.addIssue({ code: "custom", path: ["outputSchema"], message: `"${output}" is a registry output, so it keeps the registry's schema and the source does not state one` });
+  }
+  if (isExtensionOutput(output) && value.outputSchema !== void 0) {
+    for (const problem of inlineProblems(value.outputSchema)) context.addIssue({ code: "custom", path: ["outputSchema"], message: problem });
+  }
+  if (value.signals !== void 0 && new Set(value.signals).size !== value.signals.length) context.addIssue({ code: "custom", path: ["signals"], message: "must not repeat a signal" });
+  if (value.details !== void 0) context.addIssue({ code: "custom", path: ["details"], message: "only an events source has detail reads" });
+  const scopeKeys = new Set((value.scope?.keys ?? []).map((entry) => typeof entry === "string" ? entry : entry.key));
+  for (const [name, spec] of Object.entries(value.params ?? {})) {
+    const relative = spec.relative === true;
+    const me = spec.me === true;
+    const binding = spec.binding;
+    const rawDefault = spec["default"];
+    if (me && Object.hasOwn(spec, "default") && rawDefault !== "$me") {
+      context.addIssue({ code: "custom", path: ["params", name, "default"], message: 'a me: true param default must be "$me" so it maps to the trusted signed-in owner' });
+    }
+    if (binding === void 0) {
+      if (!relative && !me) {
+        context.addIssue({ code: "custom", path: ["params", name, "binding"], message: "a param needs a binding; only relative: true or me: true implies trusted" });
+      }
+      continue;
+    }
+    if (binding.kind === "scope") {
+      if (!scopeKeys.has(binding.key)) {
+        context.addIssue({ code: "custom", path: ["params", name, "binding", "key"], message: "must name a scope key this source declares" });
+      }
+    } else if (binding.kind === "trusted") {
+      if (!relative && !me) {
+        context.addIssue({ code: "custom", path: ["params", name, "binding"], message: "a trusted binding requires relative: true or me: true" });
+      }
+    }
+    if ((relative || me) && binding.kind !== "trusted") {
+      context.addIssue({ code: "custom", path: ["params", name, "binding"], message: "conflicts with relative/me; a relative or $me param uses the trusted binding" });
+    }
+  }
+}).describe("A snapshot source: the latest state, read on demand.");
+var source = discriminatedUnion("kind", [eventsSource, snapshotSource]).describe("A source: an events feed or a snapshot.");
+var eventKind = string2().refine((value) => EVENT_KINDS.includes(value) || /^x-[a-z][a-z0-9-]{0,31}\/[a-z][a-z0-9-]{0,31}$/.test(value), {
+  error: `must be one of ${EVENT_KINDS.join(", ")}, or x-<plugin>/<kind>`
+});
+var actionEventField = union([
+  _enum(ACTION_EVENT_FIELDS),
+  string2().regex(/^ids\.[a-zA-Z][a-zA-Z0-9_]{0,63}$/, { error: "must be one of the event fields, or ids.<key> with a lowercase or camelCase key of at most 64 characters" })
+]);
+var actionEventBinding = strictObject({
+  kind: union([eventKind, array(eventKind).min(1).max(32)]).optional().describe("The event kind, or a list of specific event kinds, that fills the action's input."),
+  kinds: array(eventKind).min(1).max(32).optional().describe("One or more specific event kinds that fill the action's input."),
+  input: record(string2().min(1).max(128), actionEventField).refine((value) => Object.keys(value).length > 0, { error: "must name at least one input field" }).describe("The action input's fields, each mapped to the event field it comes from."),
+  promptField: string2().min(1).max(128).optional().describe("The action input property for the person's own words; it is not filled from the event.")
+}).superRefine((value, context) => {
+  if (value.kind === void 0 && value.kinds === void 0) {
+    context.addIssue({ code: "custom", path: ["kind"], message: "must declare kind or kinds" });
+  }
+  if (Array.isArray(value.kind) && new Set(value.kind).size !== value.kind.length) {
+    context.addIssue({ code: "custom", path: ["kind"], message: "must not repeat an event kind" });
+  }
+  if (value.kinds !== void 0 && new Set(value.kinds).size !== value.kinds.length) {
+    context.addIssue({ code: "custom", path: ["kinds"], message: "must not repeat an event kind" });
+  }
+}).describe("An event kind or kinds and the action input fields they fill.");
+var actionAppliesTo = strictObject({
+  sources: array(
+    string2().max(128).regex(SOURCE_PREFIX, { error: "must be a dotted, lowercase source prefix such as gws.gmail" })
+  ).min(1).describe("The source prefixes the action writes to."),
+  events: array(actionEventBinding).min(1).optional().describe("The event kinds that fill the action's input.")
+}).superRefine((value, context) => {
+  if (new Set(value.sources).size !== value.sources.length) context.addIssue({ code: "custom", path: ["sources"], message: "must not repeat a source prefix" });
+}).describe("What an action acts on: source prefixes, and optionally how an event fills its input.");
+var action = strictObject({
+  id: string2().regex(SOURCE_ID, { error: "must be a dotted, lowercase action id such as gws.gmail.send" }),
+  title: nonEmpty(80).describe("The name a person reads, such as Send reply."),
+  description: nonEmpty(500).describe("What the action does, in one sentence."),
+  reversible: boolean2(),
+  undo: string2().regex(SOURCE_ID).optional().describe("The id of a separate undo action."),
+  appliesTo: actionAppliesTo.optional(),
+  effects: union([
+    array(literal("local")).length(1),
+    array(_enum(ACTION_EFFECTS).exclude(["local"])).min(1).max(3).refine((items) => new Set(items).size === items.length, "effects must be unique").meta({ uniqueItems: true })
+  ]),
+  preview: methodName.describe("The declared method that previews the action. It writes nothing."),
+  commit: methodName.describe("The declared method that commits the action. A different method from preview."),
+  input: record(string2(), unknown()).describe("JSON Schema 2020-12 for the caller's input."),
+  output: record(string2(), unknown()).describe("JSON Schema 2020-12 for the answer's output.")
+}).describe("One write an app can offer a person.");
+var events = strictObject({
+  changed: strictObject({}).optional().describe("The plugin knows a source changed."),
+  status: strictObject({}).optional().describe("The plugin's state changed."),
+  account: strictObject({}).optional().describe("An account signed in, out, or needs sign-in.")
+}).describe("The bus events the plugin emits. Each is declared with an empty object.");
+var telemetryField = strictObject({
+  catalogue: string2().min(1).max(200).regex(CATALOGUE_PATH, { error: "must be a relative JSON path inside the package, such as telemetry/catalogue.json" }).refine((value) => !value.split("/").some((segment) => segment === "." || segment === ".."), {
+    error: "must not contain . or .. path segments"
+  }).describe("Relative path inside the package to the plugin's brick telemetry catalogue."),
+  sha256: string2().regex(SHA256_HEX, { error: "must be 64 lower-case hexadecimal digits" }).optional().describe("Optional SHA-256 hex digest of the catalogue file.")
+}).describe("Optional telemetry catalogue declaration for plugin.<plugin>.<event>@<version> events.");
+var errorItem = strictObject({
+  surface: _enum(ERROR_SURFACES),
+  meaning: string2().min(1).max(200).refine((value) => !/[\u0000-\u001f\u007f]/.test(value), { error: "must be one line of plain text" })
+}).describe("One error code the plugin declares beyond the contract's table.");
+var errorsField = record(string2(), errorItem).superRefine((codes, context) => {
+  for (const name of Object.keys(codes)) {
+    if (!ERROR_CODE.test(name) || name.length > 40) context.addIssue({ code: "custom", path: [name], message: "must be an upper-case code of at most 40 characters, such as SKILLS_INVALID" });
+    else if (ERROR_CODES.includes(name)) context.addIssue({ code: "custom", path: [name], message: "is in the contract's error table already, so the plugin does not declare it" });
+  }
+}).describe("The plugin's own error codes, beyond the contract's table (\xA712). Absent: the plugin uses only the contract's.");
+function inlineProblems(schema) {
+  const inline = inlineOutputSchema(schema);
+  return inline.check === void 0 ? [inline.problem ?? "must be a JSON Schema object"] : [];
+}
+var versionField = literal(MANIFEST_VERSION);
+var optionsField = record(string2(), unknown()).describe("JSON Schema 2020-12 of the plugin's options. It must include access.");
+var audiencesField = array(
+  string2().regex(AUDIENCE_NAME, { error: "must be a lowercase service audience such as artifacts or models" })
+).min(1).max(AUDIENCES_LIMIT, { error: `must declare at most ${AUDIENCES_LIMIT} audiences` }).superRefine((values, context) => {
+  if (new Set(values).size !== values.length) context.addIssue({ code: "custom", path: [], message: "must not repeat an audience" });
+}).describe("Service audiences this plugin requests short-lived resource tokens for via resourceToken(audience). Absent: it requests none.");
+var serviceInfoField = strictObject({
+  protocol: literal(SERVICE_PROTOCOL, { error: `must be ${SERVICE_PROTOCOL} in version 2 of the contract` }),
+  capabilities: array(_enum(SERVICE_CAPABILITIES)).min(1).superRefine((values, context) => {
+    if (new Set(values).size !== values.length) context.addIssue({ code: "custom", path: [], message: "must not repeat a capability" });
+  }).describe("Host-embedding capabilities this service plugin offers."),
+  requires: array(_enum(SERVICE_HOST_CAPABILITIES)).min(1).superRefine((values, context) => {
+    if (new Set(values).size !== values.length) context.addIssue({ code: "custom", path: [], message: "must not repeat a host capability" });
+  }).optional().describe("Host capabilities this service plugin requires; a host without one refuses with HOST_UNTESTED.")
+}).describe("Host-neutral service-embedding declaration. Absent: the plugin is not a host-embedded service plugin.");
+var normalizedMCPTool = (tool) => tool.replace(/[^A-Za-z0-9_-]/g, "_").toLowerCase();
+var guestToolsField = array(string2().regex(METHOD_NAME, { error: "must be a tool name such as done" })).max(64).describe("Tools a plugin's helper adds on another machine, such as the guest's done tool. They are names for T0, not methods this plugin registers.");
+var methodsField = record(methodName, methodItem).superRefine((methods, context) => {
+  const wildcard2 = methods["mcp:*"];
+  for (const field of ["description", "input", "intent"]) {
+    if (wildcard2?.[field] === void 0) continue;
+    context.addIssue({
+      code: "custom",
+      path: ["mcp:*", field],
+      message: `mcp:* is a wildcard and has no one tool, so it cannot carry a ${field === "description" ? "description" : field === "input" ? "input schema" : "intent flag"}; put it on an mcp:<tool> row`
+    });
+  }
+  const groups = /* @__PURE__ */ new Map();
+  for (const name of Object.keys(methods)) {
+    if (!name.startsWith("mcp:") || name === "mcp:*") continue;
+    const tool = name.slice("mcp:".length);
+    const effective = normalizedMCPTool(tool);
+    const group = groups.get(effective);
+    if (group === void 0) groups.set(effective, [name]);
+    else group.push(name);
+  }
+  for (const [effective, names] of groups) {
+    if (names.length < 2) continue;
+    for (const name of names) {
+      context.addIssue({
+        code: "custom",
+        path: [name],
+        message: `collides with ${names.filter((other) => other !== name).join(", ")}: OpenCode's tool action is ${effective} (punctuation becomes _, and Windows matches case-insensitively)`
+      });
+    }
+  }
+}).describe("Every callable, including pass-through MCP tools.");
+var sourcesField = array(source);
+var actionsField = array(action);
+var eventsField = events;
+var toolListField = strictObject({
+  stable: literal(true).optional().describe("The tool list never changes after the plugin starts."),
+  changesOn: array(_enum(TOOL_LIST_EVENTS)).min(1).optional().describe("The closed list of events that change the tool list.")
+}).superRefine((value, context) => {
+  if (value.stable !== true && value.changesOn === void 0) {
+    context.addIssue({ code: "custom", path: [], message: "must declare stable: true, or changesOn with at least one event" });
+  }
+  if (value.stable === true && value.changesOn !== void 0) {
+    context.addIssue({ code: "custom", path: ["changesOn"], message: "a stable tool list names no event" });
+  }
+  if (value.changesOn !== void 0 && new Set(value.changesOn).size !== value.changesOn.length) {
+    context.addIssue({ code: "custom", path: ["changesOn"], message: "must not repeat an event" });
+  }
+}).describe("Whether the plugin's tool list is stable, or the closed list of events that change it. Absent: a host may list again on any event.");
+var top = looseObject({
+  version: versionField,
+  plugin,
+  accounts: accountsInfo.optional(),
+  audiences: audiencesField.optional(),
+  service: serviceInfoField.optional(),
+  egress: egress.optional(),
+  options: optionsField,
+  methods: methodsField,
+  toolList: toolListField.optional(),
+  guestTools: guestToolsField.optional(),
+  sources: sourcesField,
+  actions: actionsField,
+  telemetry: telemetryField.optional(),
+  events: eventsField,
+  errors: errorsField.optional()
+});
+
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-SQ47OYQ3.js
 var DEFAULT_ALIAS = "default";
 var ALIAS_PATTERN = /^[a-z][a-z0-9]{0,31}$/;
 function isAlias(value) {
   return typeof value === "string" && ALIAS_PATTERN.test(value);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-NLUAUE3G.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WX6AOJA4.js
+var REQUIRED_APIS = [
+  ["ctx.agent.list", (context) => context.agent?.list],
+  ["ctx.agent.transform", (context) => context.agent?.transform],
+  ["ctx.agent.get", (context) => context.agent?.get],
+  ["ctx.tool.transform", (context) => context.tool?.transform],
+  ["ctx.session.get", (context) => context.session?.get],
+  ["ctx.permission.assert", (context) => context.permission?.assert],
+  ["ctx.permission.hook", (context) => context.permission?.hook],
+  ["ctx.rpc.register", (context) => context.rpc?.register]
+];
+function missingHostApis(context) {
+  const missing = [];
+  if (typeof context.app?.version !== "string" || context.app.version.trim() === "") missing.push("ctx.app.version");
+  const registrationPresent = context.agent !== void 0 || context.tool !== void 0 || context.session !== void 0 || context.permission !== void 0 || context.rpc !== void 0;
+  if (!registrationPresent) return missing;
+  for (const [name, read] of REQUIRED_APIS) {
+    if (typeof read(context) !== "function") missing.push(name);
+  }
+  return missing;
+}
+function hostTestStatus(context, manifest2) {
+  const version2 = typeof context.app?.version === "string" && context.app.version.trim() !== "" ? context.app.version : "unknown";
+  const range = manifest2.plugin.host.opencode;
+  const testedOn = [...manifest2.plugin.host.tested];
+  const tested = testedOn.some((release) => release === version2);
+  const note2 = tested ? void 0 : version2 === range ? `OpenCode ${version2} is the supported target for ${manifest2.plugin.name}, and has not been recorded as tested yet.` : `OpenCode ${version2} is untested with ${manifest2.plugin.name}; supported target ${range}, tested releases: ${testedOn.length === 0 ? "none" : testedOn.join(", ")}.`;
+  return { version: version2, range, testedOn, tested, ...note2 === void 0 ? {} : { note: note2 } };
+}
+function assertHost(context, manifest2) {
+  const missing = missingHostApis(context);
+  if (missing.length > 0) {
+    const list2 = missing.join(", ");
+    throw new Error(
+      `UNAVAILABLE: ${manifest2.plugin.name} needs ${list2}, and this OpenCode host does not provide ${missing.length === 1 ? "it" : "them"}. Next step: install an OpenCode release that provides ${list2}, or update the plugin.`
+    );
+  }
+  return hostTestStatus(context, manifest2);
+}
 var ACCOUNT_STATES = ["ready", "needs_sign_in", "error"];
 var SHORTFALL_FIXES = ["sign_in", "settings", "provider_admin", "none"];
 var IDENTITY_MAX = 320;
@@ -11367,7 +11586,8 @@ var STATUS_SCHEMA = {
       properties: {
         version: { type: "string", minLength: 1 },
         range: { type: "string", minLength: 1 },
-        tested: { type: "array", minItems: 1, items: { type: "string" } }
+        tested: { type: "array", maxItems: 1, items: { type: "string", enum: [TESTED_OPENCODE] } },
+        note: { type: "string", minLength: 1, maxLength: 300 }
       },
       required: ["version", "range", "tested"],
       additionalProperties: false
@@ -11426,7 +11646,7 @@ var STATUS_SCHEMA = {
   additionalProperties: false
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-PZK3MQA2.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-OGOIHS7L.js
 function isMcpMethod(method) {
   return method.startsWith("mcp:");
 }
@@ -11440,17 +11660,61 @@ function toolAction(server, tool) {
   const namespace = server.replaceAll(".", "_");
   return tool === "*" ? `${namespace}_*` : `${namespace}_${normalizeToolName(tool)}`;
 }
-function effectFor(method, level) {
+function isMutatingMethod(method) {
+  return method.class !== "read" || method.commits !== void 0;
+}
+var ASK_CLASSES = /* @__PURE__ */ new Set(["send", "share", "delete", "admin", "export"]);
+function methodRequiresAsk(manifest2, method, item2) {
+  if (item2.effect === "deny") return false;
+  if (ASK_CLASSES.has(item2.class)) return true;
+  return manifest2.actions.some((action2) => action2.commit === method && action2.effects.some((effect) => effect !== "local"));
+}
+function effectForItem(method, level, requireAsk) {
   if (method.effect === "deny") return "deny";
-  const base = method.class === "read" ? "allow" : level === "all" ? "allow" : level === "ask-changes" ? "ask" : "deny";
-  return method.effect === "ask" && base === "allow" ? "ask" : base;
+  const base = isMutatingMethod(method) ? level === "all" ? "allow" : level === "ask-changes" ? "ask" : "deny" : "allow";
+  return (method.effect === "ask" || requireAsk) && base === "allow" ? "ask" : base;
+}
+function spendingOperations(manifest2) {
+  const operations = /* @__PURE__ */ new Set();
+  const add = (operation) => operations.add(operation.startsWith("mcp:") ? operation.slice("mcp:".length) : operation);
+  for (const action2 of manifest2.actions) {
+    if (!action2.effects.includes("spend")) continue;
+    for (const operation of manifest2.methods[action2.commit]?.operations ?? []) add(operation);
+  }
+  for (const source2 of manifest2.sources) {
+    if (source2.cost.class !== "metered" && source2.cost.class !== "billed") continue;
+    for (const operation of source2.operations ?? []) add(String(operation));
+  }
+  return operations;
+}
+function isMcpSpending(manifest2, method, item2, operations = spendingOperations(manifest2)) {
+  if (!isMcpMethod(method)) return false;
+  const tool = method.slice("mcp:".length);
+  if (tool !== "*" && operations.has(tool)) return true;
+  return (item2.operations ?? []).some((operation) => operations.has(operation.startsWith("mcp:") ? operation.slice("mcp:".length) : operation));
+}
+function methodSpends(manifest2, method, item2, operations = spendingOperations(manifest2)) {
+  if (manifest2.actions.some((action2) => action2.commit === method && action2.effects.includes("spend"))) return true;
+  if (manifest2.sources.some((source2) => source2.method === method && (source2.cost.class === "metered" || source2.cost.class === "billed"))) return true;
+  return isMcpMethod(method) && isMcpSpending(manifest2, method, item2, operations);
+}
+function effectForMethod(manifest2, method, level, localMachineMcp = manifest2.plugin.localMachine === true) {
+  const item2 = manifest2.methods[method];
+  if (item2 === void 0) return "deny";
+  if (item2.effect === "deny") return "deny";
+  if (localMachineMcp) {
+    const forced = item2.class === "send" || item2.class === "share" || methodSpends(manifest2, method, item2);
+    const base = isMutatingMethod(item2) ? level === "all" ? "allow" : level === "ask-changes" ? "ask" : "deny" : "allow";
+    return forced && base === "allow" ? "ask" : base;
+  }
+  return effectForItem(item2, level, methodRequiresAsk(manifest2, method, item2));
 }
 function serverOf(name, alias, aliases) {
   if (!isAlias(alias)) return { ok: false, problems: [`"${alias}" is not an account alias: lowercase letters and digits, starting with a letter`] };
   if (!aliases.includes(alias)) return { ok: false, problems: [`the account alias "${alias}" is not one this plugin declares`] };
   return { ok: true, value: alias === DEFAULT_ALIAS ? name : `${name}-${alias}` };
 }
-function rulesFor(manifest2, level, aliases = [DEFAULT_ALIAS]) {
+function rulesFor(manifest2, level, aliases = [DEFAULT_ALIAS], localMachineMcp = manifest2.plugin.localMachine === true) {
   const name = manifest2.plugin.name;
   const declared = aliases.length === 0 ? [DEFAULT_ALIAS] : aliases;
   const methods = Object.entries(manifest2.methods);
@@ -11461,8 +11725,8 @@ function rulesFor(manifest2, level, aliases = [DEFAULT_ALIAS]) {
     if (existing !== -1) rules.splice(existing, 1);
     rules.push(rule);
   };
-  for (const [method, item2] of ordered) {
-    const effect = effectFor(item2, level);
+  for (const [method] of ordered) {
+    const effect = effectForMethod(manifest2, method, level, localMachineMcp);
     if (isMcpMethod(method)) {
       const tool = method.slice("mcp:".length);
       for (const alias of declared) {
@@ -11504,12 +11768,40 @@ function unguardedAgents(agents, rules) {
   return agents.filter((agent) => rules.some((rule) => overridden(agent, rule))).map((agent) => agent.id).sort();
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-5CW3WLJK.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-YQMWBMRH.js
+var SEGMENT = "[A-Za-z0-9_$-]+(?:\\[\\])?";
+var PICK_PATH = new RegExp(`^${SEGMENT}(?:\\.${SEGMENT})*$`);
+
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-UN4X4ZN6.js
+var DAY_MINUTES = 24 * 60;
+
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-DYPB7UFQ.js
 import { TextDecoder } from "node:util";
 var decoder = new TextDecoder("utf-8", { fatal: true });
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/register.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-HYQPT2ZO.js
+import { chmodSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 var PLAN_TTL_MS = 15 * 6e4;
+function processStartIdentity(pid) {
+  try {
+    const stat4 = readFileSync(`/proc/${pid}/stat`, "utf8");
+    const close = stat4.lastIndexOf(")");
+    if (close === -1) return void 0;
+    const fields = stat4.slice(close + 1).trim().split(/\s+/);
+    const starttime = fields[19];
+    if (starttime === void 0 || starttime === "") return void 0;
+    const boot = readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim();
+    return `${boot}:${starttime}`;
+  } catch {
+    return void 0;
+  }
+}
+var CURRENT_PROCESS_START = processStartIdentity(process.pid) ?? "";
+var DEFAULT_TOMBSTONE_MS = 7 * 24 * 60 * 6e4;
+
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/register.js
+import { AsyncLocalStorage } from "node:async_hooks";
 var reach = strictObject({ id: string2().min(1).max(320), label: string2().max(200).optional() });
 var planAnswer = looseObject({
   method: string2().min(1),
@@ -11520,6 +11812,7 @@ var planAnswer = looseObject({
   trust: literal("untrusted").optional()
 });
 var commit = strictObject({ planId: string2().min(1) });
+var scopeStorage = new AsyncLocalStorage();
 var FAILED = {
   type: "object",
   properties: {
@@ -11540,12 +11833,6 @@ var FAILED = {
   required: ["code", "next"],
   additionalProperties: false
 };
-function assertHost(context, manifest2) {
-  if (hostInRange(context.app.version) || context.options?.["allowUntestedHost"] === true) return;
-  throw new Error(
-    `HOST_UNTESTED: ${manifest2.plugin.name} supports ${manifest2.plugin.host.opencode}, and OpenCode ${context.app.version} is outside it. Next step: install OpenCode 2.6.4, or set allowUntestedHost.`
-  );
-}
 
 // src/provider/endpoint.ts
 var DEFAULT_ENDPOINT = {
@@ -11702,21 +11989,14 @@ function asEngineError(error2) {
 var isCancel = (error2) => error2 instanceof EngineError && error2.code === "CANCELLED";
 function fromSidecarCategory(category, message) {
   const text3 = shortReason(message) ?? "The speech engine reported an error.";
-  switch (category) {
-    case "user":
-      return new EngineError("BAD_AUDIO", text3);
-    case "environment":
-      return new EngineError("SIDECAR_FAILED", text3);
-    default:
-      return new EngineError("SIDECAR_FAILED", text3);
-  }
+  return category === "user" ? new EngineError("BAD_AUDIO", text3) : new EngineError("SIDECAR_FAILED", text3);
 }
 function engineFailure(error2) {
-  const failure2 = asEngineError(error2);
-  const what = shortReason(failure2.message) ?? "The speech engine failed.";
+  const failure3 = asEngineError(error2);
+  const what = shortReason(failure3.message) ?? "The speech engine failed.";
   return {
     what: what.replace(/^[A-Z][A-Z0-9_]*:\s*/, "").replace(/ Next step: [\s\S]*$/, "").replace(/[.\s]+$/, ""),
-    next: failure2.next
+    next: failure3.next
   };
 }
 
@@ -11749,9 +12029,9 @@ var DictationFlow = class {
       this.set("idle");
       return;
     }
-    const failure2 = asEngineError(error2);
+    const failure3 = asEngineError(error2);
     this.set("failed");
-    this.host.toast(failure2.message, "error");
+    this.host.toast(failure3.message, "error");
   }
   /** Starts listening. A second call while active ends the turn, like a second press. */
   async start() {
@@ -11773,7 +12053,6 @@ var DictationFlow = class {
       else this.set("idle");
       return;
     }
-    if (created === void 0) return;
     if (this.cancelled(generation)) {
       await this.host.engine.release(created.path);
       this.set("idle");
@@ -11832,7 +12111,7 @@ var DictationFlow = class {
       if (this.cancelled(generation)) return;
       if (transcript.silent || transcript.text.trim() === "") {
         this.set("idle");
-        this.host.toast("No speech recognized", "warning");
+        this.host.toast("No speech recognised", "warning");
         return;
       }
       const text3 = transcript.text.trim();
@@ -11961,8 +12240,8 @@ var view = (asset) => asset === void 0 ? null : { name: asset.name, bytes: asset
 var byteLabel = (bytes) => bytes >= 1024 * 1024 ? `${Math.round(bytes / (1024 * 1024))} MB` : `${Math.round(bytes / 1024)} KB`;
 var nextStepText = (text3) => cut(oneLine(shortReason(text3) ?? text3), 200);
 function nextStepOf(facts, engine, stt, tts) {
-  const failure2 = facts.engineError;
-  if (failure2 !== void 0) return nextStepText(failure2.next);
+  const failure3 = facts.engineError;
+  if (failure3 !== void 0) return nextStepText(failure3.next);
   if (facts.problems !== void 0 && facts.problems.length > 0) return nextStepText(facts.problems[0]);
   if (engine === void 0) return nextStepText(NEXT_STEPS.ENGINE_MISSING);
   if (!engine.supported) return nextStepText(NEXT_STEPS.UNSUPPORTED_PLATFORM);
@@ -11988,8 +12267,8 @@ function nextStepOf(facts, engine, stt, tts) {
 }
 function doctorStateOf(facts, engine, hostVersion) {
   if (hostVersion !== "" && !hostInRange(hostVersion)) return "host_untested";
-  const failure2 = facts.engineError;
-  if (failure2 !== void 0 && failure2.missing !== "not-installed") return "failed";
+  const failure3 = facts.engineError;
+  if (failure3 !== void 0 && failure3.missing !== "not-installed") return "failed";
   if (facts.problems !== void 0 && facts.problems.length > 0) return "failed";
   if (engine === void 0) return "not_configured";
   if (facts.probe !== void 0 && !facts.probe.compatible) return "failed";
@@ -12017,7 +12296,7 @@ function buildDoctor(input, facts, unguardedAgents2) {
     host: {
       version: input.hostVersion === "" ? "unknown" : input.hostVersion,
       range: host2.opencode,
-      tested: host2.tested.includes(input.hostVersion)
+      tested: host2.tested.some((release) => release === input.hostVersion)
     },
     state: doctorStateOf(facts, engine, input.hostVersion),
     engine: {
@@ -12086,8 +12365,8 @@ var DEFAULT_KEYBIND_OTHER = "ctrl+space";
 var defaultKeybind = (platform = process.platform) => platform === "darwin" ? DEFAULT_KEYBIND_MAC : DEFAULT_KEYBIND_OTHER;
 
 // src/manifest.ts
-var manifest = { "version": 1, "plugin": { "name": "speech", "title": "Speech", "summary": "Local speech: report the speech engine, models, microphone and next step, and speak text aloud on this machine. Dictation happens in the terminal UI, not through a tool. Audio stays on this machine and no recording is kept. Not for transcribing an audio file (a collector plugin) or meetings.", "vendor": { "id": "we-the-rebel-alliance", "name": "We The Rebel Alliance", "domain": "github.com" }, "icons": [{ "src": "assets/icon.svg", "type": "image/svg+xml" }, { "src": "assets/icon-128.png", "type": "image/png" }, { "src": "assets/icon-256.png", "type": "image/png" }], "host": { "opencode": ">=2.5.1 <2.7.0", "tested": ["2.6.4", "2.5.1"] } }, "egress": { "hosts": ["github.com", "*.githubusercontent.com", "huggingface.co", "*.hf.co"], "authorization": [] }, "options": { "type": "object", "properties": { "access": { "title": "Access", "type": "string", "enum": ["all", "ask-changes", "read-only"], "default": "all", "description": "How much the plugin's methods may do: everything, ask before a change, or reads only." }, "allowUntestedHost": { "title": "Allow an untested host", "type": "boolean", "default": false, "description": "Start outside the tested OpenCode range." }, "aurumPath": { "title": "Engine binary", "type": ["string", "null"], "default": null, "description": "An Aurum binary to use instead of the pinned engine. It is labelled unverified unless its digest matches." }, "assetsDir": { "title": "Pre-seeded model folder", "type": ["string", "null"], "default": null, "description": "A pre-seeded model folder. Files are taken from here and nothing is downloaded." }, "submit": { "title": "Dictation submit mode", "type": "string", "enum": ["send", "review"], "default": "send", "description": "Send a transcript at once, or open a prefilled review window first." }, "keybind": { "title": "Dictation key", "type": ["string", "null"], "default": null, "description": "The dictation key, in OpenCode's keymap syntax. Defaults to ctrl+shift+space on macOS and ctrl+space elsewhere." }, "autoSpeak": { "title": "Read replies aloud", "type": "boolean", "default": false, "description": "Read every completed reply aloud." }, "voice": { "title": "Voice", "type": "string", "default": "Luna", "description": "The local text-to-speech voice, passed to the engine as --voice." }, "sttModel": { "title": "Speech-to-text model", "type": "string", "default": "tiny-q5_1", "description": "The local speech-to-text model, as Aurum names it." }, "language": { "title": "Spoken language", "type": "string", "default": "auto", "description": "A spoken language code such as en or pt-BR, or auto." }, "maxRecordSeconds": { "title": "Longest recording", "type": "integer", "minimum": 5, "maximum": 120, "default": 120, "description": "The longest one recording may run, in whole seconds from 5 to 120." }, "statusIndicator": { "title": "Listening indicator", "type": "string", "enum": ["toast", "footer"], "default": "toast", "description": "Where the listening state shows: a toast, or a row above the prompt." }, "keepTranscripts": { "title": "Keep transcripts", "type": "boolean", "default": false, "description": "Keep the last 20 transcripts as text in the plugin's storage. Audio is never kept." } }, "additionalProperties": false }, "methods": { "status": { "class": "read", "accounts": "none", "operations": ["speech.status"] }, "doctor": { "class": "read", "accounts": "none", "operations": ["speech.doctor"] }, "plan_speak": { "class": "read", "accounts": "none", "operations": ["speech.plan_speak"], "plans": true }, "speak": { "class": "write", "accounts": "none", "operations": ["speech.speak"], "commits": "plan_speak" } }, "toolList": { "stable": true }, "sources": [], "actions": [{ "id": "speech.speak", "title": "Speak aloud", "description": "Read the planned text aloud on this machine with the local voice.", "reversible": false, "effect": "local", "preview": "plan_speak", "commit": "speak", "input": { "type": "object", "properties": { "text": { "title": "Text", "type": "string", "minLength": 1, "maxLength": 5e3, "description": "The text to read aloud." } }, "required": ["text"], "additionalProperties": false }, "output": { "type": "object", "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 5e3 }, "voice": { "type": "string", "minLength": 1 }, "played": { "type": "boolean" }, "seconds": { "type": "number" } }, "required": ["text", "voice"], "additionalProperties": false } }], "events": {} };
-var VERSION = "0.0.8";
+var manifest = { "version": 2, "plugin": { "name": "speech", "title": "Speech", "summary": "Local dictation and read-aloud: report engine, models, microphone and next step, and speak text aloud on this machine. Dictation is terminal UI only, not a tool. Audio stays local; no recording kept. Not for transcribing recordings or meetings (Plaud), hosted speech (ElevenLabs) or Utilities speech.", "vendor": { "id": "we-the-rebel-alliance", "name": "We The Rebel Alliance", "domain": "github.com" }, "icons": [{ "src": "assets/icon.svg", "type": "image/svg+xml" }, { "src": "assets/icon-128.png", "type": "image/png" }, { "src": "assets/icon-256.png", "type": "image/png" }], "host": { "opencode": "2.6.7", "tested": [] } }, "egress": { "hosts": ["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com", "huggingface.co", "*.hf.co"], "authorization": [] }, "options": { "type": "object", "properties": { "access": { "title": "Access", "type": "string", "enum": ["all", "ask-changes", "read-only"], "default": "all", "description": "How much the plugin's methods may do: everything, ask before a change, or reads only." }, "allowUntestedHost": { "title": "Allow an untested host", "type": "boolean", "default": false, "description": "Ignored. The beta targets OpenCode 2.6.7; untested releases start and report untested status." }, "aurumPath": { "title": "Engine binary", "type": ["string", "null"], "default": null, "description": "An Aurum binary to use instead of the pinned engine. It is labelled unverified unless its digest matches." }, "assetsDir": { "title": "Pre-seeded model folder", "type": ["string", "null"], "default": null, "description": "A pre-seeded model folder. Files are taken from here and nothing is downloaded." }, "submit": { "title": "Dictation submit mode", "type": "string", "enum": ["send", "review"], "default": "send", "description": "Send a transcript at once, or open a prefilled review window first." }, "keybind": { "title": "Dictation key", "type": ["string", "null"], "default": null, "description": "The dictation key, in OpenCode's keymap syntax. Defaults to ctrl+shift+space on macOS and ctrl+space elsewhere." }, "autoSpeak": { "title": "Read replies aloud", "type": "boolean", "default": false, "description": "Read every completed reply aloud." }, "voice": { "title": "Voice", "type": "string", "default": "Luna", "description": "The local text-to-speech voice, passed to the engine as --voice." }, "sttModel": { "title": "Speech-to-text model", "type": "string", "default": "tiny-q5_1", "description": "The local speech-to-text model, as Aurum names it." }, "language": { "title": "Spoken language", "type": "string", "default": "auto", "description": "A spoken language code such as en or pt-BR, or auto." }, "maxRecordSeconds": { "title": "Longest recording", "type": "integer", "minimum": 5, "maximum": 120, "default": 120, "description": "The longest one recording may run, in whole seconds from 5 to 120." }, "statusIndicator": { "title": "Listening indicator", "type": "string", "enum": ["toast", "footer"], "default": "toast", "description": "Where the listening state shows: a toast, or a row above the prompt." }, "keepTranscripts": { "title": "Keep transcripts", "type": "boolean", "default": false, "description": "Keep the last 20 transcripts as text in the plugin's storage. Audio is never kept." } }, "additionalProperties": false }, "methods": { "status": { "class": "read", "accounts": "none", "operations": ["speech.status"] }, "doctor": { "class": "read", "accounts": "none", "operations": ["speech.doctor"] }, "plan_speak": { "class": "read", "accounts": "none", "operations": ["speech.plan_speak"], "plans": true }, "speak": { "class": "write", "accounts": "none", "operations": ["speech.speak"], "commits": "plan_speak" } }, "toolList": { "stable": true }, "sources": [], "actions": [{ "id": "speech.speak", "title": "Speak aloud", "description": "Read the planned text aloud on this machine with the local voice.", "reversible": false, "effects": ["local"], "preview": "plan_speak", "commit": "speak", "input": { "type": "object", "properties": { "text": { "title": "Text", "type": "string", "minLength": 1, "maxLength": 5e3, "description": "The text to read aloud." } }, "required": ["text"], "additionalProperties": false }, "output": { "type": "object", "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 5e3 }, "voice": { "type": "string", "minLength": 1 }, "played": { "type": "boolean" }, "seconds": { "type": "number" } }, "required": ["text", "voice"], "additionalProperties": false } }], "events": {} };
+var VERSION = "0.0.0-beta";
 
 // src/options.ts
 var TOP_KEYS = [
@@ -12168,7 +12447,7 @@ function parseOptions(input) {
   }
   const allowUntestedHost = raw.allowUntestedHost ?? DEFAULTS.allowUntestedHost;
   if (typeof allowUntestedHost !== "boolean") {
-    return fail("allowUntestedHost", "Must be true or false.", "Set it to true only to run on an OpenCode version outside the supported range.");
+    return fail("allowUntestedHost", "Must be true or false.", "Leave it false. The option is ignored; the beta targets OpenCode 2.6.7 and starts untested releases.");
   }
   const access = raw.access ?? DEFAULTS.access;
   if (access !== "all" && access !== "ask-changes" && access !== "read-only") {
@@ -12201,15 +12480,31 @@ import { join as join5 } from "node:path";
 // src/provider/assets.ts
 import { createHash, randomUUID } from "node:crypto";
 import { constants } from "node:fs";
-import { open as open2, mkdir, rename, rm, stat, unlink } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { copyFile, lstat, open as open2, mkdir, readFile, rename, rm, stat, unlink } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+
+// src/provider/redirect.ts
+var REDIRECT_LIMIT = 3;
+var REDIRECT_STATUSES = /* @__PURE__ */ new Set([301, 302, 303, 307, 308]);
+var GITHUB_RELEASE_ASSET_PATH = /^\/[^/]+\/[^/]+\/releases\/download\/[^/]+\/[^/]+$/;
+var GITHUB_RELEASE_CDN_HOSTS = /* @__PURE__ */ new Set(["objects.githubusercontent.com", "release-assets.githubusercontent.com"]);
+var isRedirectStatus = (status) => REDIRECT_STATUSES.has(status);
+var isGitHubReleaseAsset = (pinned) => pinned.protocol === "https:" && pinned.hostname === "github.com" && pinned.username === "" && pinned.password === "" && pinned.port === "" && GITHUB_RELEASE_ASSET_PATH.test(pinned.pathname);
+function permittedDownloadUrl(pinned, url2, options = {}) {
+  if (url2.protocol !== "https:" || url2.username !== "" || url2.password !== "") return false;
+  if (pinned.protocol !== "https:" || pinned.username !== "" || pinned.password !== "") return false;
+  if (pinned.port !== "" || url2.port !== "") return false;
+  if (url2.hostname === pinned.hostname) return true;
+  if (isGitHubReleaseAsset(pinned) && GITHUB_RELEASE_CDN_HOSTS.has(url2.hostname)) return true;
+  return options.hfCdn === true && pinned.hostname === "huggingface.co" && (url2.hostname === "hf.co" || url2.hostname.endsWith(".hf.co"));
+}
+
+// src/provider/assets.ts
 var ROLES = ["stt", "tts-model", "tts-voices", "tts-config"];
 var HASH = /^[a-f0-9]{64}$/;
 var STALL_MS = 6e4;
 var LOCK_WAIT_MS = 3e4;
 var LOCK_STALE_MS = 10 * 6e4;
-var REDIRECTS = 3;
-var allowedRedirect = (pinned, next) => next.host === pinned || pinned === "huggingface.co" && (next.host.endsWith(".hf.co") || next.host === "hf.co");
 var isRecord2 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function parseManifest(raw) {
   if (!isRecord2(raw) || typeof raw.version !== "string" || !Array.isArray(raw.models)) {
@@ -12234,26 +12529,54 @@ function parseManifest(raw) {
 function sha256File(path) {
   return stat(path).then(async (info) => {
     if (!info.isFile()) throw new EngineError("MODEL_MISSING", "A speech model is not a regular file.");
-    const { readFile: readFile2 } = await import("node:fs/promises");
-    return createHash("sha256").update(await readFile2(path)).digest("hex");
+    return createHash("sha256").update(await readFile(path)).digest("hex");
   });
 }
 var ModelStore = class {
   cached;
+  baseCached;
   input;
   constructor(input) {
     this.input = input;
   }
-  async manifest() {
-    if (this.cached !== void 0) return this.cached;
-    const { readFile: readFile2 } = await import("node:fs/promises");
+  async baseManifest() {
+    if (this.baseCached !== void 0) return this.baseCached;
     let raw;
     try {
-      raw = JSON.parse(await readFile2(this.input.manifestPath, "utf8"));
+      raw = JSON.parse(await readFile(this.input.manifestPath, "utf8"));
     } catch {
       throw new EngineError("MODEL_MISSING", "The model manifest is missing from the package.");
     }
-    this.cached = parseManifest(raw);
+    this.baseCached = parseManifest(raw);
+    return this.baseCached;
+  }
+  async manifest() {
+    if (this.cached !== void 0) return this.cached;
+    const base = await this.baseManifest();
+    const wanted = this.input.sttModel;
+    const builtIn = base.models.find((model) => model.role === "stt")?.name;
+    const isDefault = wanted === void 0 || wanted === (this.input.defaultSttModel ?? "tiny-q5_1") || wanted === builtIn;
+    if (isDefault) {
+      this.cached = base;
+      return base;
+    }
+    const lookup = this.input.resolveModel === void 0 ? { ok: false, reason: "unavailable" } : await this.input.resolveModel(wanted);
+    if (!lookup.ok) {
+      if (lookup.reason === "unknown") {
+        throw new EngineError(
+          "MODEL_MISSING",
+          `The speech-to-text model ${wanted} is not supported by this speech engine.`,
+          "Set sttModel to a model supported by the engine, such as tiny-q5_1."
+        );
+      }
+      throw new EngineError(
+        "MODEL_MISSING",
+        `The speech-to-text model ${wanted} is not installed in the engine cache.`,
+        "Run /speech-install to download the speech models."
+      );
+    }
+    const models = [...base.models.filter((model) => model.role !== "stt"), lookup.asset];
+    this.cached = { version: base.version, models };
     return this.cached;
   }
   /**
@@ -12263,11 +12586,15 @@ var ModelStore = class {
   get engineRoot() {
     return join(this.input.cacheRoot, "engine");
   }
+  /** Where the engine itself expects an asset under `--cache-dir`. */
+  enginePathOf(asset) {
+    if (asset.role === "stt") return join(this.engineRoot, "models", asset.file);
+    return join(this.engineRoot, "tts", asset.group ?? "custom", asset.file);
+  }
   /** Where a pinned asset lives: the pre-seeded folder when configured, else the engine's own cache layout. */
   pathOf(asset) {
     if (this.input.assetsDir !== void 0) return join(this.input.assetsDir, asset.file);
-    if (asset.role === "stt") return join(this.engineRoot, "models", asset.file);
-    return join(this.engineRoot, "tts", asset.group ?? "custom", asset.file);
+    return this.enginePathOf(asset);
   }
   /** Each asset, its path and whether a file of the pinned size is there. Status never hashes a model. */
   async inspect() {
@@ -12283,6 +12610,18 @@ var ModelStore = class {
   /** The missing assets, by role, for the install action. */
   async missing() {
     return (await this.inspect()).filter((asset) => asset.state === "missing");
+  }
+  /** Missing built-in assets without the STT model: a custom one can be listed only once the engine is installed. */
+  async missingBase() {
+    const manifest2 = await this.baseManifest();
+    const inspected = await Promise.all(
+      manifest2.models.map(async (asset) => {
+        const path = this.pathOf(asset);
+        const state = await stat(path).then((info) => info.isFile() && info.size === asset.bytes ? this.input.assetsDir !== void 0 ? "pre-seeded" : "cached" : "missing").catch(() => "missing");
+        return { ...asset, path, state };
+      })
+    );
+    return inspected.filter((asset) => asset.state === "missing" && asset.role !== "stt");
   }
   /**
    * Downloads one missing asset: bytes to a private temporary file in the same directory, never above the pinned size,
@@ -12344,14 +12683,30 @@ var ModelStore = class {
    */
   async fetchPinned(asset, signal) {
     const pinned = new URL(asset.url);
+    if (!permittedDownloadUrl(pinned, pinned, { hfCdn: true })) {
+      throw new EngineError("MODEL_DOWNLOAD_FAILED", `The pinned address for ${asset.file} is not a permitted HTTPS address.`);
+    }
     let url2 = pinned;
-    for (let hop = 0; hop <= REDIRECTS; hop += 1) {
-      const response = await (this.input.fetchImpl ?? fetch)(url2, { headers: stripTraceHeaders(), signal, redirect: "manual" });
-      if (![301, 302, 303, 307, 308].includes(response.status)) return response;
+    for (let hop = 0; hop <= REDIRECT_LIMIT; hop += 1) {
+      const response = await (this.input.fetchImpl ?? fetch)(url2, {
+        headers: stripTraceHeaders(),
+        signal,
+        redirect: "manual",
+        credentials: "omit",
+        referrerPolicy: "no-referrer"
+      });
+      if (!isRedirectStatus(response.status)) return response;
+      await response.body?.cancel().catch(() => void 0);
       const location = response.headers.get("location");
       if (location === null) throw new EngineError("MODEL_DOWNLOAD_FAILED", `Downloading ${asset.file} was redirected without a location.`);
-      const next = new URL(location, url2);
-      if (next.protocol !== "https:" || !allowedRedirect(pinned.host, next)) {
+      const next = (() => {
+        try {
+          return new URL(location, url2);
+        } catch {
+          throw new EngineError("MODEL_DOWNLOAD_FAILED", `Downloading ${asset.file} was redirected to an invalid address.`);
+        }
+      })();
+      if (!permittedDownloadUrl(pinned, next, { hfCdn: true })) {
         throw new EngineError("MODEL_DOWNLOAD_FAILED", `Downloading ${asset.file} was redirected away from ${pinned.host}, so it was refused.`);
       }
       url2 = next;
@@ -12381,7 +12736,7 @@ var ModelStore = class {
         }
         if (Date.now() > deadline) throw new EngineError("MODEL_DOWNLOAD_FAILED", "Another install is still running; try again when it finishes.");
         if (signal.aborted) throw new EngineError("CANCELLED", "The download was cancelled.");
-        await new Promise((resolve2) => setTimeout(resolve2, 100));
+        await new Promise((resolve3) => setTimeout(resolve3, 100));
       }
     }
     try {
@@ -12397,13 +12752,47 @@ var ModelStore = class {
     if (info === void 0 || !info.isFile() || info.size !== asset.bytes) return false;
     return await sha256File(path) === asset.sha256;
   }
-  /** Verifies every asset of these roles, and refuses with INTEGRITY_MISMATCH when one does not match. */
+  /**
+   * Ensures a verified `assetsDir` file is also present at the engine's own cache path so `--cache-dir` never triggers
+   * a download. The file is copied, because the engine refuses a model that is a symlink.
+   */
+  async ensureInEngineCache(asset) {
+    if (this.input.assetsDir === void 0) return;
+    const source2 = resolve(this.pathOf(asset));
+    const target = this.enginePathOf(asset);
+    if (source2 === resolve(target)) return;
+    await mkdir(dirname(target), { recursive: true, mode: 448 });
+    const existing = await lstat(target).catch(() => void 0);
+    if (existing !== void 0) {
+      if (existing.isFile() && existing.size === asset.bytes && await sha256File(target) === asset.sha256) return;
+      await rm(target, { force: true });
+    }
+    const temp = join(dirname(target), `.copy-${randomUUID()}`);
+    try {
+      await copyFile(source2, temp);
+      await rename(temp, target);
+    } catch (error2) {
+      await rm(temp, { force: true }).catch(() => void 0);
+      throw error2;
+    }
+  }
+  /**
+   * Verifies every asset of these roles before the engine starts: missing files refuse with MODEL_MISSING (asking to
+   * run `/speech-install`), altered files refuse with INTEGRITY_MISMATCH, and `assetsDir` files are copied
+   * into the engine's own cache directory so the engine never downloads them itself.
+   */
   async verifyRoles(roles) {
     const manifest2 = await this.manifest();
     for (const asset of manifest2.models.filter((model) => roles.includes(model.role))) {
-      if (!await this.verify(asset)) {
+      const path = this.pathOf(asset);
+      const info = await stat(path).catch(() => void 0);
+      if (info === void 0) {
+        throw new EngineError("MODEL_MISSING", `The model ${asset.file} is not installed in the engine cache.`);
+      }
+      if (!info.isFile() || info.size !== asset.bytes || await sha256File(path) !== asset.sha256) {
         throw new EngineError("INTEGRITY_MISMATCH", `The model ${asset.file} does not match its pinned SHA-256 hash, so it was not used.`);
       }
+      await this.ensureInEngineCache(asset);
     }
   }
 };
@@ -12414,8 +12803,8 @@ function defaultCacheRoot(home, platform = process.platform, env = process.env) 
 
 // src/provider/binary.ts
 import { spawn } from "node:child_process";
-import { existsSync as existsSync2 } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync as existsSync3 } from "node:fs";
+import { resolve as resolve2 } from "node:path";
 
 // src/provider/platform.ts
 var MINIMUM_ENGINE = "0.0.24";
@@ -12431,7 +12820,7 @@ var platformLabel = (platform = process.platform, arch = process.arch) => `${pla
 
 // src/provider/release.ts
 import { createHash as createHash3 } from "node:crypto";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync as existsSync2, readFileSync as readFileSync2, statSync } from "node:fs";
 import { join as join3 } from "node:path";
 
 // src/provider/native.ts
@@ -12461,7 +12850,7 @@ var text2 = (value, field) => {
   if (typeof value !== "string" || value === "") invalid(`has a bad ${field}`);
   return value;
 };
-var plain = (value, field) => {
+var plain2 = (value, field) => {
   if (typeof value !== "string" || value === "" || value.includes("/") || value.includes("\\") || value === "." || value === "..") invalid(`has a bad file name in ${field}`);
   return value;
 };
@@ -12483,6 +12872,8 @@ var webUrl = (value, field) => {
     }
   })();
   if (parsed.protocol !== "https:") invalid(`has a non-HTTPS URL in ${field}`);
+  if (parsed.username !== "" || parsed.password !== "") invalid(`has credentials in the URL in ${field}`);
+  if (parsed.port !== "") invalid(`has a non-default port in the URL in ${field}`);
   return value;
 };
 function parseNativeManifest(raw) {
@@ -12497,7 +12888,7 @@ function parseNativeManifest(raw) {
   const assets = {};
   for (const [key, value] of Object.entries(raw.assets)) {
     if (!PLATFORM_KEY.test(key) || !isRecord3(value)) return invalid(`has a bad entry for ${key}`);
-    const name = plain(value.name, key);
+    const name = plain2(value.name, key);
     const url2 = webUrl(value.url, key);
     if (!url2.endsWith(`/${name}`)) invalid(`names a URL that is not the ${key} asset`);
     assets[key] = { name, url: url2, bytes: positive(value.bytes, key), sha256: digest(value.sha256, key) };
@@ -12510,7 +12901,7 @@ function entryFor(options) {
     throw new NativeError(
       "NATIVE_UNSUPPORTED_PLATFORM",
       `the pin has no ${options.key} engine`,
-      "Set the plugin's binary path option to an executable of the pinned version, or use a supported platform."
+      "Set the aurumPath option to an executable of the pinned version, or use a supported platform."
     );
   }
   return entry;
@@ -12539,14 +12930,14 @@ async function verifiedFile(path, expected) {
 function fail2(code, what) {
   const next = {
     NATIVE_MANIFEST_INVALID: "Reinstall the plugin from a copy whose manifest/aurum.json is valid.",
-    NATIVE_UNSUPPORTED_PLATFORM: "Set the plugin's binary path option to an executable of the pinned version, or use a supported platform.",
-    NATIVE_NETWORK: "Check the network or proxy, then call the tool again.",
+    NATIVE_UNSUPPORTED_PLATFORM: "Set the aurumPath option to an executable of the pinned version, or use a supported platform.",
+    NATIVE_NETWORK: "Check the network or proxy, then run /speech-install again.",
     NATIVE_NOT_FOUND: "The pinned upstream release is missing this file. Report it; do not retry.",
-    NATIVE_HASH_MISMATCH: "The download was discarded. Call the tool again; if it persists, report that the upstream asset does not match its pin.",
-    NATIVE_SIZE_MISMATCH: "Call the tool again; if it persists, report that the upstream asset does not match its pin.",
-    NATIVE_STALLED: "Call the tool again.",
-    NATIVE_CANCELLED: "Call the tool again if you still need the result.",
-    NATIVE_WRITE_FAILED: "Check that the plugin's cache folder is writable, then call the tool again."
+    NATIVE_HASH_MISMATCH: "The download was discarded. Run /speech-install again; if it persists, report that the upstream asset does not match its pin.",
+    NATIVE_SIZE_MISMATCH: "Run /speech-install again; if it persists, report that the upstream asset does not match its pin.",
+    NATIVE_STALLED: "Run /speech-install again.",
+    NATIVE_CANCELLED: "Run /speech-install again if you still need it.",
+    NATIVE_WRITE_FAILED: "Check that the plugin's cache folder is writable, then run /speech-install again."
   };
   throw new NativeError(code, what, next[code]);
 }
@@ -12580,15 +12971,47 @@ async function download(options, entry, path) {
     clearTimeout(watchdog);
     watchdog = setTimeout(() => stall.abort(), limit);
   };
-  const failure2 = (error2) => {
+  const failure3 = (error2) => {
     if (error2 instanceof NativeError) throw error2;
     if (stall.signal.aborted) fail2("NATIVE_STALLED", `the download of ${entry.name} stopped for ${Math.round(limit / 1e3)} seconds`);
     if (options.signal?.aborted) fail2("NATIVE_CANCELLED", `the download of ${entry.name} was cancelled`);
     fail2("NATIVE_NETWORK", `the download of ${entry.name} failed (${error2.message})`);
   };
+  const pinned = new URL(entry.url);
+  if (!permittedDownloadUrl(pinned, pinned)) {
+    fail2("NATIVE_MANIFEST_INVALID", `the download address for ${entry.name} is not a permitted HTTPS address`);
+  }
+  const get = async (url2) => await (options.fetchImpl ?? fetch)(url2, {
+    headers: stripTraceHeaders(),
+    signal: request,
+    redirect: "manual",
+    credentials: "omit",
+    referrerPolicy: "no-referrer"
+  }).catch(failure3);
   let handle;
   try {
-    const response = await (options.fetchImpl ?? fetch)(entry.url, { headers: stripTraceHeaders(), signal: request, redirect: "follow" }).catch(failure2);
+    let url2 = pinned;
+    let response;
+    for (let hop = 0; ; hop += 1) {
+      reset();
+      response = await get(url2);
+      if (!isRedirectStatus(response.status)) break;
+      await response.body?.cancel().catch(() => void 0);
+      if (hop >= REDIRECT_LIMIT) fail2("NATIVE_NETWORK", `the download of ${entry.name} was redirected too many times`);
+      const location = response.headers.get("location");
+      if (location === null) fail2("NATIVE_NETWORK", `the download of ${entry.name} was redirected without a location`);
+      const next = (() => {
+        try {
+          return new URL(location, url2);
+        } catch {
+          return fail2("NATIVE_NETWORK", `the download of ${entry.name} was redirected to an invalid address`);
+        }
+      })();
+      if (!permittedDownloadUrl(pinned, next)) {
+        fail2("NATIVE_NETWORK", `the download of ${entry.name} was redirected away from ${pinned.host}, so it was refused`);
+      }
+      url2 = next;
+    }
     if (response.status === 404) fail2("NATIVE_NOT_FOUND", `${entry.name} is not at the pinned upstream address`);
     if (!response.ok || response.body === null) fail2("NATIVE_NETWORK", `the download of ${entry.name} returned HTTP ${response.status}`);
     handle = await open3(path, constants2.O_WRONLY | constants2.O_CREAT | constants2.O_EXCL | constants2.O_NOFOLLOW, 384);
@@ -12605,7 +13028,7 @@ async function download(options, entry, path) {
     if (hash2.digest("hex") !== entry.sha256) fail2("NATIVE_HASH_MISMATCH", `${entry.name} does not match its pinned sha256, so it was discarded`);
     await handle.sync();
   } catch (error2) {
-    failure2(error2);
+    failure3(error2);
   } finally {
     clearTimeout(watchdog);
     await handle?.close().catch(() => void 0);
@@ -12626,11 +13049,11 @@ var CODE_FOR = {
 };
 function toEngineError(error2) {
   if (!(error2 instanceof NativeError)) return error2;
-  return new EngineError(CODE_FOR[error2.code] ?? "MODEL_DOWNLOAD_FAILED", error2.message.replace(/^NATIVE_[A-Z_]+: /, ""), error2.next);
+  return new EngineError(CODE_FOR[error2.code], error2.message.replace(/^NATIVE_[A-Z_]+: /, ""), error2.next);
 }
 function digestMatches(path, expected) {
   try {
-    return createHash3("sha256").update(readFileSync(path)).digest("hex") === expected;
+    return createHash3("sha256").update(readFileSync2(path)).digest("hex") === expected;
   } catch {
     return false;
   }
@@ -12638,7 +13061,7 @@ function digestMatches(path, expected) {
 function readRelease(packageRoot) {
   let text3;
   try {
-    text3 = readFileSync(join3(packageRoot, "manifest", "aurum.json"), "utf8");
+    text3 = readFileSync2(join3(packageRoot, "manifest", "aurum.json"), "utf8");
   } catch {
     return void 0;
   }
@@ -12650,7 +13073,7 @@ function readRelease(packageRoot) {
 }
 function pinnedVersion(packageRoot) {
   try {
-    const version2 = JSON.parse(readFileSync(join3(packageRoot, "manifest", "aurum.json"), "utf8")).version;
+    const version2 = JSON.parse(readFileSync2(join3(packageRoot, "manifest", "aurum.json"), "utf8")).version;
     return typeof version2 === "string" ? version2 : null;
   } catch {
     return null;
@@ -12678,7 +13101,7 @@ function engineOptions(cacheRoot, pinned) {
 }
 function cachedEngine(cacheRoot, pinned) {
   const path = cachePath(engineOptions(cacheRoot, pinned));
-  if (!existsSync(path)) return void 0;
+  if (!existsSync2(path)) return void 0;
   const current = statSync(path);
   if (!current.isFile() || current.size !== pinned.entry.bytes || !digestMatches(path, pinned.entry.sha256)) {
     throw new EngineError("ENGINE_UNVERIFIED", "The downloaded speech engine does not match its pinned SHA-256 hash, so it was not run.");
@@ -12719,8 +13142,8 @@ function resolveEngine(input) {
     supported: true
   });
   if (input.optionPath !== void 0) {
-    const path = resolve(input.optionPath);
-    if (!existsSync2(path)) {
+    const path = resolve2(input.optionPath);
+    if (!existsSync3(path)) {
       throw new EngineError(
         "ENGINE_MISSING",
         "The aurumPath option points at a file that does not exist.",
@@ -12732,8 +13155,8 @@ function resolveEngine(input) {
   }
   const fromEnv = env.SPEECH_AURUM_PATH;
   if (fromEnv !== void 0 && fromEnv !== "") {
-    const path = resolve(fromEnv);
-    if (!existsSync2(path)) {
+    const path = resolve2(fromEnv);
+    if (!existsSync3(path)) {
       throw new EngineError(
         "ENGINE_MISSING",
         "SPEECH_AURUM_PATH points at a file that does not exist.",
@@ -12827,7 +13250,7 @@ var TIMEOUT_MS = 2e4;
 var KILL_MS = 1e3;
 var isRecord4 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function runDoctor(bin, options = {}) {
-  return new Promise((resolve2, reject) => {
+  return new Promise((resolve3, reject) => {
     let child;
     const args = ["doctor", "--json", ...options.cacheDir === void 0 ? [] : ["--cache-dir", options.cacheDir]];
     try {
@@ -12863,7 +13286,7 @@ function runDoctor(bin, options = {}) {
         reject(new EngineError("SIDECAR_FAILED", stderr.trim() === "" ? "The speech engine's doctor returned no checks." : "The speech engine's doctor failed."));
         return;
       }
-      resolve2(parsed);
+      resolve3(parsed);
     });
   });
 }
@@ -12920,7 +13343,7 @@ function deviceName(checks, id) {
 
 // src/provider/index.ts
 import { randomUUID as randomUUID3 } from "node:crypto";
-import { mkdir as mkdir3, readdir, readFile, rm as rm3 } from "node:fs/promises";
+import { mkdir as mkdir3, readdir, readFile as readFile2, rm as rm3 } from "node:fs/promises";
 import { join as join4 } from "node:path";
 
 // src/provider/play.ts
@@ -12946,7 +13369,7 @@ var Player = class {
     } catch (error2) {
       return Promise.reject(new EngineError("ENGINE_MISSING", `The speech engine could not start: ${String(error2)}`));
     }
-    return new Promise((resolve2, reject) => {
+    return new Promise((resolve3, reject) => {
       let settled = false;
       let released = false;
       let escalation;
@@ -12964,7 +13387,7 @@ var Player = class {
         settled = true;
         signal?.removeEventListener("abort", abort);
         child.stderr?.removeListener("data", onData);
-        if (error2 === void 0) resolve2();
+        if (error2 === void 0) resolve3();
         else reject(error2);
       };
       const release = () => {
@@ -13098,18 +13521,18 @@ var Recorder = class {
       });
     }
     if (child.stderr !== null) child.stderr.on("data", (chunk) => this.stderr.push(chunk.toString("utf8")));
-    this.exited = new Promise((resolve2) => {
+    this.exited = new Promise((resolve3) => {
       child.on("error", () => {
         handlers.onExit?.(new EngineError("ENGINE_MISSING", "The speech engine could not start."));
-        resolve2(null);
+        resolve3(null);
       });
       child.on("exit", (code) => {
         this.started = false;
         this.options.onEnd?.();
-        if (this.stopped) return resolve2(code);
+        if (this.stopped) return resolve3(code);
         const error2 = code === 0 ? void 0 : captureFailure(this.stderr.join(" "));
         handlers.onExit?.(error2);
-        resolve2(code);
+        resolve3(code);
       });
     });
   }
@@ -13126,7 +13549,7 @@ var Recorder = class {
       const kill = setTimeout(() => {
         if (child.exitCode === null) child.kill("SIGKILL");
       }, grace + KILL_MS2);
-      await Promise.race([this.exited, new Promise((resolve2) => setTimeout(resolve2, grace + KILL_MS2 + 500))]);
+      await Promise.race([this.exited, new Promise((resolve3) => setTimeout(resolve3, grace + KILL_MS2 + 500))]);
       clearTimeout(terminate);
       clearTimeout(kill);
     }
@@ -13225,7 +13648,7 @@ var AurumSidecar = class {
     if (this.closed) return Promise.reject(new EngineError("CANCELLED", "The engine has been shut down."));
     if (this.quarantined) return Promise.reject(new EngineError("CANCELLED", "The cancelled request's engine is being replaced."));
     if (this.ready !== void 0) return Promise.resolve(this.ready);
-    if (this.state === "starting") return new Promise((resolve2, reject) => this.waiters.push({ resolve: resolve2, reject }));
+    if (this.state === "starting") return new Promise((resolve3, reject) => this.waiters.push({ resolve: resolve3, reject }));
     if (this.state === "failed") return Promise.reject(this.failure ?? new EngineError("SIDECAR_FAILED", "The speech engine failed to start."));
     return this.launch();
   }
@@ -13245,16 +13668,16 @@ var AurumSidecar = class {
         stdio: ["pipe", "pipe", "pipe"]
       });
     } catch (error2) {
-      const failure2 = new EngineError("SIDECAR_FAILED", `The speech engine could not start: ${String(error2)}`);
-      this.failure = failure2;
+      const failure3 = new EngineError("SIDECAR_FAILED", `The speech engine could not start: ${String(error2)}`);
+      this.failure = failure3;
       this.setState("failed");
-      return Promise.reject(failure2);
+      return Promise.reject(failure3);
     }
     this.child = child;
     let complete;
     let completed = false;
-    const done = new Promise((resolve2) => {
-      complete = resolve2;
+    const done = new Promise((resolve3) => {
+      complete = resolve3;
     });
     const finish = () => {
       if (completed) return;
@@ -13287,7 +13710,7 @@ var AurumSidecar = class {
       if (this.child !== child || this.closed || this.stopping) return;
       this.fail(new EngineError("ENGINE_EXITED", `The speech engine exited with code ${code ?? "unknown"}.`));
     });
-    const promise2 = new Promise((resolve2, reject) => this.waiters.push({ resolve: resolve2, reject }));
+    const promise2 = new Promise((resolve3, reject) => this.waiters.push({ resolve: resolve3, reject }));
     this.readyTimer = setTimeout(() => this.fail(new EngineError("TIMEOUT", "The speech engine did not become ready in time.")), this.options.readyMs ?? READY_TIMEOUT);
     return promise2;
   }
@@ -13389,12 +13812,12 @@ var AurumSidecar = class {
     if (this.quarantined) return Promise.reject(new EngineError("CANCELLED", "The cancelled request's engine is being replaced."));
     const epoch = this.cancelEpoch;
     const task = this.chain.then(
-      () => new Promise((resolve2, reject) => {
+      () => new Promise((resolve3, reject) => {
         if (epoch !== this.cancelEpoch) {
           reject(new EngineError("CANCELLED", "The request was cancelled."));
           return;
         }
-        const entry = { ...pending, resolve: resolve2, reject };
+        const entry = { ...pending, resolve: resolve3, reject };
         this.pending = entry;
         entry.timer = setTimeout(() => {
           this.quarantined = true;
@@ -13766,7 +14189,7 @@ var SpeechEngine = class {
   async inspectWav(path) {
     let bytes;
     try {
-      bytes = await readFile(path);
+      bytes = await readFile2(path);
     } catch {
       throw new EngineError("BAD_AUDIO", "The recording could not be read.");
     }
@@ -13869,7 +14292,10 @@ async function installRequest(target) {
       return true;
     }
   })();
-  const missing = await target.store.missing();
+  const missing = await target.store.missing().catch((error2) => {
+    if (engineMissing && error2 instanceof EngineError && error2.code === "MODEL_MISSING") return target.store.missingBase();
+    throw error2;
+  });
   return {
     files: [...engineMissing ? [pinned.entry.name] : [], ...missing.map((item2) => item2.file)],
     bytes: (engineMissing ? pinned.entry.bytes : 0) + missing.reduce((total, item2) => total + item2.bytes, 0),
@@ -13877,8 +14303,8 @@ async function installRequest(target) {
     engine: engineMissing
   };
 }
-async function installModels(store, signal, ask = async () => void 0) {
-  const missing = await store.missing();
+async function installModels(store, signal, ask = async () => void 0, approved) {
+  const missing = (await store.missing()).filter((item2) => approved === void 0 || approved.includes(item2.file));
   if (missing.length === 0) return { downloaded: [], bytes: 0 };
   await ask();
   return store.withInstallLock(signal, async () => {
@@ -13913,11 +14339,104 @@ async function installAll(target, signal, ask) {
     });
     downloaded.push(installed.asset.name);
     bytes += installed.asset.bytes;
+    target.onEngineInstalled?.();
   }
-  const models = await installModels(target.store, signal);
+  const models = await installModels(target.store, signal, void 0, request.files);
   downloaded.push(...models.downloaded);
   bytes += models.bytes;
   return { downloaded, bytes };
+}
+
+// src/provider/models.ts
+import { spawn as spawn6 } from "node:child_process";
+var HASH2 = /^[a-f0-9]{64}$/;
+var TIMEOUT_MS2 = 15e3;
+var KILL_MS3 = 1e3;
+var MAX_OUTPUT = 1e6;
+var isRecord6 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+var plainFile = (value) => typeof value === "string" && value !== "" && value !== "." && value !== ".." && !value.includes("/") && !value.includes("\\");
+function parseAurumSttModel(stdout, modelId) {
+  let value;
+  try {
+    value = JSON.parse(stdout);
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+  if (!isRecord6(value) || !Array.isArray(value.models)) return { ok: false, reason: "unavailable" };
+  const entry = value.models.find((item2) => isRecord6(item2) && item2.id === modelId);
+  if (entry === void 0) return { ok: false, reason: "unknown" };
+  const files = Array.isArray(entry.files) ? entry.files : [];
+  const file2 = files.length === 1 && isRecord6(files[0]) ? files[0] : void 0;
+  const filename = file2?.filename;
+  const bytes = entry.bytes;
+  const sha256 = entry.sha256;
+  const url2 = entry.url;
+  const licence = entry.licence;
+  const revision = entry.revision;
+  if (!plainFile(filename) || typeof bytes !== "number" || !Number.isInteger(bytes) || bytes <= 0 || typeof sha256 !== "string" || !HASH2.test(sha256) || typeof url2 !== "string" || !url2.startsWith("https://") || typeof licence !== "string" || typeof revision !== "string" || file2?.size_bytes !== void 0 && file2.size_bytes !== bytes || file2?.sha256 !== void 0 && file2.sha256 !== sha256) {
+    return { ok: false, reason: "unavailable" };
+  }
+  return {
+    ok: true,
+    asset: {
+      role: "stt",
+      name: modelId,
+      file: filename,
+      url: url2,
+      sha256,
+      bytes,
+      licence,
+      revision
+    }
+  };
+}
+function readAurumSttModel(bin, modelId, options = {}) {
+  return new Promise((resolve3) => {
+    let child;
+    const args = ["models", "--json", ...options.cacheDir === void 0 ? [] : ["--cache-dir", options.cacheDir]];
+    try {
+      child = spawn6(bin, args, { env: { ...process.env, ...options.env }, stdio: ["ignore", "pipe", "ignore"] });
+    } catch {
+      resolve3({ ok: false, reason: "unavailable" });
+      return;
+    }
+    let stdout = "";
+    let oversized = false;
+    let settled = false;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      clearTimeout(kill);
+      resolve3(result);
+    };
+    const kill = setTimeout(() => {
+      if (child.exitCode === null) child.kill("SIGKILL");
+    }, TIMEOUT_MS2 + KILL_MS3);
+    const timer = setTimeout(() => {
+      child.kill("SIGTERM");
+      setTimeout(() => {
+        if (child.exitCode === null) child.kill("SIGKILL");
+      }, KILL_MS3).unref?.();
+      finish({ ok: false, reason: "unavailable" });
+    }, TIMEOUT_MS2);
+    child.stdout?.on("data", (chunk) => {
+      if (stdout.length + chunk.length > MAX_OUTPUT) {
+        oversized = true;
+        child.kill("SIGTERM");
+        return;
+      }
+      stdout += chunk.toString("utf8");
+    });
+    child.on("error", () => finish({ ok: false, reason: "unavailable" }));
+    child.on("exit", (code) => {
+      if (oversized || code !== 0) {
+        finish({ ok: false, reason: "unavailable" });
+        return;
+      }
+      finish(parseAurumSttModel(stdout, modelId));
+    });
+  });
 }
 
 // src/provider/create.ts
@@ -13929,18 +14448,24 @@ function createProvider(input) {
   const cacheRoot = input.cacheRoot ?? defaultCacheRoot(input.home ?? homedir(), platform, env);
   const engineCacheDir = join5(cacheRoot, "engine");
   const options = input.options;
-  const store = new ModelStore({
-    cacheRoot,
-    manifestPath: env.SPEECH_MODELS_MANIFEST ?? join5(input.packageRoot, "manifest", "models.json"),
-    ...options.assetsDir === void 0 ? {} : { assetsDir: options.assetsDir },
-    ...input.fetchImpl === void 0 ? {} : { fetchImpl: input.fetchImpl }
-  });
-  const sweeping = sweepStaleTemp(cacheRoot).catch(() => 0);
   let engineInfo;
   let engineError;
   let engine;
   let disposed = false;
   let probe;
+  const store = new ModelStore({
+    cacheRoot,
+    manifestPath: env.SPEECH_MODELS_MANIFEST ?? join5(input.packageRoot, "manifest", "models.json"),
+    sttModel: options.sttModel,
+    defaultSttModel: String(DEFAULTS.sttModel),
+    resolveModel: async (id) => {
+      if (engineInfo === void 0) return { ok: false, reason: "unavailable" };
+      return readAurumSttModel(engineInfo.path, id, { env, cacheDir: engineCacheDir });
+    },
+    ...options.assetsDir === void 0 ? {} : { assetsDir: options.assetsDir },
+    ...input.fetchImpl === void 0 ? {} : { fetchImpl: input.fetchImpl }
+  });
+  const sweeping = sweepStaleTemp(cacheRoot).catch(() => 0);
   const makeEngine = (info) => new SpeechEngine({
     bin: info.path,
     model: options.sttModel,
@@ -13949,7 +14474,8 @@ function createProvider(input) {
     voice: options.voice,
     maxRecordSeconds: options.maxRecordSeconds,
     env,
-    preflight: (role) => store.verifyRoles(role === "stt" ? ["stt"] : ["tts-model", "tts-voices", "tts-config"])
+    // The sidecar always starts with `--model <sttModel> --preload`, so TTS also verifies and prepares the STT model.
+    preflight: (role) => store.verifyRoles(role === "stt" ? ["stt"] : ["stt", "tts-model", "tts-voices", "tts-config"])
   });
   const resolveNow = (force = false) => {
     if (disposed) return;
@@ -14020,8 +14546,8 @@ function createProvider(input) {
     async readiness() {
       resolveNow();
       if (engineError !== void 0) {
-        const failure2 = engineFailure(engineError);
-        return { ok: false, what: failure2.what, next: failure2.next };
+        const failure3 = engineFailure(engineError);
+        return { ok: false, what: failure3.what, next: failure3.next };
       }
       if (engineInfo === void 0 || engine === void 0) {
         return {
@@ -14038,10 +14564,12 @@ function createProvider(input) {
           next: NEXT_STEPS.ENGINE_INCOMPATIBLE
         };
       }
-      const missing = await store.inspect().then((assets) => assets.filter((asset) => ["tts-model", "tts-voices", "tts-config"].includes(asset.role) && asset.state === "missing")).catch(() => void 0);
-      if (missing === void 0) {
-        return { ok: false, what: "The speech models could not be read, so there is nothing to speak with", next: NEXT_STEPS.MODEL_MISSING };
+      const inspected = await store.inspect().catch((error2) => error2 instanceof Error ? error2 : new Error("The speech models could not be read."));
+      if (inspected instanceof Error) {
+        const failure3 = engineFailure(inspected);
+        return { ok: false, what: failure3.what, next: failure3.next };
       }
+      const missing = inspected.filter((asset) => ["stt", "tts-model", "tts-voices", "tts-config"].includes(asset.role) && asset.state === "missing");
       if (missing.length > 0) {
         return {
           ok: false,
@@ -14067,6 +14595,7 @@ function createProvider(input) {
             platform,
             arch,
             store,
+            onEngineInstalled: () => resolveNow(true),
             ...input.fetchImpl === void 0 ? {} : { fetchImpl: input.fetchImpl }
           },
           signal,
@@ -14219,7 +14748,8 @@ var tui_default = Plugin.define({
       }
       toast("There is no reply to read aloud", "info");
     };
-    const readDoctor = async () => {
+    const readDoctor = async (knownFacts) => {
+      const facts = knownFacts ?? await provider.facts();
       const rules = rulesFor(manifest, options.access);
       const agents = context.data.location.agent.list(context.location) ?? [];
       return buildDoctor({
@@ -14229,11 +14759,11 @@ var tui_default = Plugin.define({
         options,
         keybind,
         hostVersion: context.app.version
-      }, await provider.facts(), unguardedAgents(agents, rules));
+      }, facts, unguardedAgents(agents, rules));
     };
     const doctorLines = async () => {
-      const answer = await readDoctor();
       const facts = await provider.facts();
+      const answer = await readDoctor(facts);
       const checks = (facts.doctor ?? []).map((check2) => `${check2.ok ? "ok" : "failed"} \xB7 ${check2.id}: ${cut(oneLine(check2.detail), 120)}`);
       return [formatDoctor(answer), ...checks].join("\n");
     };

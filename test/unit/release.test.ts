@@ -145,6 +145,46 @@ describe("the pinned Aurum release", () => {
     }
   })
 
+  test("a cancelled engine download is CANCELLED and leaves no partial or engine file", async () => {
+    const root = packageWith(dir())
+    const cacheRoot = join(root, "cache")
+    const controller = new AbortController()
+    const fetchImpl = (async (_input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+      return await new Promise<Response>((_resolve, reject) => {
+        const signal = init?.signal
+        const abort = () => reject(new DOMException("The download was aborted", "AbortError"))
+        if (signal?.aborted === true) abort()
+        else signal?.addEventListener("abort", abort, { once: true })
+        queueMicrotask(() => controller.abort())
+      })
+    }) as unknown as typeof fetch
+    try {
+      const error = await installEngine({ packageRoot: root, cacheRoot, ...ON_PINNED, signal: controller.signal, fetchImpl }).then(
+        () => undefined,
+        (cause: unknown) => cause as { code?: string },
+      )
+      expect(error?.code).toBe("CANCELLED")
+      expect(() => statSync(engineBinaryPath(cacheRoot))).toThrow()
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  test("the speech model pin names every required role with a revision and SHA-256", () => {
+    const pin = JSON.parse(readFileSync(fileURLToPath(new URL("../../manifest/models.json", import.meta.url)), "utf8")) as {
+      version: string
+      models: { role: string; file: string; url: string; sha256: string; bytes: number; revision: string }[]
+    }
+    expect(pin.version).toBe("0.0.24")
+    expect(pin.models.map((model) => model.role).sort()).toEqual(["stt", "tts-config", "tts-model", "tts-voices"])
+    for (const model of pin.models) {
+      expect(model.url.startsWith("https://huggingface.co/")).toBe(true)
+      expect(model.sha256).toMatch(/^[a-f0-9]{64}$/)
+      expect(model.revision).toMatch(/^[a-f0-9]{40}$/)
+      expect(model.bytes).toBeGreaterThan(0)
+    }
+  })
+
   test("a platform with no pinned build is UNSUPPORTED_PLATFORM, and nothing is fetched", async () => {
     const root = packageWith(dir())
     let fetched = false

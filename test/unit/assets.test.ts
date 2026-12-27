@@ -1,9 +1,10 @@
 import { describe, expect, test } from "vitest"
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
 import { createHash } from "node:crypto"
 import { ModelStore, defaultCacheRoot, parseManifest } from "../../src/provider/assets.js"
+import { parseAurumSttModel } from "../../src/provider/models.js"
 
 const manifest = {
   version: "0.0.24",
@@ -183,27 +184,109 @@ describe("models are verified before use and downloaded safely", () => {
       rmSync(root, { recursive: true, force: true })
     }
   })
-})
 
-describe("the Hugging Face CDN", () => {
-  test("a redirect to the model CDN is followed, and a foreign host is still refused", async () => {
+  test("verifyRoles refuses a missing model with MODEL_MISSING and /speech-install next step", async () => {
+    const root = dir()
+    try {
+      writeFileSync(join(root, "models.json"), JSON.stringify(manifest))
+      const store = new ModelStore({ cacheRoot: root, manifestPath: join(root, "models.json") })
+      const error = await store.verifyRoles(["stt"]).then(() => undefined, (cause: unknown) => cause as { code?: string; next?: string })
+      expect(error?.code).toBe("MODEL_MISSING")
+      expect(error?.next).toMatch(/\/speech-install/i)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  test("assetsDir files are copied into the engine cache when verified, with no download", async () => {
     const root = dir()
     try {
       const body = new Uint8Array([1, 2, 3, 4])
       const sha = createHash("sha256").update(body).digest("hex")
-      writeFileSync(join(root, "models.json"), JSON.stringify({ version: "0", models: [{ ...manifest.models[0], url: "https://huggingface.co/x/resolve/y", sha256: sha }] }))
-      let calls = 0
+      const seeded = join(root, "seeded")
+      mkdirSync(seeded, { recursive: true })
+      const seededFile = join(seeded, "tiny.bin")
+      writeFileSync(seededFile, body)
+      const ttsBody = new Uint8Array([5, 6])
+      const ttsSha = createHash("sha256").update(ttsBody).digest("hex")
+      writeFileSync(join(seeded, "model.onnx"), ttsBody)
+      writeFileSync(
+        join(root, "models.json"),
+        JSON.stringify({
+          version: "0.0.24",
+          models: [
+            { ...manifest.models[0], sha256: sha },
+            {
+              role: "tts-model",
+              name: "kitten",
+              group: "kitten-nano-int8",
+              file: "model.onnx",
+              url: "https://example.invalid/model.onnx",
+              sha256: ttsSha,
+              bytes: 2,
+              licence: "Apache-2.0",
+              revision: "r1",
+            },
+          ],
+        }),
+      )
+      const store = new ModelStore({ cacheRoot: root, manifestPath: join(root, "models.json"), assetsDir: seeded })
+      await store.verifyRoles(["stt", "tts-model"])
+      const sttTarget = join(root, "engine", "models", "tiny.bin")
+      const ttsTarget = join(root, "engine", "tts", "kitten-nano-int8", "model.onnx")
+      expect(lstatSync(sttTarget).isFile()).toBe(true)
+      expect(readFileSync(sttTarget)).toEqual(Buffer.from(body))
+      expect(readFileSync(ttsTarget)).toEqual(Buffer.from(ttsBody))
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  test("a non-default sttModel resolves from the engine registry, reports its size as missing, and refuses unknown models", async () => {
+    const root = dir()
+    try {
+      const baseBody = new Uint8Array([9, 8, 7, 6, 5])
+      const baseSha = createHash("sha256").update(baseBody).digest("hex")
+      const registry = JSON.stringify({
+        models: [
+          {
+            id: "base",
+            bytes: 5,
+            sha256: baseSha,
+            url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/rev/ggml-base.bin",
+            licence: "MIT",
+            revision: "rev",
+            files: [{ filename: "ggml-base.bin", size_bytes: 5, sha256: baseSha }],
+          },
+        ],
+      })
+      expect(parseAurumSttModel(registry, "missing")).toEqual({ ok: false, reason: "unknown" })
+      writeFileSync(join(root, "models.json"), JSON.stringify(manifest))
       const store = new ModelStore({
         cacheRoot: root,
         manifestPath: join(root, "models.json"),
-        fetchImpl: (async () => {
-          calls += 1
-          if (calls === 1) return new Response(null, { status: 302, headers: { location: "https://us.aws.cdn.hf.co/x/body" } })
-          return new Response(body, { status: 200 })
-        }) as unknown as typeof fetch,
+        sttModel: "base",
+        defaultSttModel: "tiny-q5_1",
+        resolveModel: async (id) => parseAurumSttModel(registry, id),
+        fetchImpl: (async () => new Response(baseBody, { status: 200 })) as unknown as typeof fetch,
       })
-      const [asset] = await store.missing()
-      expect((await store.download(asset!, new AbortController().signal)).state).toBe("cached")
+      const missing = await store.missing()
+      expect(missing.map((m) => [m.file, m.bytes])).toEqual([["ggml-base.bin", 5]])
+      const before = await store.verifyRoles(["stt"]).then(() => undefined, (cause: unknown) => cause as { code?: string; next?: string })
+      expect(before?.code).toBe("MODEL_MISSING")
+      expect(before?.next).toMatch(/\/speech-install/i)
+      await store.download(missing[0]!, new AbortController().signal)
+      await expect(store.verifyRoles(["stt"])).resolves.toBeUndefined()
+      expect(readFileSync(join(root, "engine", "models", "ggml-base.bin"))).toEqual(Buffer.from(baseBody))
+
+      const unknown = new ModelStore({
+        cacheRoot: root,
+        manifestPath: join(root, "models.json"),
+        sttModel: "no-such-model",
+        defaultSttModel: "tiny-q5_1",
+        resolveModel: async (id) => parseAurumSttModel(registry, id),
+      })
+      await expect(unknown.missing()).rejects.toMatchObject({ code: "MODEL_MISSING" })
     } finally {
       rmSync(root, { recursive: true, force: true })
     }

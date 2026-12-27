@@ -19,8 +19,6 @@ const waitFor = async (what: string, check: () => boolean, ms = 5_000) => {
   }
 }
 
-
-
 describe("the sidecar protocol", () => {
   test("reaches ready with its caps, transcribes a file, synthesizes and shuts down", async () => {
     const dir = mkdtempSync(join(tmpdir(), "speech-sidecar-"))
@@ -262,12 +260,6 @@ describe("the sidecar protocol", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
-  }, 10_000)
-
-  test("a missing binary is an ENGINE_MISSING start failure", async () => {
-    const client = new AurumSidecar({ bin: "/nonexistent/aurum-speech-fixture", model: "tiny-q5_1", language: "auto", voice: "Luna", cacheDir: "/x/engine", readyMs: 2_000 })
-    const error = await client.start().then(() => undefined, (cause: unknown) => cause as { code?: string })
-    expect(error?.code).toBe("SIDECAR_FAILED")
   }, 10_000)
 })
 

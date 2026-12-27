@@ -39,7 +39,7 @@ export function buildStatus(input: StatusInput, facts: EngineFacts, unguarded: U
 export function statusHandler(input: StatusInput): MethodHandler {
   return {
     description:
-      "Read the speech plugin's state, its host range and its (empty) account list. Use doctor for the engine, models and microphone facts.",
+      "Read the speech plugin's contract status: name, version, host range, state, empty accounts and one next step. Takes no input. Use doctor for engine, model, microphone and device facts. Not for ElevenLabs, Plaud or Utilities speech.",
     input: { type: "object", properties: {}, additionalProperties: false },
     output: STATUS_SCHEMA,
     async run(_raw, call) {

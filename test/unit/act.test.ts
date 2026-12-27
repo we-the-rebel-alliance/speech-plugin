@@ -32,13 +32,20 @@ const call = (): MethodCall =>
     door: "tool",
   }) as unknown as MethodCall
 
-/** A provider whose engine plays the fixture WAV, so the commit runs without a speaker or a real engine. */
-function provider(): Provider {
+/** A provider whose stub engine records each call, so tests prove previews have no effect and commits run once. */
+function provider(effects: string[] = []): Provider {
   return {
     engine: {
-      synthesize: async (text: string) => ({ path: "/tmp/speech.wav", spoken: text, durationMs: 1_500, voice: "Luna" }),
-      play: async () => undefined,
-      release: async () => undefined,
+      synthesize: async (text: string) => {
+        effects.push(`synthesize:${text}`)
+        return { path: "/tmp/speech.wav", spoken: text, durationMs: 1_500, voice: "Luna" }
+      },
+      play: async (path: string) => {
+        effects.push(`play:${path}`)
+      },
+      release: async (path: string) => {
+        effects.push(`release:${path}`)
+      },
     } as unknown as Provider["engine"],
     installRequest: async () => ({ files: [], bytes: 0, hosts: [], engine: false }),
     install: async () => ({ downloaded: [], bytes: 0 }),
@@ -55,8 +62,8 @@ const PLAN_FIELDS = ["method", "output", "reaches", "changes", "cost", "trust"] 
  * The contract's `act` host over the real handler table. A preview gets the register's `{ planId, method, output, … }`
  * answer; a commit runs the handler with the plan its own preview stored and answers the handler's `{ output, trust }`.
  */
-function actHost(): ActHost {
-  const table = createHandlers({ provider: provider(), manifest: pkg.capabilities, version: pkg.version, options, keybind: "ctrl+space", hostVersion: "2.6.4" })
+function actHost(effects: string[] = []): ActHost {
+  const table = createHandlers({ provider: provider(effects), manifest: pkg.capabilities, version: pkg.version, options, keybind: "ctrl+space", hostVersion: "2.6.7" })
   const plans = new Map<string, unknown>()
   let next = 0
   return {
@@ -89,8 +96,9 @@ const commit = (host: ActHost, planId: string, confirmation: string): Promise<Ac
   act(host, { installed, action: ACTION, grant, consumer: CONSUMER, phase: "commit", planId, grantToken: confirmation })
 
 describe("the speech.speak action through the contract's act", () => {
-  test("the preview answers the text and voice a person confirms, and explains the one change", async () => {
-    const outcome = await preview(actHost(), { text: "hello" })
+  test("the preview answers the text and voice a person confirms, explains the one change, and has no effect", async () => {
+    const effects: string[] = []
+    const outcome = await preview(actHost(effects), { text: "hello" })
     expect(outcome.ok).toBe(true)
     if (!outcome.ok || outcome.phase !== "preview") return
     expect(outcome.preview.method).toBe("speak")
@@ -99,18 +107,59 @@ describe("the speech.speak action through the contract's act", () => {
     expect(outcome.preview.trust).toBe("untrusted")
     expect(typeof outcome.preview.planId).toBe("string")
     expect(outcome.preview.planId).not.toBe("")
+    expect(effects).toEqual([])
   })
 
   test("the commit answers the same text and voice, that it played, and its length, as the action's output", async () => {
-    const host = actHost()
+    const effects: string[] = []
+    const host = actHost(effects)
     const planned = await preview(host, { text: "hello" })
     expect(planned.ok).toBe(true)
     if (!planned.ok || planned.phase !== "preview") return
-    const committed = await commit(host, planned.preview.planId, "not-a-real-grant")
+    expect(effects).toEqual([])
+    const committed = await commit(host, planned.preview.planId, "synthetic-action-grant")
     expect(committed.ok).toBe(true)
     if (!committed.ok || committed.phase !== "commit") return
     expect(committed.result.output).toEqual({ text: "hello", voice: "Luna", played: true, seconds: 1.5 })
     expect(committed.result.trust).toBe("untrusted")
+    expect(effects).toEqual(["synthesize:hello", "play:/tmp/speech.wav", "release:/tmp/speech.wav"])
+  })
+
+  test("a commit with an empty confirmation token is GRANT_INVALID before any effect", async () => {
+    const effects: string[] = []
+    const host = actHost(effects)
+    const planned = await preview(host, { text: "hello" })
+    expect(planned.ok).toBe(true)
+    if (!planned.ok || planned.phase !== "preview") return
+    const refused = await commit(host, planned.preview.planId, "")
+    expect(refused.ok).toBe(false)
+    if (refused.ok) return
+    expect(refused.failure.code).toBe("GRANT_INVALID")
+    expect(effects).toEqual([])
+  })
+
+  test("a file path is not action input, so an export or file-transcription attempt is refused", async () => {
+    const effects: string[] = []
+    for (const input of [{ text: "hello", file: "/tmp/audio.wav" }, { path: "/tmp/audio.wav" }, { text: "hello", output: "/tmp/out.wav" }]) {
+      const outcome = await preview(actHost(effects), input)
+      expect(outcome.ok).toBe(false)
+      if (outcome.ok) continue
+      expect(outcome.failure.code).toBe("SCHEMA_VIOLATION")
+    }
+    expect(effects).toEqual([])
+  })
+
+  test("the action declares its complete v2 metadata and local-only effects", () => {
+    const action = pkg.capabilities.actions.find((entry) => entry.id === ACTION)
+    expect(action).toMatchObject({
+      title: "Speak aloud",
+      description: "Read the planned text aloud on this machine with the local voice.",
+      reversible: false,
+      effects: ["local"],
+    })
+    expect(action?.undo).toBeUndefined()
+    expect(action?.effects).toEqual(["local"])
+    expect(action?.effects.includes("irreversible")).toBe(false)
   })
 
   test("a preview of no text is refused before any handler answers", async () => {
@@ -122,7 +171,7 @@ describe("the speech.speak action through the contract's act", () => {
 
   test("the declared output, the preview's output and the commit's output are one shape", async () => {
     const declared = pkg.capabilities.actions.find((action) => action.id === ACTION)?.output as Record<string, unknown>
-    const table = createHandlers({ provider: provider(), manifest: pkg.capabilities, version: pkg.version, options, keybind: "ctrl+space", hostVersion: "2.6.4" })
+    const table = createHandlers({ provider: provider(), manifest: pkg.capabilities, version: pkg.version, options, keybind: "ctrl+space", hostVersion: "2.6.7" })
     // The action's output is the `output` of both the preview's answer and the commit's answer, so `act` checks one
     // schema for both. A property here that one answer omits must be optional in the declaration.
     const previewOutput = ((table["plan_speak"]!.output as Record<string, unknown>)["properties"] as Record<string, Record<string, unknown>>)["output"]

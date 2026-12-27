@@ -12,12 +12,9 @@ interface Speech {
 
 function harness() {
   const calls: string[] = []
-  const states: string[] = []
   let resolveSynth: ((speech: Speech) => void) | undefined
-  let rejectSynth: ((error: unknown) => void) | undefined
-  const synthesized = new Promise<Speech>((resolve, reject) => {
+  const synthesized = new Promise<Speech>((resolve) => {
     resolveSynth = resolve
-    rejectSynth = reject
   })
   const engine = {
     synthesize: async () => synthesized,
@@ -40,16 +37,14 @@ function harness() {
     submit: async () => undefined,
     review: async (text: string) => text,
     toast: () => undefined,
-    status: (phase: string) => void states.push(phase),
+    status: () => undefined,
     submitMode: () => "send" as const,
     record: () => undefined,
   }
   return {
     flow: new DictationFlow(host as never),
     calls,
-    states,
     resolveSynth: (speech: Speech) => resolveSynth!(speech),
-    rejectSynth: (error: unknown) => rejectSynth!(error),
   }
 }
 

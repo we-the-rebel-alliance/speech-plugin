@@ -2,7 +2,8 @@
 
 ## What you need
 
-- OpenCode `>=2.5.1 <2.7.0`, tested on 2.6.4.
+- OpenCode `2.6.7`. Another version is not refused: the plugin starts and `status` reports it as untested; only a
+  missing required host function is refused, naming it. `allowUntestedHost` is accepted and has no effect.
 - macOS on Apple silicon, or Linux on x64 or arm64.
 - On Linux, glibc 2.39 or newer (Ubuntu 24.04, Debian 13) and the ALSA runtime: `libasound2`, or `libasound2t64` on
   Ubuntu 24.04.
@@ -14,11 +15,11 @@ runs `/speech-install` or the window's install.
 ## Add the plugin
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.8
+opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta
 opencode reload
 ```
 
-The tag is the release you install, and `v0.0.8` is the latest release. The built entries are committed, so the
+`v0.0.0-beta` is a beta release for OpenCode 2.6.7. The built entries are committed, so the
 install needs no build step.
 
 ## Download the engine and models
@@ -32,7 +33,7 @@ names the folder on each platform, and how to point the plugin at a pre-seeded m
 
 ## Check it
 
-`/speech-status` prints the status model: the engine, the model cache, the microphone and the one next step. `/speech`
+`/speech-status` prints the doctor report: the engine, the model cache, the microphone and the one next step. `/speech`
 opens the window over the same facts, and `doctor` is the full report behind both. The window's keys are `r` to
 refresh, `i` to install, `d` for the doctor, `s` for the submit mode, `a` for auto-speak and `c` to clear the
 transcript history.

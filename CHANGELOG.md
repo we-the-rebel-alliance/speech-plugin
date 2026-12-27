@@ -1,9 +1,38 @@
 # Changelog
 
-**Pending changes**
+## [0.0.0-beta] - 2026-12-27
 
-- Move the `@we-the-rebel-alliance/plugin-contract` pin from tag `v0.10.0` (commit `2b82d278d07186852382fba26b51f974f3529466`) to the prerelease tag `v0.0.0-beta` (commit `06404083bb6a9f201e05c95410afefcbee0ca570`), and record it as version `0.0.0-beta` in `NOTICE`, `README.md` and `docs/reference/contract.md`. `dist/` is rebuilt against it. The plugin's own version does not change.
-- The contract pin assertion accepts a tag that carries a prerelease suffix, so a pin such as `v0.0.0-beta` passes the check that `package.json`, the lockfile and the pages name the same tag and commit.
+- **Contract:** moves to `plugin-contract` v0.0.0-beta.1, commit `db6f0b6c3d407022e0ec8527df9063589a33fc10`.
+- Bump the beta host baseline from stock OpenCode `2.6.6` to `2.6.7` (released 2026-12-22): manifest `host.opencode`
+  and the `@opencode/plugin` and `@opencode/sdk` dev pins move to exact `2.6.7` with `tested: []`, and `@opencode/pty`
+  stays `0.6.1`.
+- Remove dead code and duplicate tests, tighten the four tool descriptions and the namespace within 300 characters
+  with explicit routing boundaries against ElevenLabs, Plaud and Utilities speech, sharpen the `speech` skill and refresh
+  the docs, fixtures and bundles to match the code and manifest.
+- Prepare the v2 beta on exact OpenCode `2.6.6`: manifest `capabilities.version` 2, `host.opencode` `2.6.6`
+  with `tested: []`, `@opencode/plugin` and `@opencode/sdk` at `2.6.6`, the action field as `effects: ["local"]`, and
+  the presentation sidecar at v1. `allowUntestedHost` has no effect: another release starts and is reported as untested.
+- Move the `@we-the-rebel-alliance/plugin-contract` pin from tag `v0.10.0` (commit `2b82d278d07186852382fba26b51f974f3529466`) to the prerelease tag `v0.0.0-beta` (commit `78e3b630da527a181959529001963477ddd046ba`), and record it as version `0.0.0-beta` in `NOTICE`, `README.md` and `docs/reference/contract.md`. `dist/` is rebuilt against the v2 interface.
+- Strengthen the synthetic engine tests: effect-free preview, approved local playback through the embedded 2.6.6 host,
+  refusal with a valid plan over RPC, replay without a second effect, cancellation before and during playback, model and
+  native pin checks, declined install, and file input refusal. No microphone, speaker, provider call or real engine is
+  used.
+- Refresh the skill, README, docs and generated sections for truthful local scope: no accounts or sign-in, no file
+  transcription, no transcript or audio export, and no cloud speech.
+- Add a test-only typed fifth dependency to `registerForHost` for the synthetic register/act tests: public keys,
+  audience, single-use store and optional clock come only from that test dependency, never from a host context symbol,
+  user options or a plugin-generated key. Production `src/index.ts` passes none and claims no host-supplied injection;
+  grant commits fail closed with `GRANT_INVALID`. Add synthetic actual register/act path tests for granted, denied, stale
+  plan, manifest and consent, single-use, failed-plan and status behaviour.
+- Harden engine and model downloads with shared manual redirect checks: at most three hops, HTTPS only, credentials
+  omitted with no ambient auth transfer, no non-default ports and exact pinned hosts. A pinned GitHub Release asset URL
+  may follow only the exact canonical hosts `objects.githubusercontent.com` and `release-assets.githubusercontent.com`,
+  and a model pinned at `huggingface.co` may follow `hf.co`; missing locations, downgrades, lookalikes and other wrong
+  origins are refused, and the immutable SHA-256 check runs after any redirect. Pin the manifest egress list to those
+  two exact GitHub CDN hosts instead of a wildcard. Add focused offline synthetic tests.
+- Run the CI install test on exact OpenCode `2.6.7`, matching the manifest.
+- Clarify privacy copy: audio, temporary recordings and opt-in transcript history stay local, while dictated text
+  submitted into a session prompt can reach that session's model provider.
 
 ## [0.0.8] - 2026-12-20
 

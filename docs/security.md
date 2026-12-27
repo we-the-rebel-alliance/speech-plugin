@@ -9,13 +9,19 @@ pinned models from the hosts `manifest/models.json` names.
 Nothing but an install request. `/speech-install` (or the window's install) asks once, naming the files, the size and the
 hosts, and then downloads:
 
-- the engine from the upstream Aurum release, verified by size and SHA-256 against `manifest/aurum.json`;
+- the engine from the upstream Aurum release, following at most three redirects, verified by size and SHA-256 against
+  `manifest/aurum.json`;
 - each model from the host its pin names, following at most three redirects, verified by size and SHA-256
   against `manifest/models.json`, then hashed again in place before the engine reads it.
 
-A redirect is followed only to the pinned host, or, for a model pinned at `huggingface.co`, to its own CDN under
-`hf.co`, because that host serves the model bytes from there. A redirect anywhere else is refused. A digest mismatch
-discards the file and reports it; it is never run.
+Downloads use manual redirects with credentials omitted, no referrer transfer and no ambient authentication. Every
+redirect target must be HTTPS, carry no credentials, use no non-default port and match the pinned host exactly. A model
+pinned at `huggingface.co` may also follow its own CDN under `hf.co`, because that host serves the model bytes from
+there. A pinned GitHub Release asset URL (`https://github.com/<owner>/<repo>/releases/download/<tag>/<asset>`) may also
+follow only the exact canonical GitHub release CDN hosts `objects.githubusercontent.com` and
+`release-assets.githubusercontent.com`; other `githubusercontent.com` hosts and lookalikes are refused. A missing
+location, wrong origin, downgrade, credential, non-default port or extra hop is refused. A digest mismatch after any
+redirect discards the file and reports it; it is never run.
 
 ## What is stored
 
@@ -25,13 +31,20 @@ discards the file and reports it; it is never run.
   `<cache>/tmp/<pid>-*` folders whose owning process has exited, so crashed hosts leave no raw microphone WAVs behind.
 - The last 20 transcripts, as text only, when `keepTranscripts: true`; they live in OpenCode's plugin storage for this
   plugin and are cleared with `c` in `/speech`. Audio is never kept.
+- Action previews and their results in `opencode/plugin-data/speech/execution.sqlite` inside the person's data folder
+  (`$XDG_DATA_HOME`, otherwise `~/.local/share`), readable only by that account. It holds the whole preview, with the
+  spoken text and voice and whatever the question shortens, and no sign-in token or key. A plan can be committed for 15
+  minutes, including after a restart, and the commit asks as always; an uncommitted preview is deleted at the next
+  preview after its 15 minutes, but a restart or a late commit attempt can keep it for seven more days, finished ones go
+  after seven days, and records with an unknown outcome stay so nothing runs twice.
 
 ## Redaction
 
 Every error, status line and doctor field that can carry external text is reduced to one line and screened: control and
 bidi characters removed, URL credentials/query/fragment removed, bearer/basic values, `key=value` secrets, JWTs,
-vendor-prefixed keys and long key-shaped runs replaced, and the line cut to 160 characters. Device names and local
-paths are kept in `doctor` because they are the person's own machine; a token is never printed.
+vendor-prefixed keys and long key-shaped runs replaced. Reasons are cut to 160 characters, next steps to 200 and device
+names to 120. Device names and local paths are kept in `doctor` because they are the person's own machine; a token is
+never printed.
 
 `status` carries no local path and no device name: it is the contract's closed shape.
 
@@ -42,11 +55,25 @@ each agent's base allow, so a later rule of the person's wins. `speak` asks unde
 `read-only`; `status`, `doctor` and `plan_speak` always run. An agent that lacks the generated rules is named in
 `status` and never patched.
 
-`speech.speak` is the one declared action, with effect `local`. `plan_speak` is its preview and writes nothing; `speak`
-is class `write` and commits the plan. Over RPC (door 3) the commit needs one of the contract's two confirmations: an
-answered permission ask in a session, or a host-signed action grant; an allow rule alone is refused with
-`PERMISSION_DENIED`. A person's `/speech-install` is their own command: it asks through the permission gate, naming the
-hosts and the size, before anything is fetched.
+`speech.speak` is the one declared action, with `effects: ["local"]` and `reversible: false`. It plays text aloud on
+this machine and exports no file; the plugin has no file input, no transcript export and no file transcription route.
+`plan_speak` is its preview and speaks nothing; `speak` is class `write` and commits the plan. Over RPC (door 3) the
+commit needs one of the contract's two confirmations: an answered permission ask in a session, or a host-signed action
+grant; an allow rule alone is refused with `PERMISSION_DENIED`. A person's `/speech-install` is their own command: it
+asks through the permission gate, naming the hosts and the size, before anything is fetched, and a declined ask writes
+nothing. A cancelled playback is refused and releases its temporary WAV; it is never reported as played.
+
+## Action grants and the provisional approval seam
+
+The kit's grant verifier and single-use store are not wired in production yet. `registerForHost` accepts a fifth,
+test-only typed `HostRegistrationDependencies` argument so the synthetic register/act tests can exercise the kit seam;
+`src/index.ts` passes four arguments and supplies no authority. The test dependency carries a host-shaped audience,
+public Ed25519 keys, durable `consume` store and optional scope and clock. The plugin generates no key, exposes no grant
+option, reads no authority from context properties, user options, environment variables or credentials, and copies no
+verification logic: the kit's `register` verifies the grant and the suite's store spends it once. Private key material
+and malformed or mismatched test values are rejected.
+
+In production, grant commits fail closed and answer `GRANT_INVALID`, while the permission ask path remains available.
 
 ## Reporting
 

@@ -40,11 +40,13 @@ downloads them again.
 
 `/speech-install`, or the window's install with `i`, asks once and names the files, the total size and the hosts. Then it
 downloads the engine from the upstream Aurum release and each model from the host its pin names, following at most
-three redirects (a model pinned at `huggingface.co` may follow one to its own CDN under `hf.co`). A redirect anywhere
-else is refused. Every file is checked against its size
-and SHA-256, and a mismatch is discarded and reported; it never runs. Installs serialise on a lock file. Once an
-install completes, the provider refreshes its engine resolution lazily so `speak`, `doctor` and TUI dictation work
-immediately without reloading OpenCode.
+three manual HTTPS redirects with credentials omitted and no credentials or non-default ports in any URL. Every redirect
+must stay on the exact pinned host. A pinned GitHub Release asset URL may also follow only the exact canonical GitHub
+release CDN hosts `objects.githubusercontent.com` and `release-assets.githubusercontent.com`, and a model pinned at
+`huggingface.co` may follow one to its own CDN under `hf.co`. A redirect anywhere else is refused. Every file is checked
+against its size and SHA-256 after any redirect, and a mismatch is discarded and reported; it never runs. Model
+downloads serialise on a lock file. After an install, or when another process installs into the cache, the provider
+re-resolves the engine so `speak`, `doctor` and TUI dictation work without reloading OpenCode.
 
 The `plan_speak` preview reads the same facts: it refuses with `UNAVAILABLE` and this install step when the engine or a
 text-to-speech model is missing, so an agent never previews a speak that only fails at the commit. Nothing installs by

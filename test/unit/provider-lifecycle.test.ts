@@ -85,7 +85,7 @@ describe("fresh install without reload (VP-1)", () => {
     if (!parsed.ok) throw new Error("defaults must parse")
     const fetchImpl = (async () => new Response(binary, { status: 200 })) as unknown as typeof fetch
     const provider = createProvider({ packageRoot, cacheRoot, options: parsed.options, env: {}, fetchImpl })
-    const handlers = createHandlers({ provider, manifest, version: "0.0.0", options: parsed.options, keybind: "ctrl+space", hostVersion: "2.6.4" })
+    const handlers = createHandlers({ provider, manifest, version: "0.0.0", options: parsed.options, keybind: "ctrl+space", hostVersion: "2.6.7" })
 
     try {
       expect(provider.engine).toBeUndefined()
@@ -123,6 +123,70 @@ describe("fresh install without reload (VP-1)", () => {
       const planned = await handlers.plan_speak.run({ text: "hello" }, call())
       const spoken = await handlers.speak.run({ planId: "plan_1" }, call(planned))
       expect(spoken).toEqual({ output: { text: "hello", voice: "Luna", played: true, seconds: 1.2 }, trust: "untrusted" })
+    } finally {
+      await provider.dispose()
+    }
+  }, 20_000)
+
+  test("a missing model refuses before spawning the engine, and a custom sttModel enters installRequest with its size", async () => {
+    const key = platformKey(process.platform, process.arch)
+    if (key === undefined) throw new Error(`unsupported test platform ${process.platform}-${process.arch}`)
+    const packageRoot = join(dir, "custom-stt-pkg")
+    const cacheRoot = join(dir, "custom-stt-cache")
+    mkdirSync(join(packageRoot, "manifest"), { recursive: true })
+    const log = join(dir, "custom-stt-spawn.log")
+    const baseBody = Buffer.from("synthetic base model")
+    const baseSha = createHash("sha256").update(baseBody).digest("hex")
+    const script = [
+      "#!/bin/sh",
+      `if [ "$1" = "models" ]; then printf '%s' '${JSON.stringify({
+        models: [{ id: "base", bytes: baseBody.byteLength, sha256: baseSha, url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/rev/ggml-base.bin", licence: "MIT", revision: "rev", files: [{ filename: "ggml-base.bin", size_bytes: baseBody.byteLength, sha256: baseSha }] }],
+      })}'; exit 0; fi`,
+      `if [ "$1" = "converse" ]; then echo spawned >> ${JSON.stringify(log)}; fi`,
+      `exec ${JSON.stringify(process.execPath)} ${JSON.stringify(FAKE)} "$@"`,
+    ].join("\n")
+    const binary = Buffer.from(`${script}\n`)
+    const sha256 = createHash("sha256").update(binary).digest("hex")
+    writeFileSync(
+      join(packageRoot, "manifest", "aurum.json"),
+      JSON.stringify({
+        version: "0.0.24",
+        tag: "v0.0.24",
+        commit: "a".repeat(40),
+        source: "https://github.com/example/aurum/releases/tag/v0.0.24",
+        licence: "MIT",
+        assets: { [key]: { name: `aurum-${key}`, url: `https://github.com/example/aurum/releases/download/v0.0.24/aurum-${key}`, sha256, bytes: binary.byteLength } },
+      }),
+    )
+    const tinyBody = Buffer.from("tiny")
+    writeFileSync(
+      join(packageRoot, "manifest", "models.json"),
+      JSON.stringify({
+        version: "0.0.24",
+        models: [{ role: "stt", name: "tiny-q5_1", file: "ggml-tiny-q5_1.bin", url: "https://example.invalid/ggml-tiny-q5_1.bin", sha256: createHash("sha256").update(tinyBody).digest("hex"), bytes: tinyBody.byteLength, licence: "MIT", revision: "rev" }],
+      }),
+    )
+    const parsed = parseOptions({ sttModel: "base" })
+    if (!parsed.ok) throw new Error("custom sttModel must parse")
+    const release = readRelease(packageRoot)
+    if (release === undefined) throw new Error("expected a valid release pin")
+    const target = cachePath({ manifest: release, key, cacheRoot })
+    mkdirSync(dirname(target), { recursive: true })
+    writeFileSync(target, binary)
+    chmodSync(target, 0o755)
+    const provider = createProvider({ packageRoot, cacheRoot, options: parsed.options, env: {} })
+    try {
+      const request = await provider.installRequest()
+      expect(request.files).toEqual(["ggml-base.bin"])
+      expect(request.bytes).toBe(baseBody.byteLength)
+      expect(request.hosts).toEqual(["huggingface.co"])
+      const ready = await provider.readiness()
+      expect(ready.ok).toBe(false)
+      expect(ready.next).toMatch(/\/speech-install/i)
+      const error = await provider.engine!.synthesize("hello").then(() => undefined, (cause: unknown) => cause as { code?: string; next?: string })
+      expect(error?.code).toBe("MODEL_MISSING")
+      expect(error?.next).toMatch(/\/speech-install/i)
+      expect(existsSync(log)).toBe(false)
     } finally {
       await provider.dispose()
     }

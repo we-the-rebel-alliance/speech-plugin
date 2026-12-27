@@ -24,7 +24,7 @@ const EXTENSIONS = new Set([".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".json
 const EXCEPT_DIRS = new Set(["test", "tests", "fixtures", "docs", "evals", "scripts", "bench", ".github", "node_modules", "build", "site", "coverage", "vendor", "references", "stub", ".git"])
 const EXCEPT_FILES = new Set(["CHANGELOG.md", "package-lock.json"])
 /** The words the platform's products own, assembled here so this file writes none of them. */
-export const BRANDS = [["jel", "ly"].join(""), ["to", "qan"].join(""), ["ru", "ne"].join("")]
+const BRANDS = [["jel", "ly"].join(""), ["to", "qan"].join(""), ["ru", "ne"].join("")]
 // A product name inside a longer identifier is still the product's name (`my_<name>_helper`, `foo<Name>`, paths).
 // The third name is also a suffix of the English verb `prune`, so it matches on a non-letter boundary or camelCase
 // boundary rather than inside lowercase English words.
@@ -45,7 +45,7 @@ export function runtimeFiles(root = ROOT) {
 }
 
 /** The product names a text writes, lower-cased, once each. A name inside a longer identifier is read too. */
-export function namesIn(text) {
+function namesIn(text) {
   const matches = [
     ...text.matchAll(PRIMARY_TOKEN),
     ...text.matchAll(SHORT_BOUNDARY_TOKEN),
@@ -89,7 +89,7 @@ export function brandFindings(files, allowed, root = ROOT, read = (file) => read
 }
 
 /** The allowlist's removal names that no longer hold: a version the tree has already reached. */
-export function removalProblems(document, current = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")).version) {
+function removalProblems(document, current = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")).version) {
   const problems = []
   for (const [task, removeIn] of Object.entries(document.removeIn ?? {})) {
     if (typeof removeIn !== "string" || removeIn === "") {

@@ -9,6 +9,7 @@ import { chmod, mkdir, open, rename, rm, stat } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { stripTraceHeaders } from "@we-the-rebel-alliance/plugin-contract/telemetry"
 import { BINARY_NAME, MODULE } from "./platform.js"
+import { isRedirectStatus, permittedDownloadUrl, REDIRECT_LIMIT } from "./redirect.js"
 
 export type NativeCode =
   | "NATIVE_MANIFEST_INVALID"
@@ -102,6 +103,8 @@ const webUrl = (value: unknown, field: string): string => {
     }
   })()
   if (parsed.protocol !== "https:") invalid(`has a non-HTTPS URL in ${field}`)
+  if (parsed.username !== "" || parsed.password !== "") invalid(`has credentials in the URL in ${field}`)
+  if (parsed.port !== "") invalid(`has a non-default port in the URL in ${field}`)
   return value as string
 }
 
@@ -133,7 +136,7 @@ function entryFor(options: Pick<NativeOptions, "manifest" | "key">): NativeAsset
     throw new NativeError(
       "NATIVE_UNSUPPORTED_PLATFORM",
       `the pin has no ${options.key} engine`,
-      "Set the plugin's binary path option to an executable of the pinned version, or use a supported platform.",
+      "Set the aurumPath option to an executable of the pinned version, or use a supported platform.",
     )
   }
   return entry
@@ -168,14 +171,14 @@ async function verifiedFile(path: string, expected: { bytes: number; sha256: str
 function fail(code: NativeCode, what: string): never {
   const next: Record<NativeCode, string> = {
     NATIVE_MANIFEST_INVALID: "Reinstall the plugin from a copy whose manifest/aurum.json is valid.",
-    NATIVE_UNSUPPORTED_PLATFORM: "Set the plugin's binary path option to an executable of the pinned version, or use a supported platform.",
-    NATIVE_NETWORK: "Check the network or proxy, then call the tool again.",
+    NATIVE_UNSUPPORTED_PLATFORM: "Set the aurumPath option to an executable of the pinned version, or use a supported platform.",
+    NATIVE_NETWORK: "Check the network or proxy, then run /speech-install again.",
     NATIVE_NOT_FOUND: "The pinned upstream release is missing this file. Report it; do not retry.",
-    NATIVE_HASH_MISMATCH: "The download was discarded. Call the tool again; if it persists, report that the upstream asset does not match its pin.",
-    NATIVE_SIZE_MISMATCH: "Call the tool again; if it persists, report that the upstream asset does not match its pin.",
-    NATIVE_STALLED: "Call the tool again.",
-    NATIVE_CANCELLED: "Call the tool again if you still need the result.",
-    NATIVE_WRITE_FAILED: "Check that the plugin's cache folder is writable, then call the tool again.",
+    NATIVE_HASH_MISMATCH: "The download was discarded. Run /speech-install again; if it persists, report that the upstream asset does not match its pin.",
+    NATIVE_SIZE_MISMATCH: "Run /speech-install again; if it persists, report that the upstream asset does not match its pin.",
+    NATIVE_STALLED: "Run /speech-install again.",
+    NATIVE_CANCELLED: "Run /speech-install again if you still need it.",
+    NATIVE_WRITE_FAILED: "Check that the plugin's cache folder is writable, then run /speech-install again.",
   }
   throw new NativeError(code, what, next[code])
 }
@@ -222,9 +225,42 @@ async function download(options: NativeOptions, entry: NativeAsset, path: string
     if (options.signal?.aborted) fail("NATIVE_CANCELLED", `the download of ${entry.name} was cancelled`)
     fail("NATIVE_NETWORK", `the download of ${entry.name} failed (${(error as Error).message})`)
   }
+  const pinned = new URL(entry.url)
+  if (!permittedDownloadUrl(pinned, pinned)) {
+    fail("NATIVE_MANIFEST_INVALID", `the download address for ${entry.name} is not a permitted HTTPS address`)
+  }
+  const get = async (url: URL): Promise<Response> =>
+    await (options.fetchImpl ?? fetch)(url, {
+      headers: stripTraceHeaders(),
+      signal: request,
+      redirect: "manual",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+    }).catch(failure)
   let handle: Awaited<ReturnType<typeof open>> | undefined
   try {
-    const response = await (options.fetchImpl ?? fetch)(entry.url, { headers: stripTraceHeaders(), signal: request, redirect: "follow" }).catch(failure)
+    let url = pinned
+    let response: Response
+    for (let hop = 0; ; hop += 1) {
+      reset()
+      response = await get(url)
+      if (!isRedirectStatus(response.status)) break
+      await response.body?.cancel().catch(() => undefined)
+      if (hop >= REDIRECT_LIMIT) fail("NATIVE_NETWORK", `the download of ${entry.name} was redirected too many times`)
+      const location = response.headers.get("location")
+      if (location === null) fail("NATIVE_NETWORK", `the download of ${entry.name} was redirected without a location`)
+      const next = (() => {
+        try {
+          return new URL(location, url)
+        } catch {
+          return fail("NATIVE_NETWORK", `the download of ${entry.name} was redirected to an invalid address`)
+        }
+      })()
+      if (!permittedDownloadUrl(pinned, next)) {
+        fail("NATIVE_NETWORK", `the download of ${entry.name} was redirected away from ${pinned.host}, so it was refused`)
+      }
+      url = next
+    }
     if (response.status === 404) fail("NATIVE_NOT_FOUND", `${entry.name} is not at the pinned upstream address`)
     if (!response.ok || response.body === null) fail("NATIVE_NETWORK", `the download of ${entry.name} returned HTTP ${response.status}`)
     handle = await open(path, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o600)

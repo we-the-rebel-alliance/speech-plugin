@@ -8,7 +8,7 @@ import type { Provider } from "../../src/provider/create.js"
 const manifest = (JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { capabilities: Manifest }).capabilities
 const options = { ...(DEFAULTS as unknown as Options) }
 
-function harness(overrides: { provider?: Partial<Provider>; hooks?: Partial<CommandHooks> } = {}) {
+function harness(overrides: { provider?: Partial<Provider>; hooks?: Partial<CommandHooks>; permission?: CommandInput["permission"]["assert"] } = {}) {
   const added: { name: string; description?: string; execute: (input: { sessionID: string }) => Promise<void> }[] = []
   const posted: { text: string; description: string }[] = []
   const asserted: { sessionID: string; action: string; resources: readonly string[] }[] = []
@@ -36,9 +36,11 @@ function harness(overrides: { provider?: Partial<Provider>; hooks?: Partial<Comm
       },
     },
     permission: {
-      assert: async (request) => {
-        asserted.push({ sessionID: request.sessionID as string, action: request.action, resources: [...request.resources] })
-      },
+      assert:
+        overrides.permission ??
+        (async (request) => {
+          asserted.push({ sessionID: request.sessionID as string, action: request.action, resources: [...request.resources] })
+        }),
     },
   }
   const hooks: CommandHooks = {
@@ -47,7 +49,7 @@ function harness(overrides: { provider?: Partial<Provider>; hooks?: Partial<Comm
     version: "0.0.0",
     options,
     keybind: "ctrl+space",
-    hostVersion: "2.6.4",
+    hostVersion: "2.6.7",
     unguarded: async () => ({ ok: true, agents: [] }),
     ...overrides.hooks,
   }
@@ -84,6 +86,27 @@ describe("the server commands", () => {
     expect(h.posted[0]!.text).toContain("already installed and verified")
   })
 
+  test("/speech-install writes nothing when the person declines the ask", async () => {
+    let installed = 0
+    const h = harness({
+      provider: {
+        installRequest: async () => ({ files: ["aurum-linux-x64-gnu.gz"], bytes: 4, hosts: ["github.com"], engine: true }),
+        install: async () => {
+          installed += 1
+          return { downloaded: ["aurum-linux-x64-gnu.gz"], bytes: 4 }
+        },
+      },
+      permission: async () => {
+        throw new Error("Permission declined: the person declined speech.install")
+      },
+    })
+    await registerCommands(h.input as never, h.hooks)
+    await h.added[1]!.execute({ sessionID: "ses_1" })
+    expect(installed).toBe(0)
+    expect(h.posted[0]!.text).toContain("not approved")
+    expect(h.posted[0]!.text).toContain("nothing was downloaded")
+  })
+
   test("/speech-install asks for the hosts before it downloads", async () => {
     let installed = 0
     const h = harness({
@@ -100,5 +123,24 @@ describe("the server commands", () => {
     expect(h.asserted).toEqual([{ sessionID: "ses_1", action: "speech.install", resources: ["github.com"] }])
     expect(installed).toBe(1)
     expect(h.posted[0]!.text).toContain("Installed aurum-linux-x64-gnu.gz")
+  })
+
+  test("/speech-install tells the person when a second run is needed for remaining models", async () => {
+    let calls = 0
+    const h = harness({
+      provider: {
+        installRequest: async () => {
+          calls += 1
+          return calls === 1
+            ? { files: ["aurum-linux-x86_64"], bytes: 4, hosts: ["github.com"], engine: true }
+            : { files: ["ggml-base.bin"], bytes: 147_951_465, hosts: ["huggingface.co"], engine: false }
+        },
+        install: async () => ({ downloaded: ["aurum-linux-x86_64"], bytes: 4 }),
+      },
+    })
+    await registerCommands(h.input as never, h.hooks)
+    await h.added[1]!.execute({ sessionID: "ses_1" })
+    expect(h.posted[0]!.text).toContain("Installed aurum-linux-x86_64")
+    expect(h.posted[0]!.text).toContain("Run /speech-install again to download ggml-base.bin.")
   })
 })

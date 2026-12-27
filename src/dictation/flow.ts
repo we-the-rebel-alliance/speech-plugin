@@ -97,7 +97,6 @@ export class DictationFlow {
       return
     }
     // A cancel during "preparing" wins: the recorder never starts, and its path is released.
-    if (created === undefined) return
     if (this.cancelled(generation)) {
       await this.host.engine.release(created.path)
       this.set("idle")
@@ -157,7 +156,7 @@ export class DictationFlow {
       if (this.cancelled(generation)) return
       if (transcript.silent || transcript.text.trim() === "") {
         this.set("idle")
-        this.host.toast("No speech recognized", "warning")
+        this.host.toast("No speech recognised", "warning")
         return
       }
       const text = transcript.text.trim()

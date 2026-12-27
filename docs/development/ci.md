@@ -24,7 +24,7 @@ build and its face proof; and `brand`, the brand guard. `ci` runs with `if: alwa
 
 | Job | Runs |
 | --- | --- |
-| `plugin` | the organisation's reusable plugin CI (`@master`): its `check` gate, `docs`, `actionlint`, an OpenCode 2.6.4 `install` smoke test, and its own aggregate |
+| `plugin` | the organisation's reusable plugin CI (`@master`): its `check` gate, `docs`, `actionlint`, an `install` smoke test that installs the pushed commit in OpenCode 2.6.7, and its own aggregate |
 | `repo-check` | the organisation's repository standards check (`@master`): README header, `AGENTS.md`, CODEOWNERS, MkDocs fonts, workflow pins and house style |
 | `bun` | the three suites that need Bun: `npm run test:host`, `npm run conformance` and `npm run test:pack`, on the runner's own Bun |
 | `docs` | `mkdocs build --strict`, then the proof that the built site carries its OpenMono and Inter faces and asks no font host |
@@ -57,8 +57,7 @@ last line prints the version in use, so the log names the Bun that ran the suite
   `actions/configure-pages` and `actions/deploy-pages` trust the `boxd-public` runner's egress proxy certificate.
 - `release.yml` runs on a tag `v*` and calls `reusable-plugin-release.yml`, which checks that the tag is on `master` and
   names `package.json`'s version, takes the conformance report from the committed `dist/`, writes `SHA256SUMS` by bare
-  filename and creates a non-draft GitHub Release. It sets the same `NODE_EXTRA_CA_CERTS` for the same reason. See
-  [Release](release.md).
+  filename and creates a non-draft GitHub Release. It sets the same `NODE_EXTRA_CA_CERTS` for the same reason. See [Release](release.md).
 
 ## Pull requests
 

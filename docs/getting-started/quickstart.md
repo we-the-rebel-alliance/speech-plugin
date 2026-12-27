@@ -25,15 +25,17 @@ const plan = await tools.speech.plan_speak({ text: "Build finished." })
 await tools.speech.speak({ planId: plan.planId })
 ```
 
-`plan_speak` takes one to 5,000 characters and writes nothing. Before it answers it checks the engine and the
+`plan_speak` takes one to 5,000 characters and speaks nothing. Before it answers it checks the engine and the
 text-to-speech models, and refuses with `UNAVAILABLE` and the `/speech-install` next step when they are missing, so the
 preview never promises a speak that cannot run. `speak` synthesizes the planned text to a temporary file in the plugin
-cache, plays it and deletes the file on every path. It sends nothing to a model and keeps nothing.
+cache, plays it and deletes the file on every path. It sends nothing to a model. The sound file is deleted, while the
+preview (including the spoken text and voice) is stored locally in `execution.sqlite` (see
+[Security](../security.md#what-is-stored)).
 
 ## Ask for the status
 
-`/speech-status` prints the status model as a message, and `/speech` opens the window. Both name the engine, the models,
-the microphone and the one next step.
+`/speech-status` prints the doctor report as a message, and `/speech` opens the window. Both name the engine, the
+models, the microphone and the one next step.
 
 ## Next
 

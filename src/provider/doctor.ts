@@ -104,7 +104,6 @@ export function parseDoctor(stdout: string): readonly DoctorCheck[] | undefined 
 /** The permission the doctor reports, as the status row names it. */
 type MicrophonePermission = "authorized" | "denied" | "restricted" | "not_determined" | "unknown"
 
-/** The permission the doctor reports, as the status row names it. */
 export function microphonePermission(checks: readonly DoctorCheck[]): MicrophonePermission {
   const check = checks.find((entry) => entry.id === "microphone" || entry.id === "mic")
   if (check === undefined) return "unknown"

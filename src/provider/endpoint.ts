@@ -125,5 +125,4 @@ export class Endpointer {
     }
     return this.current
   }
-
 }

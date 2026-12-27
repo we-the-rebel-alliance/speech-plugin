@@ -150,7 +150,7 @@ export function buildDoctor(input: DoctorInput, facts: EngineFacts, unguardedAge
     host: {
       version: input.hostVersion === "" ? "unknown" : input.hostVersion,
       range: host.opencode,
-      tested: host.tested.includes(input.hostVersion),
+      tested: host.tested.some((release) => release === input.hostVersion),
     },
     state: doctorStateOf(facts, engine, input.hostVersion),
     engine: {
@@ -348,7 +348,7 @@ export function formatDoctor(answer: DoctorAnswer): string {
 export function doctorHandler(input: DoctorInput): MethodHandler {
   return {
     description:
-      "Report the local speech facts: the speech engine and its path, the model cache, the microphone and output device, the dictation key, the access level and the one next step. The engine is optional, and this reads nothing and speaks nothing.",
+      "Read local speech facts: engine path and verification, models, microphone and output device, dictation key, access level and one next step. Takes no input. Use for setup or failure checks. Not for ElevenLabs, Plaud or Utilities speech.",
     input: { type: "object", properties: {}, additionalProperties: false },
     output: DOCTOR_SCHEMA,
     async run(_raw, call) {

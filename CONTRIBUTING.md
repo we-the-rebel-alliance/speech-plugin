@@ -1,6 +1,7 @@
 # Contributing
 
-Speech is a plugin for [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) v0 and follows the
+Speech is a plugin for [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) manifest v2 and
+follows the
 [plugin standard](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/reference/plugin-standard.md). Read
 `AGENTS.md` before changing anything.
 
@@ -18,8 +19,8 @@ npm run check
 `dist/` is committed: `npm run bundle` refreshes it and CI fails when the committed bundle differs from the source.
 
 `npm run check` runs every gate in order: bundle, lint, typecheck, unit tests, the host test, the conformance recording,
-`plugin-kit check` (T0, T1 on 2.5.1, the unsupported-host refusal, docs drift, forbidden text, no bundled kit) and the
-pack test. Run the
+`plugin-kit check` (T0, T1 on `2.6.7`, untested-host reporting, docs drift, forbidden text, no bundled kit) and
+the pack test. Run the
 full check under the machine's lock when another check may be running:
 
 ```bash
@@ -48,10 +49,9 @@ and no mirror; the installed plugin's `/speech-install` reads the same pin and d
 
 - `npm run check` from a clean tree, with the counts recorded.
 - The diff against the standard: manifest completeness, one `register` call, contract-only errors, closed `status`,
-  fresh docs, skills within 400/300 characters, no pinned method, no app name.
+  fresh docs, the namespace within 300 characters and skill descriptions within 300, no pinned method, no app name.
 - `npx plugin-kit docs --check` and `npx plugin-kit record --check` when docs or the fixture changed.
 
 ## Releasing
 
-The owner cuts releases after merge: `npx plugin-kit release <version>` on a clean `master`, then push the tag; CI publishes
-the GitHub release. Do not create a tag or a release yourself.
+An annotated tag `v<version>` on a green commit of `master` starts `release.yml`. Do not create a tag or a release yourself.

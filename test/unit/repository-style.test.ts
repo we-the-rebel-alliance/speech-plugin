@@ -309,7 +309,7 @@ describe("the repository style", () => {
     expect(workflow.concurrency?.["cancel-in-progress"]).toBe("${{ github.ref != 'refs/heads/master' }}")
     const plugin = workflow.jobs?.["plugin"]
     expect(plugin?.uses).toBe("we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@master")
-    expect(plugin?.with).toEqual({ runner: "boxd-public", install: true, "opencode-version": "2.6.4" })
+    expect(plugin?.with).toEqual({ runner: "boxd-public", install: true, "opencode-version": "2.6.7" })
     const repoCheck = workflow.jobs?.["repo-check"]
     expect(repoCheck?.uses).toBe("we-the-rebel-alliance/.github/.github/workflows/reusable-repository-check.yml@master")
     expect(repoCheck?.with).toEqual({ runner: "boxd-public", kind: "plugin" })
@@ -540,7 +540,7 @@ describe("the repository style", () => {
     const manifest = (JSON.parse(read("package.json")) as {
       capabilities: {
         methods: Readonly<Record<string, { class: string; plans?: boolean; commits?: string }>>
-        actions: readonly { id: string; effect: string; preview: string; commit: string; input: unknown; output: unknown }[]
+        actions: readonly { id: string; title?: string; description?: string; reversible?: boolean; effects: readonly string[]; preview: string; commit: string; input: unknown; output: unknown }[]
       }
     }).capabilities
     const writeMethods = Object.entries(manifest.methods).filter(([, method]) => method.class !== "read").map(([name]) => name)
@@ -551,6 +551,10 @@ describe("the repository style", () => {
       expect({ action: action.id, plans: manifest.methods[action.preview]?.plans }).toEqual({ action: action.id, plans: true })
       expect({ action: action.id, commit: manifest.methods[action.commit]?.class !== "read" }).toEqual({ action: action.id, commit: true })
       expect({ action: action.id, untitled: untitled(action.input) }).toEqual({ action: action.id, untitled: [] })
+      expect({ action: action.id, title: typeof action.title === "string" && action.title.trim() !== "" }).toEqual({ action: action.id, title: true })
+      expect({ action: action.id, description: typeof action.description === "string" && action.description.trim() !== "" }).toEqual({ action: action.id, description: true })
+      expect({ action: action.id, reversible: typeof action.reversible }).toEqual({ action: action.id, reversible: "boolean" })
+      expect({ action: action.id, effects: Array.isArray(action.effects) && action.effects.length > 0 }).toEqual({ action: action.id, effects: true })
     }
   })
 

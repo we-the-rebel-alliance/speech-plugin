@@ -89,15 +89,15 @@ function plannedSpeech(plan: unknown): { readonly text: string; readonly voice: 
 const noEngine = (what: string, next: string) => new RegisterError(refusal("UNAVAILABLE", what, next))
 
 /**
- * `plan_speak`: the preview of the one `speech.speak` action (contract §8, effect `local`). It writes nothing and speaks
- * nothing: it answers the exact text and voice the commit will use, so a person confirms what will be said. It checks
- * the engine and the TTS models first, so a preview never promises a speak that cannot run and the refusal arrives
- * before a person confirms anything.
+ * `plan_speak`: the preview of the one `speech.speak` action (effect `local`). It writes nothing and speaks nothing: it
+ * answers the exact text and voice the commit will use, so a person confirms what will be said. It checks the engine
+ * and the TTS models first, so a preview never promises a speak that cannot run and the refusal arrives before a person
+ * confirms anything.
  */
 export function planSpeakHandler(input: SpeakInput): MethodHandler {
   return {
     description:
-      "Preview the speech.speak action: it writes nothing and speaks nothing. It answers the exact text and voice the commit will read aloud, so a person confirms what will be said. Then call speak with the planId it answers. It refuses with UNAVAILABLE when this machine cannot read the text aloud.",
+      "Preview speech.speak: input { text }, 1 to 5000 characters, text only with no file or output path. Writes and speaks nothing; answers exact text, voice and planId, or UNAVAILABLE when the local engine or TTS model is missing. Then call speak. Not for ElevenLabs, Plaud or Utilities speech.",
     input: PREVIEW_INPUT,
     output: PREVIEW_OUTPUT,
     async run(raw) {
@@ -124,7 +124,7 @@ export function planSpeakHandler(input: SpeakInput): MethodHandler {
 export function speakHandler(input: SpeakInput): MethodHandler {
   return {
     description:
-      "Commit a speech.speak plan: read the planned text aloud on this machine with the local voice. It takes only the planId plan_speak answered, sends nothing to a model and keeps nothing.",
+      "Commit a speech.speak plan: input { planId } from plan_speak. Reads the planned text aloud on this machine with the local voice, sends nothing to a model and keeps nothing. Use after preview only. Not for ElevenLabs, Plaud or Utilities speech.",
     input: COMMIT_INPUT,
     output: SPEAK_OUTPUT,
     async run(_raw, call) {
@@ -133,6 +133,9 @@ export function speakHandler(input: SpeakInput): MethodHandler {
         throw new RegisterError(
           refusal("PLAN_INVALID", "The voice changed since this speech was planned", "Plan the speech again, then commit the planId it answers."),
         )
+      }
+      if (call.signal.aborted) {
+        throw new RegisterError(refusal("UNAVAILABLE", "Speaking was stopped before it began", "Nothing to do."))
       }
       const engine = input.provider.engine
       if (engine === undefined) {
