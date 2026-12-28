@@ -14,7 +14,7 @@ import { Plugin } from "@opencode/plugin/tui";
 import { TextAttributes } from "@opentui/core";
 import { createSignal } from "solid-js";
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KFRO6QMO.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ZGS4E5BT.js
 var SUBJECT_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device"];
 var PSEUDONYM_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device", "ip", "ref"];
 var TRACEPARENT = /^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/;
@@ -38,14 +38,24 @@ function stripTraceHeaders(headers) {
   return result;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-RDVGWKTA.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WTH22FDZ.js
+var CREDENTIAL_KEYS = "api[_-]?key|apikey|access[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|client[_-]?secret|secret[_-]?key|private[_-]?key|passphrase|password|passwd|pwd|token|secret";
+var ASSIGNMENT = new RegExp(
+  String.raw`(?<![A-Za-z0-9])([A-Za-z0-9_.-]*?(${CREDENTIAL_KEYS}))["']?((?:[ \t]+(?:is|was))?[ \t]*[:=][ \t]*(?:\r?\n[ \t]*)?)(?:"([^"\n]*)"|'([^'\n]*)'|` + "`([^`\\n]*)`" + String.raw`|([^\s,;&]+))`,
+  "gi"
+);
+var PROSE_WORDS = new Set(
+  "a an the is are was were be been must should shall will can may not no never always every each at least most of to in on for and or with by from via see use uses used set stored managed rotated rotate required policy characters chars minimum maximum change changed expires expire reset same as one this that it its".split(" ")
+);
+
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-TQTWWZSW.js
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-BN5BMOGI.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-MECR7HOO.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -8670,7 +8680,7 @@ function preprocess(fn, schema) {
   });
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-465AIM7J.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-YQ36ZOGB.js
 var iso_exports = {};
 __export(iso_exports, {
   ZodISODate: () => ZodISODate,
@@ -9426,7 +9436,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KRVQZ75B.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-X3DDMYU7.js
 function pathText(path) {
   if (path.length === 0) return "the value";
   return path.map((part, index) => typeof part === "number" ? `[${part}]` : index === 0 ? String(part) : `.${String(part)}`).join("");
@@ -9456,17 +9466,7 @@ function validator(name, schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ETEMOAFC.js
-var CREDENTIAL_KEYS = "api[_-]?key|apikey|access[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|client[_-]?secret|secret[_-]?key|private[_-]?key|passphrase|password|passwd|pwd|token|secret";
-var ASSIGNMENT = new RegExp(
-  String.raw`(?<![A-Za-z0-9])([A-Za-z0-9_.-]*?(${CREDENTIAL_KEYS}))["']?((?:[ \t]+(?:is|was))?[ \t]*[:=][ \t]*(?:\r?\n[ \t]*)?)(?:"([^"\n]*)"|'([^'\n]*)'|` + "`([^`\\n]*)`" + String.raw`|([^\s,;&]+))`,
-  "gi"
-);
-var PROSE_WORDS = new Set(
-  "a an the is are was were be been must should shall will can may not no never always every each at least most of to in on for and or with by from via see use uses used set stored managed rotated rotate required policy characters chars minimum maximum change changed expires expire reset same as one this that it its".split(" ")
-);
-
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-J3HS4SWA.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-E3BPKO2A.js
 import { isIPv4, isIPv6 } from "node:net";
 var TIME = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(?:[Zz]|([+-])(\d{2}):(\d{2}))$/;
 var NANOS_PER_SECOND = 1000000000n;
@@ -10207,22 +10207,7 @@ var TELEMETRY_EVENT_SCHEMA = validator("telemetry.event", envelope);
 var DEFAULT_SPOOL_MAX_BYTES = 256 * 1024 * 1024;
 var SUBJECT_SET = new Set(SUBJECT_KINDS);
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-UEUGWN5L.js
-function surrogateProblem(text3) {
-  for (let index = 0; index < text3.length; index++) {
-    const unit = text3.charCodeAt(index);
-    if (unit >= 55296 && unit <= 56319) {
-      const next = text3.charCodeAt(index + 1);
-      if (!(next >= 56320 && next <= 57343)) return "holds a lone surrogate";
-      index++;
-    } else if (unit >= 56320 && unit <= 57343) {
-      return "holds a lone surrogate";
-    }
-  }
-  return void 0;
-}
-
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-3R2R42SD.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-3YTF3ZS6.js
 var MANIFEST_VERSION = 2;
 var OPENCODE_RANGE = "2.6.7";
 var TESTED_OPENCODE = OPENCODE_RANGE;
@@ -10266,10 +10251,10 @@ var SCOPE_KEY_KINDS = ["set", "scalar", "opaque"];
 var DETAIL_FIELDS = ["external_id", "kind", "occurred_at", "url", "thread", "actors", "labels", "hash"];
 var ACTION_EVENT_FIELDS = [...DETAIL_FIELDS, "source", "account", "reply_to", "audience", "domains"];
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-GQ4E253R.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-YASJDPWP.js
 var MAX_CURSOR_LENGTH = 1024;
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-PIETNHOO.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-6EWCSAB7.js
 var URL_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]{0,31}$/;
 var URL_SCHEMES_MAX = 8;
 var FORBIDDEN_URL_SCHEMES = /* @__PURE__ */ Object.freeze([
@@ -10858,7 +10843,7 @@ var ERROR_CODES = [
   "UNAVAILABLE"
 ];
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-EEMZU3TA.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-UKZP6TXW.js
 var text = (max) => string2().max(max);
 var httpsUrl = string2().max(2048).refine((value) => {
   try {
@@ -11049,7 +11034,22 @@ function inlineOutputSchema(schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-647MOLW4.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-HNW7R52W.js
+function surrogateProblem(text3) {
+  for (let index = 0; index < text3.length; index++) {
+    const unit = text3.charCodeAt(index);
+    if (unit >= 55296 && unit <= 56319) {
+      const next = text3.charCodeAt(index + 1);
+      if (!(next >= 56320 && next <= 57343)) return "holds a lone surrogate";
+      index++;
+    } else if (unit >= 56320 && unit <= 57343) {
+      return "holds a lone surrogate";
+    }
+  }
+  return void 0;
+}
+
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-GFRFN3M7.js
 var plain = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 var METHOD_NAME = /^[a-z][a-z0-9_]*$/;
 var MCP_METHOD_NAME = /^mcp:(?:[A-Za-z0-9][A-Za-z0-9_.-]{0,99}|\*)$/;
@@ -11520,14 +11520,54 @@ var top = looseObject({
   errors: errorsField.optional()
 });
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-OOE5BMZ2.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WORTZBIJ.js
 var DEFAULT_ALIAS = "default";
 var ALIAS_PATTERN = /^[a-z][a-z0-9]{0,31}$/;
 function isAlias(value) {
   return typeof value === "string" && ALIAS_PATTERN.test(value);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-MEXJPRED.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-IP6LDDBV.js
+var ACCOUNTS_ADD_SCHEMA = {
+  type: "object",
+  properties: {
+    alias: {
+      type: "string",
+      pattern: ALIAS_PATTERN.source,
+      description: "Optional account alias: one lowercase letter, then up to 31 lowercase letters or digits (never default)."
+    },
+    profile: {
+      type: "object",
+      additionalProperties: true,
+      description: "Optional account profile matching the manifest's profile schema."
+    },
+    label: {
+      type: "string",
+      minLength: 1,
+      maxLength: 160,
+      description: "Optional display label for the account."
+    },
+    ownerId: {
+      type: "string",
+      minLength: 1,
+      maxLength: 320,
+      description: "Optional owner identifier associated with the account."
+    }
+  },
+  additionalProperties: false
+};
+var ACCOUNTS_REMOVE_SCHEMA = {
+  type: "object",
+  properties: {
+    alias: {
+      type: "string",
+      pattern: ALIAS_PATTERN.source,
+      description: "Alias of the dynamic account to remove."
+    }
+  },
+  required: ["alias"],
+  additionalProperties: false
+};
 function isMcpMethod(method) {
   return method.startsWith("mcp:");
 }
@@ -11733,7 +11773,7 @@ var STATUS_SCHEMA = {
   additionalProperties: false
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-IFBY2TBY.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-5SLIR2MW.js
 function evaluate(rules, action2, resource = "*") {
   return rules.findLast((rule) => wildcard(rule.action, action2) && wildcard(rule.resource, resource))?.effect ?? "ask";
 }
@@ -11762,18 +11802,18 @@ function unguardedAgents(agents, rules) {
   return agents.filter((agent) => rules.some((rule) => overridden(agent, rule))).map((agent) => agent.id).sort();
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-PQIOWKCY.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-6ECRIH6J.js
 var SEGMENT = "[A-Za-z0-9_$-]+(?:\\[\\])?";
 var PICK_PATH = new RegExp(`^${SEGMENT}(?:\\.${SEGMENT})*$`);
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-2ZPHTZPO.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-735XDPJF.js
 var DAY_MINUTES = 24 * 60;
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-HNHKGJFX.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-SNAAG5SY.js
 import { TextDecoder } from "node:util";
 var decoder = new TextDecoder("utf-8", { fatal: true });
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KK3IGSV2.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-YJC3R3IP.js
 import { chmodSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 var PLAN_TTL_MS = 15 * 6e4;
@@ -11812,6 +11852,7 @@ var FAILED = {
   properties: {
     code: { type: "string" },
     next: { type: "string" },
+    retryAfterSec: { type: "number", minimum: 0 },
     account: { type: "string", minLength: 1 },
     shortfall: {
       type: "object",
@@ -12360,7 +12401,7 @@ var defaultKeybind = (platform = process.platform) => platform === "darwin" ? DE
 
 // src/manifest.ts
 var manifest = { "version": 2, "plugin": { "name": "speech", "title": "Speech", "summary": "Local dictation and read-aloud: report engine, models, microphone and next step, and speak text aloud on this machine. Dictation is terminal UI only, not a tool. Audio stays local; no recording kept. Not for transcribing recordings or meetings (Plaud), hosted speech (ElevenLabs) or Utilities speech.", "vendor": { "id": "we-the-rebel-alliance", "name": "We The Rebel Alliance", "domain": "github.com" }, "icons": [{ "src": "assets/icon.svg", "type": "image/svg+xml" }, { "src": "assets/icon-128.png", "type": "image/png" }, { "src": "assets/icon-256.png", "type": "image/png" }], "host": { "opencode": "2.6.7", "tested": [] } }, "egress": { "hosts": ["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com", "huggingface.co", "*.hf.co"], "authorization": [] }, "options": { "type": "object", "properties": { "access": { "title": "Access", "type": "string", "enum": ["all", "ask-changes", "read-only"], "default": "all", "description": "How much the plugin's methods may do: everything, ask before a change, or reads only." }, "allowUntestedHost": { "title": "Allow an untested host", "type": "boolean", "default": false, "description": "Ignored. The beta targets OpenCode 2.6.7; untested releases start and report untested status." }, "aurumPath": { "title": "Engine binary", "type": ["string", "null"], "default": null, "description": "An Aurum binary to use instead of the pinned engine. It is labelled unverified unless its digest matches." }, "assetsDir": { "title": "Pre-seeded model folder", "type": ["string", "null"], "default": null, "description": "A pre-seeded model folder. Files are taken from here and nothing is downloaded." }, "submit": { "title": "Dictation submit mode", "type": "string", "enum": ["send", "review"], "default": "send", "description": "Send a transcript at once, or open a prefilled review window first." }, "keybind": { "title": "Dictation key", "type": ["string", "null"], "default": null, "description": "The dictation key, in OpenCode's keymap syntax. Defaults to ctrl+shift+space on macOS and ctrl+space elsewhere." }, "autoSpeak": { "title": "Read replies aloud", "type": "boolean", "default": false, "description": "Read every completed reply aloud." }, "voice": { "title": "Voice", "type": "string", "default": "Luna", "description": "The local text-to-speech voice, passed to the engine as --voice." }, "sttModel": { "title": "Speech-to-text model", "type": "string", "default": "tiny-q5_1", "description": "The local speech-to-text model, as Aurum names it." }, "language": { "title": "Spoken language", "type": "string", "default": "auto", "description": "A spoken language code such as en or pt-BR, or auto." }, "maxRecordSeconds": { "title": "Longest recording", "type": "integer", "minimum": 5, "maximum": 120, "default": 120, "description": "The longest one recording may run, in whole seconds from 5 to 120." }, "statusIndicator": { "title": "Listening indicator", "type": "string", "enum": ["toast", "footer"], "default": "toast", "description": "Where the listening state shows: a toast, or a row above the prompt." }, "keepTranscripts": { "title": "Keep transcripts", "type": "boolean", "default": false, "description": "Keep the last 20 transcripts as text in the plugin's storage. Audio is never kept." } }, "additionalProperties": false }, "methods": { "status": { "class": "read", "accounts": "none", "operations": ["speech.status"] }, "doctor": { "class": "read", "accounts": "none", "operations": ["speech.doctor"] }, "plan_speak": { "class": "read", "accounts": "none", "operations": ["speech.plan_speak"], "plans": true }, "speak": { "class": "write", "accounts": "none", "operations": ["speech.speak"], "commits": "plan_speak" } }, "toolList": { "stable": true }, "sources": [], "actions": [{ "id": "speech.speak", "title": "Speak aloud", "description": "Read the planned text aloud on this machine with the local voice.", "reversible": false, "effects": ["local"], "preview": "plan_speak", "commit": "speak", "input": { "type": "object", "properties": { "text": { "title": "Text", "type": "string", "minLength": 1, "maxLength": 5e3, "description": "The text to read aloud." } }, "required": ["text"], "additionalProperties": false }, "output": { "type": "object", "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 5e3 }, "voice": { "type": "string", "minLength": 1 }, "played": { "type": "boolean" }, "seconds": { "type": "number" } }, "required": ["text", "voice"], "additionalProperties": false } }], "events": {} };
-var VERSION = "0.0.0-beta.2";
+var VERSION = "0.0.0-beta.3";
 
 // src/options.ts
 var TOP_KEYS = [
