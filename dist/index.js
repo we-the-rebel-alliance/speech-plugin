@@ -29378,17 +29378,22 @@ function plannedSpeech(plan) {
   const voice = record3?.["voice"];
   if (typeof text4 !== "string" || text4.trim() === "" || text4.length > 5e3) {
     throw new RegisterError(
-      refusal("PLAN_INVALID", "The speech plan carries no text to read aloud", "Plan the speech again, then commit the planId it answers.")
+      refusal("PLAN_INVALID", "The speech plan carries no text to read aloud", "Plan the speech again, then commit the planId it answers.", {
+        nothingWritten: true
+      })
     );
   }
   if (typeof voice !== "string" || voice === "") {
     throw new RegisterError(
-      refusal("PLAN_INVALID", "The speech plan names no voice", "Plan the speech again, then commit the planId it answers.")
+      refusal("PLAN_INVALID", "The speech plan names no voice", "Plan the speech again, then commit the planId it answers.", {
+        nothingWritten: true
+      })
     );
   }
   return { text: text4, voice };
 }
 var noEngine = (what, next) => new RegisterError(refusal("UNAVAILABLE", what, next));
+var noPlayback = (what, next) => new RegisterError(refusal("UNAVAILABLE", what, next, { nothingWritten: true }));
 function planSpeakHandler(input) {
   return {
     description: "Preview speech.speak: input { text }, 1 to 5000 characters, text only with no file or output path. Writes and speaks nothing; answers exact text, voice and planId, or UNAVAILABLE when the local engine or TTS model is missing. Then call speak. Not for ElevenLabs, Plaud or Utilities speech.",
@@ -29419,33 +29424,36 @@ function speakHandler(input) {
       const plan = plannedSpeech(call.plan);
       if (plan.voice !== input.options.voice) {
         throw new RegisterError(
-          refusal("PLAN_INVALID", "The voice changed since this speech was planned", "Plan the speech again, then commit the planId it answers.")
+          refusal("PLAN_INVALID", "The voice changed since this speech was planned", "Plan the speech again, then commit the planId it answers.", {
+            nothingWritten: true
+          })
         );
       }
       if (call.signal.aborted) {
-        throw new RegisterError(refusal("UNAVAILABLE", "Speaking was stopped before it began", "Nothing to do."));
+        throw noPlayback("Speaking was stopped before it began", "Nothing to do.");
       }
       const engine = input.provider.engine;
       if (engine === void 0) {
         const readiness = await input.provider.readiness();
-        throw noEngine(readiness.what, readiness.next);
+        throw noPlayback(readiness.what, readiness.next);
       }
       let speech;
       try {
         speech = await engine.synthesize(plan.text, { markdown: false });
       } catch (error2) {
         const failure4 = engineFailure(error2);
-        throw new RegisterError(refusal("UNAVAILABLE", failure4.what, failure4.next));
+        throw noPlayback(failure4.what, failure4.next);
       }
       try {
         if (call.signal.aborted) {
-          throw new RegisterError(refusal("UNAVAILABLE", "Speaking was stopped before it began", "Nothing to do."));
+          throw noPlayback("Speaking was stopped before it began", "Nothing to do.");
         }
         await engine.play(speech.path, { signal: call.signal });
       } catch (error2) {
         if (error2 instanceof RegisterError) throw error2;
         const failure4 = engineFailure(error2);
-        throw new RegisterError(refusal("UNAVAILABLE", failure4.what, failure4.next));
+        const knownNoPlayback = error2 instanceof EngineError && (error2.code === "AUDIO_DEVICE_MISSING" || error2.code === "BUSY" || error2.code === "ENGINE_MISSING");
+        throw knownNoPlayback ? noPlayback(failure4.what, failure4.next) : new RegisterError(refusal("UNAVAILABLE", failure4.what, failure4.next));
       } finally {
         await engine.release(speech.path);
       }

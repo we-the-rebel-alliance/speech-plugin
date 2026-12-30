@@ -77,6 +77,13 @@ function speakableMachine(): {
 
 const machine = speakableMachine()
 const LOG = machine.log
+const NO_OUTPUT_LOG = join(machine.dir, "engine-no-output.log")
+const NO_OUTPUT = join(machine.dir, "aurum-no-output")
+writeFileSync(
+  NO_OUTPUT,
+  `#!/bin/sh\nif [ "$1" = "--version" ]; then echo "aurum 0.0.24-fixture"; exit 0; fi\nif [ "$1" = "play" ]; then export FAKE_AURUM_PLAY_FAIL="No output device is available."; fi\nFAKE_AURUM_LOG=${JSON.stringify(NO_OUTPUT_LOG)} exec ${JSON.stringify(process.execPath)} ${JSON.stringify(FAKE)} "$@"\n`,
+)
+chmodSync(NO_OUTPUT, 0o700)
 afterAll(() => {
   rmSync(machine.dir, { recursive: true, force: true })
 })
@@ -170,6 +177,43 @@ describe("speech in the embedded 2.6.7 host", () => {
     expect(replay.output).toEqual(allowed.output)
     expect(engineEvents("play")).toHaveLength(played.length)
     expect(engineEvents("synthesize")).toHaveLength(synthesized.length)
+  }, 120_000)
+
+  test("an unavailable output device keeps its output-device next step and a failed plan, not an uncertain one", async () => {
+    const failRun = await createHost({
+      directory: machine.packageDir,
+      version: "2.6.7",
+      pluginId: manifest.plugin.name,
+      options: { access: "all", aurumPath: NO_OUTPUT, assetsDir: machine.assetsDir },
+    })
+    try {
+      expect(failRun.failure).toBeUndefined()
+      const planned = await failRun.call("plan_speak", { text: "output fixture" }, { rules: ALLOW })
+      expect(planned.ok, JSON.stringify(planned)).toBe(true)
+      if (!planned.ok) return
+      const planId = (planned.output as { planId?: unknown }).planId
+      expect(typeof planId).toBe("string")
+      if (typeof planId !== "string") return
+
+      const failed = await failRun.call("speak", { planId }, { rules: ALLOW })
+      expect(failed.ok).toBe(false)
+      if (failed.ok) return
+      expect(failed.code).toBe("UNAVAILABLE")
+      expect(failed.message).toContain("UNAVAILABLE: No output device is available. Next step: Connect an output device, then try again.")
+
+      const repeated = await failRun.call("speak", { planId }, { rules: ALLOW })
+      expect(repeated.ok).toBe(false)
+      if (repeated.ok) return
+      expect(repeated.code).toBe("PLAN_USED")
+      expect(repeated.message).toContain("failed before completion")
+      expect(repeated.message).not.toContain("uncertain outcome")
+      const plays = existsSync(NO_OUTPUT_LOG)
+        ? readFileSync(NO_OUTPUT_LOG, "utf8").split("\n").filter((line) => line.trim() !== "").map((line) => JSON.parse(line) as { event?: string }).filter((entry) => entry.event === "play")
+        : []
+      expect(plays).toHaveLength(1)
+    } finally {
+      await failRun.close()
+    }
   }, 120_000)
 
   test("every call writes its event in the contract's one envelope", async () => {

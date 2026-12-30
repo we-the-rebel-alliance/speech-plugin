@@ -2,7 +2,7 @@ import type { MethodHandler } from "@we-the-rebel-alliance/plugin-contract/regis
 import { COMMIT_INPUT, refusal, RegisterError } from "@we-the-rebel-alliance/plugin-contract/register"
 import type { Options } from "../options.js"
 import type { Provider } from "../provider/create.js"
-import { engineFailure } from "../provider/errors.js"
+import { EngineError, engineFailure } from "../provider/errors.js"
 
 interface SpeakInput {
   readonly provider: Pick<Provider, "engine" | "readiness">
@@ -74,12 +74,16 @@ function plannedSpeech(plan: unknown): { readonly text: string; readonly voice: 
   const voice = record?.["voice"]
   if (typeof text !== "string" || text.trim() === "" || text.length > 5_000) {
     throw new RegisterError(
-      refusal("PLAN_INVALID", "The speech plan carries no text to read aloud", "Plan the speech again, then commit the planId it answers."),
+      refusal("PLAN_INVALID", "The speech plan carries no text to read aloud", "Plan the speech again, then commit the planId it answers.", {
+        nothingWritten: true,
+      }),
     )
   }
   if (typeof voice !== "string" || voice === "") {
     throw new RegisterError(
-      refusal("PLAN_INVALID", "The speech plan names no voice", "Plan the speech again, then commit the planId it answers."),
+      refusal("PLAN_INVALID", "The speech plan names no voice", "Plan the speech again, then commit the planId it answers.", {
+        nothingWritten: true,
+      }),
     )
   }
   return { text, voice }
@@ -87,6 +91,10 @@ function plannedSpeech(plan: unknown): { readonly text: string; readonly voice: 
 
 /** The refusal a `plan_speak` or `speak` answers when this machine cannot speak: what is absent, and the one step. */
 const noEngine = (what: string, next: string) => new RegisterError(refusal("UNAVAILABLE", what, next))
+
+/** A commit refusal for a known failure before any playback: the contract keeps it a failed plan, not an uncertain one. */
+const noPlayback = (what: string, next: string) =>
+  new RegisterError(refusal("UNAVAILABLE", what, next, { nothingWritten: true }))
 
 /**
  * `plan_speak`: the preview of the one `speech.speak` action (effect `local`). It writes nothing and speaks nothing: it
@@ -131,33 +139,40 @@ export function speakHandler(input: SpeakInput): MethodHandler {
       const plan = plannedSpeech(call.plan)
       if (plan.voice !== input.options.voice) {
         throw new RegisterError(
-          refusal("PLAN_INVALID", "The voice changed since this speech was planned", "Plan the speech again, then commit the planId it answers."),
+          refusal("PLAN_INVALID", "The voice changed since this speech was planned", "Plan the speech again, then commit the planId it answers.", {
+            nothingWritten: true,
+          }),
         )
       }
       if (call.signal.aborted) {
-        throw new RegisterError(refusal("UNAVAILABLE", "Speaking was stopped before it began", "Nothing to do."))
+        throw noPlayback("Speaking was stopped before it began", "Nothing to do.")
       }
       const engine = input.provider.engine
       if (engine === undefined) {
         const readiness = await input.provider.readiness()
-        throw noEngine(readiness.what, readiness.next)
+        throw noPlayback(readiness.what, readiness.next)
       }
       let speech: { readonly path: string; readonly durationMs: number }
       try {
         speech = await engine.synthesize(plan.text, { markdown: false })
       } catch (error) {
         const failure = engineFailure(error)
-        throw new RegisterError(refusal("UNAVAILABLE", failure.what, failure.next))
+        throw noPlayback(failure.what, failure.next)
       }
       try {
         if (call.signal.aborted) {
-          throw new RegisterError(refusal("UNAVAILABLE", "Speaking was stopped before it began", "Nothing to do."))
+          throw noPlayback("Speaking was stopped before it began", "Nothing to do.")
         }
         await engine.play(speech.path, { signal: call.signal })
       } catch (error) {
         if (error instanceof RegisterError) throw error
         const failure = engineFailure(error)
-        throw new RegisterError(refusal("UNAVAILABLE", failure.what, failure.next))
+        const knownNoPlayback =
+          error instanceof EngineError &&
+          (error.code === "AUDIO_DEVICE_MISSING" || error.code === "BUSY" || error.code === "ENGINE_MISSING")
+        throw knownNoPlayback
+          ? noPlayback(failure.what, failure.next)
+          : new RegisterError(refusal("UNAVAILABLE", failure.what, failure.next))
       } finally {
         await engine.release(speech.path)
       }
