@@ -61,10 +61,11 @@ playback is refused and never reported as played.
 The action takes text only. It has no file input, no file transcription route and no file export; an unknown field such
 as `file`, `path` or `output` is refused before any effect.
 
-The access level still governs the commit: it asks under `ask-changes` and is off under `read-only`, through the
-contract's generated rules, and a non-read RPC call needs an ask or a host-signed action grant. In production, grant
-commits refuse with `GRANT_INVALID`. The synthetic register/act tests use a test-only typed fifth dependency for the
-kit seam.
+The access level still governs the commit, through the contract's generated rules. Permissions are allowed by default
+under `access: all`; `ask-changes` asks before the commit, `read-only` turns it off, and an explicit user OpenCode
+`ask` or `deny` rule always applies. A supplied action grant is verified when grant wiring is configured; in
+production, grant commits refuse with `GRANT_INVALID`, while the no-grant path follows the access level and user
+rules. The synthetic register/act tests use a test-only typed fifth dependency for the kit seam.
 
 ## Not methods
 

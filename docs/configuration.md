@@ -6,8 +6,8 @@ refused with `OPTIONS_INVALID` at setup, and no option value is echoed in an err
 <!-- generated:configuration -->
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | How much the plugin's methods may do: everything, ask before a change, or reads only. |
-| `allowUntestedHost` | boolean | `false` | Ignored. The beta targets OpenCode 2.6.7; untested releases start and report untested status. |
+| `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | How much the plugin's methods may do: allowed by default under all, ask before a change, or reads only. |
+| `allowUntestedHost` | boolean | `false` | No effect: the plugin supports OpenCode 2.6.7 and starts on other releases as untested. |
 | `aurumPath` | string \| null | `null` | An Aurum binary to use instead of the pinned engine. It is labelled unverified unless its digest matches. |
 | `assetsDir` | string \| null | `null` | A pre-seeded model folder. Files are taken from here and nothing is downloaded. |
 | `submit` | `send` \| `review` | `"send"` | Send a transcript at once, or open a prefilled review window first. |
@@ -21,13 +21,19 @@ refused with `OPTIONS_INVALID` at setup, and no option value is echoed in an err
 | `keepTranscripts` | boolean | `false` | Keep the last 20 transcripts as text in the plugin's storage. Audio is never kept. |
 <!-- /generated:configuration -->
 
+## Access
+
+`access` sets the plugin's own ceiling. Permissions are allowed by default under `all`: `status`, `doctor` and
+`plan_speak` always run, and `speak` runs without forcing a prompt. `ask-changes` asks before the `speak` commit, and
+`read-only` turns the commit off. A user OpenCode `ask` or `deny` rule and a manifest `effect: "deny"` always apply.
+
 ## Examples
 
 The defaults leave auto-speak off, and dictation sends on pause:
 
 ```jsonc
 {
-  "plugins": [{ "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta.3" }]
+  "plugins": [{ "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.9" }]
 }
 ```
 
@@ -36,7 +42,7 @@ Ask before speech on a shared machine:
 ```jsonc
 {
   "plugins": [
-    { "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta.3", "options": { "access": "ask-changes" } }
+    { "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.9", "options": { "access": "ask-changes" } }
   ]
 }
 ```
@@ -47,7 +53,7 @@ Review a transcript instead of sending it, keep the last 20 texts, and use a nam
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta.3",
+      "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.9",
       "options": { "submit": "review", "keepTranscripts": true, "voice": "Luna", "language": "pt-BR" }
     }
   ]
@@ -59,7 +65,7 @@ A pre-seeded model folder never downloads:
 ```jsonc
 {
   "plugins": [
-    { "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta.3", "options": { "assetsDir": "/srv/speech-models" } }
+    { "package": "github:we-the-rebel-alliance/speech-plugin#v0.0.9", "options": { "assetsDir": "/srv/speech-models" } }
   ]
 }
 ```

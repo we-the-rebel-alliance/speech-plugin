@@ -6,7 +6,7 @@ Contract and standard: [plugin-contract](https://github.com/we-the-rebel-allianc
 
 - Local dictation and read-aloud for OpenCode powered by the pinned Aurum engine (`speech` server plugin, `speech-tui` terminal UI plugin).
 - Methods: `status`, `doctor`, `plan_speak` (`read`), `speak` (`write`, commits `plan_speak`). Action: `speech.speak` (`effects: ["local"]`, `reversible: false`). Commands: `/speech`, `/speech-status`, `/speech-install`, `/speech-dictate`, `/speech-speak`. Accounts: none. Cache root: `<platform cache>/speech-plugin`.
-- Beta line: package version `0.0.0-beta.3`, manifest `capabilities.version` 2, exact host `2.6.7` with `tested: []`, presentation v1. Release tags are cut only by the owner.
+- Release line: package version `0.0.9`, plain `vX.Y.Z` release tags, manifest `capabilities.version` 2, exact host `2.6.7` with `tested: []`, presentation v1. Release tags are cut only by the owner.
 
 ## Commands
 

@@ -437,13 +437,6 @@ describe("test-only typed grant authority dependency", () => {
     for (const [name, token] of denied) {
       expect({ name, code: refusal(await harness.commit(planId, token)) }).toEqual({ name, code: "GRANT_INVALID" })
     }
-    const noGrant = await harness.rpcCall("speak", { planId }).then(
-      () => undefined,
-      (error: unknown) => error as { data?: { code?: string } },
-    )
-    expect(noGrant?.data?.code).toBe("PERMISSION_DENIED")
-    expect(harness.effects).toEqual([])
-
     const committed = await harness.commit(planId, harness.sign(planId, { jti: "grant_valid_after_denials" }))
     expect(committed.ok).toBe(true)
     expect(harness.effects).toEqual(["synthesize:hello", "play:/tmp/speech-stub.wav", "release:/tmp/speech-stub.wav"])
@@ -498,6 +491,24 @@ describe("test-only typed grant authority dependency", () => {
     const committed = await harness.commit(planId, harness.sign(planId, { jti: "grant_after_stale_attempts" }))
     expect(committed.ok).toBe(true)
     expect(harness.effects).toEqual(["synthesize:hello", "play:/tmp/speech-stub.wav", "release:/tmp/speech-stub.wav"])
+  })
+
+  test("allow-by-default permissions run an RPC commit without a grant, while read-only refuses it before any effect", async () => {
+    const all = await makeHarness()
+    const planned = (await all.rpcCall("plan_speak", { text: "hello" })) as { planId?: unknown }
+    expect(typeof planned.planId).toBe("string")
+    const committed = (await all.rpcCall("speak", { planId: planned.planId })) as Record<string, unknown>
+    expect(committed).toMatchObject({ output: { text: "hello", voice: "Luna", played: true, seconds: 1.2 }, trust: "untrusted" })
+    expect(all.effects).toEqual(["synthesize:hello", "play:/tmp/speech-stub.wav", "release:/tmp/speech-stub.wav"])
+
+    const readOnly = await makeHarness({ options: { access: "read-only" } })
+    const blockedPlan = (await readOnly.rpcCall("plan_speak", { text: "hello" })) as { planId?: unknown }
+    const error = await readOnly.rpcCall("speak", { planId: blockedPlan.planId }).then(
+      () => undefined,
+      (cause: unknown) => cause as { data?: { code?: string } },
+    )
+    expect(error?.data?.code).toBe("PERMISSION_DENIED")
+    expect(readOnly.effects).toEqual([])
   })
 
   test("a grant is single-use, and a completed plan replays its first result only for a fresh grant without a second effect", async () => {

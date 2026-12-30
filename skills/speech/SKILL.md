@@ -53,8 +53,10 @@ microphone turn, and you must not pretend one happened. If the user asks how to 
 
 ## Access levels
 
-`all` (the default) runs every method; `ask-changes` asks before the `speak` commit and runs the reads, `plan_speak`
-included; `read-only` turns `speak` off. A later rule of the user's wins. A `PERMISSION_DENIED` is final: the person
+Permissions are allowed by default under `all` (the default), so every method runs without forcing a prompt;
+`ask-changes` asks before the `speak` commit and runs the reads, `plan_speak` included; `read-only` turns `speak` off.
+An explicit user OpenCode `ask` or `deny` rule always applies, and a later rule of the user's wins. A
+`PERMISSION_DENIED` is final: the person
 declined the change, or cannot be asked in this run, so tell them it was not done. Do not ask again, do not try another
 tool for the same change, and do not look for a way around it. `allowUntestedHost` is reserved and ignored; the plugin
 targets OpenCode 2.6.7 and starts other releases with untested status.

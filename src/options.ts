@@ -27,7 +27,7 @@ export interface Options {
   readonly statusIndicator: StatusIndicator
   /** Keep the last 20 transcripts as text. Off by default; audio is never kept. */
   readonly keepTranscripts: boolean
-  /** Ignored. The beta targets OpenCode 2.6.7; untested releases start and report untested status. */
+  /** Ignored. The plugin supports OpenCode 2.6.7; untested releases start and report untested status. */
   readonly allowUntestedHost: boolean
   /** What the plugin's own methods may do without asking: everything, ask for changes, or reads only. */
   readonly access: Access
@@ -141,7 +141,7 @@ export function parseOptions(input: unknown): ParsedOptions {
 
   const allowUntestedHost = raw.allowUntestedHost ?? DEFAULTS.allowUntestedHost
   if (typeof allowUntestedHost !== "boolean") {
-    return fail("allowUntestedHost", "Must be true or false.", "Leave it false. The option is ignored; the beta targets OpenCode 2.6.7 and starts untested releases.")
+    return fail("allowUntestedHost", "Must be true or false.", "Leave it false. The option is ignored; the plugin supports OpenCode 2.6.7 and starts other releases as untested.")
   }
 
   const access = raw.access ?? DEFAULTS.access

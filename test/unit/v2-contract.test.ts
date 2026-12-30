@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest"
 import { readFileSync } from "node:fs"
+import { evaluate, rulesFor } from "@we-the-rebel-alliance/plugin-contract/access"
 import { assertHost, missingHostApis } from "@we-the-rebel-alliance/plugin-contract/register"
 import type { Manifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
 
@@ -10,9 +11,9 @@ const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.ur
 const manifest = pkg.capabilities
 const presentation = JSON.parse(readFileSync(new URL("../../presentation.v1.json", import.meta.url), "utf8")) as Record<string, unknown>
 
-describe("the v2 beta declaration", () => {
-  test("declares manifest version 2, the beta version and the exact 2.6.7 host with an empty tested list", () => {
-    expect(pkg.version).toBe("0.0.0-beta.3")
+describe("the v2 release declaration", () => {
+  test("declares manifest version 2, the plain release version and the exact 2.6.7 host with an empty tested list", () => {
+    expect(pkg.version).toBe("0.0.9")
     expect(manifest.version).toBe(2)
     expect(manifest.plugin.host).toEqual({ opencode: "2.6.7", tested: [] })
     expect(Object.keys(manifest.methods).sort()).toEqual(["doctor", "plan_speak", "speak", "status"])
@@ -27,6 +28,29 @@ describe("the v2 beta declaration", () => {
     expect(Object.hasOwn(presentation, "connection")).toBe(false)
     expect(presentation.schemaVersion).toBe(1)
     expect(presentation.provider).toEqual({ id: "speech", label: "Speech" })
+  })
+
+  test("keeps sources empty and declares the one complete local playback action", () => {
+    // Audit against plugin-contract v0.8.3: local diagnostics and model state are the closed doctor read, not an
+    // app-bindable snapshot feed; dictation, /speech-speak and /speech-install are terminal UI or person commands
+    // outside capabilities; and speech.speak is the only mutating method, already declared here with plan and commit.
+    expect(manifest.sources).toEqual([])
+    expect(manifest.actions).toHaveLength(1)
+  })
+
+  test("permissions are allowed by default under all, ask under ask-changes and denied under read-only", () => {
+    for (const method of ["status", "doctor", "plan_speak"]) {
+      expect({ method, all: evaluate(rulesFor(manifest, "all"), `speech.${method}`, "*") }).toEqual({ method, all: "allow" })
+      expect({ method, ask: evaluate(rulesFor(manifest, "ask-changes"), `speech.${method}`, "*") }).toEqual({ method, ask: "allow" })
+      expect({ method, readOnly: evaluate(rulesFor(manifest, "read-only"), `speech.${method}`, "*") }).toEqual({ method, readOnly: "allow" })
+    }
+    expect(evaluate(rulesFor(manifest, "all"), "speech.speak", "*")).toBe("allow")
+    expect(evaluate(rulesFor(manifest, "ask-changes"), "speech.speak", "*")).toBe("ask")
+    expect(evaluate(rulesFor(manifest, "read-only"), "speech.speak", "*")).toBe("deny")
+    for (const effect of ["ask", "deny"] as const) {
+      const userRules = [...rulesFor(manifest, "all"), { action: "speech.speak", resource: "*", effect }]
+      expect(evaluate(userRules, "speech.speak", "*")).toBe(effect)
+    }
   })
 
   test("declares only the local playback action, with complete metadata and titled input", () => {

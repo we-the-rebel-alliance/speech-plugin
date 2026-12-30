@@ -53,7 +53,7 @@ describe("the conformance recording", () => {
     const status = (await handlers.status.run({}, call)) as Record<string, unknown>
     const fixture = {
       $comment:
-        "Recorded from the plugin's own handler table with the pinned engine and models present: a tools-only plugin with no accounts, no sources, one local action and no bus events. rpc.calls records the LD-5 proof: speak is class write, and an allow rule with no ask and no grant is refused with PERMISSION_DENIED. test/host/plugin.test.ts proves the same refusal on the real 2.6.7 host with a valid plan, together with an approved local playback and a replay that does not re-execute it.",
+        "Recorded from the plugin's own handler table with the pinned engine and models present: a tools-only plugin with no accounts, no sources, one local action and no bus events. rpc.calls records the RPC confirmation proof: speak is class write, and with the ask denied it is refused with PERMISSION_DENIED. test/host/plugin.test.ts proves that refusal on the real 2.6.7 host with a valid plan, together with allow-by-default playback under an allow rule and a replay that does not re-execute it.",
       plugin: pkg.name,
       namespace: manifest.plugin.summary,
       events: { emitted: [], status },
@@ -81,14 +81,14 @@ describe("the conformance recording", () => {
     expect(fixture.events.status["nextStep"]).toBeNull()
   })
 
-  test("the recorded LD-5 input plans, and its commit is a write that refuses without an ask", async () => {
+  test("the recorded RPC proof plans, and its commit is a write that refuses when the ask is denied", async () => {
     const handlers = createHandlers({ provider, manifest, version: pkg.version, options, keybind: "ctrl+space", hostVersion: "2.6.7" })
     // The recorded replay input is what a plan needs: on a machine with the engine it answers a plan, never a refusal.
     const planned = (await handlers.plan_speak.run({ text: "hello" }, call)) as Record<string, unknown>
     expect(planned["method"]).toBe("speak")
     expect(planned["output"]).toEqual({ text: "hello", voice: "Luna" })
-    // The commit is class write, so the contract's RPC door refuses it with an allow rule and no ask or grant, before
-    // the handler runs. test/host/plugin.test.ts proves that refusal on the real 2.6.7 host.
+    // The commit is class write, so the contract's RPC door refuses it when a user ask rule is denied, before the
+    // handler runs. Under allow-by-default it runs with an allow rule; test/host/plugin.test.ts proves both on the host.
     expect(manifest.methods["speak"]?.class).toBe("write")
     expect(manifest.methods["speak"]?.commits).toBe("plan_speak")
   })
