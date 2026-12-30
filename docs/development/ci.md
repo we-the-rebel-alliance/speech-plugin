@@ -8,7 +8,7 @@ job uses a GitHub-hosted runner, and every action is pinned by commit.
 The plugins' CI and release live once, in
 [we-the-rebel-alliance/.github](https://github.com/we-the-rebel-alliance/.github): CI workflows (`reusable-plugin-ci.yml`
 and `reusable-repository-check.yml`) pin `@master`, and the release workflow (`reusable-plugin-release.yml`) pins the
-reviewed commit `df619fa03ec7fcd69cf0c415170edc204c6418b9`. They are documented in that repository's
+reviewed commit `676c58ee37ae4d3661ffca68150f37bfe84adabc`. They are documented in that repository's
 [reusable workflows reference](https://github.com/we-the-rebel-alliance/.github/blob/master/docs/reference/reusable-workflows.md).
 
 A called workflow reports its checks as `<caller> / <callee>`. The organisation's ruleset requires a check named exactly

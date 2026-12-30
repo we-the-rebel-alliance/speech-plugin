@@ -15,11 +15,11 @@ runs `/speech-install` or the window's install.
 ## Add the plugin
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta.3
+opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.9
 opencode reload
 ```
 
-`v0.0.0-beta.3` is a beta release for OpenCode 2.6.7. The built entries are committed, so the
+`v0.0.9` is the current release for OpenCode 2.6.7. The built entries are committed, so the
 install needs no build step.
 
 ## Download the engine and models

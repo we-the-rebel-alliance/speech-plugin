@@ -14,7 +14,7 @@ import { Plugin } from "@opencode/plugin/tui";
 import { TextAttributes } from "@opentui/core";
 import { createSignal } from "solid-js";
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ZGS4E5BT.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-DB4IE4PM.js
 var SUBJECT_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device"];
 var PSEUDONYM_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device", "ip", "ref"];
 var TRACEPARENT = /^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/;
@@ -38,7 +38,7 @@ function stripTraceHeaders(headers) {
   return result;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WTH22FDZ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-MC5SX2TN.js
 var CREDENTIAL_KEYS = "api[_-]?key|apikey|access[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|client[_-]?secret|secret[_-]?key|private[_-]?key|passphrase|password|passwd|pwd|token|secret";
 var ASSIGNMENT = new RegExp(
   String.raw`(?<![A-Za-z0-9])([A-Za-z0-9_.-]*?(${CREDENTIAL_KEYS}))["']?((?:[ \t]+(?:is|was))?[ \t]*[:=][ \t]*(?:\r?\n[ \t]*)?)(?:"([^"\n]*)"|'([^'\n]*)'|` + "`([^`\\n]*)`" + String.raw`|([^\s,;&]+))`,
@@ -48,14 +48,14 @@ var PROSE_WORDS = new Set(
   "a an the is are was were be been must should shall will can may not no never always every each at least most of to in on for and or with by from via see use uses used set stored managed rotated rotate required policy characters chars minimum maximum change changed expires expire reset same as one this that it its".split(" ")
 );
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-TQTWWZSW.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-Z7FSSLSW.js
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-MECR7HOO.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WVKTZH6T.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -8680,7 +8680,7 @@ function preprocess(fn, schema) {
   });
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-YQ36ZOGB.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-2BKPWRU4.js
 var iso_exports = {};
 __export(iso_exports, {
   ZodISODate: () => ZodISODate,
@@ -9436,7 +9436,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-X3DDMYU7.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-CDDJRICI.js
 function pathText(path) {
   if (path.length === 0) return "the value";
   return path.map((part, index) => typeof part === "number" ? `[${part}]` : index === 0 ? String(part) : `.${String(part)}`).join("");
@@ -9466,7 +9466,7 @@ function validator(name, schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-E3BPKO2A.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-7PIB7SHP.js
 import { isIPv4, isIPv6 } from "node:net";
 var TIME = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(?:[Zz]|([+-])(\d{2}):(\d{2}))$/;
 var NANOS_PER_SECOND = 1000000000n;
@@ -10207,7 +10207,7 @@ var TELEMETRY_EVENT_SCHEMA = validator("telemetry.event", envelope);
 var DEFAULT_SPOOL_MAX_BYTES = 256 * 1024 * 1024;
 var SUBJECT_SET = new Set(SUBJECT_KINDS);
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-3YTF3ZS6.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-7FXZEOGH.js
 var MANIFEST_VERSION = 2;
 var OPENCODE_RANGE = "2.6.7";
 var TESTED_OPENCODE = OPENCODE_RANGE;
@@ -10251,10 +10251,10 @@ var SCOPE_KEY_KINDS = ["set", "scalar", "opaque"];
 var DETAIL_FIELDS = ["external_id", "kind", "occurred_at", "url", "thread", "actors", "labels", "hash"];
 var ACTION_EVENT_FIELDS = [...DETAIL_FIELDS, "source", "account", "reply_to", "audience", "domains"];
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-YASJDPWP.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-7DK4STNQ.js
 var MAX_CURSOR_LENGTH = 1024;
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-6EWCSAB7.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LSTLP6V5.js
 var URL_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]{0,31}$/;
 var URL_SCHEMES_MAX = 8;
 var FORBIDDEN_URL_SCHEMES = /* @__PURE__ */ Object.freeze([
@@ -10343,6 +10343,19 @@ var priceSchema = strictObject({
   per: string2().regex(PRICE_PER, { error: "must be a lowercase word such as post or call" }),
   usd: number2().finite().positive().max(MAX_USD, { error: `must be at most ${MAX_USD} USD, the largest exact safe USD micro price` }).refine(positiveExactMicros, { error: "must convert exactly to a whole positive USD micro amount" }).meta({ multipleOf: USD_MICRO_USD }).describe(`Positive USD price per unit. ${USD_NUMBER_CONTRACT}`)
 }).describe("One price unit: its name and exact positive USD price convertible to whole safe USD micros under the canonical IEEE-754 binary64 roundtrip decimal rule.");
+var UNSAFE_FIELD_NAMES = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
+var dailyLimitFieldName = string2().min(1).max(64).regex(/^(?!(?:constructor|prototype)$)[A-Za-z][A-Za-z0-9_.-]{0,63}$/, { error: "must be a safe plugin setting field name" }).refine((name) => !UNSAFE_FIELD_NAMES.has(name), { error: "must not be an unsafe object key" });
+var dailyLimitSchema = union([
+  strictObject({
+    limit: number2().int().positive().max(Number.MAX_SAFE_INTEGER),
+    unit: string2().regex(PRICE_PER, { error: "must be a lowercase word such as post, call, credit, or gib" })
+  }).describe("A configurable default daily limit per account and UTC day."),
+  strictObject({
+    required: literal(true),
+    unit: string2().regex(PRICE_PER, { error: "must be a lowercase word such as read, call, or gib" }),
+    fields: array(dailyLimitFieldName).min(1).refine((fields) => new Set(fields).size === fields.length, "must not repeat a field name").meta({ uniqueItems: true }).optional().describe("Plugin option field names the person must set before background reads run.")
+  }).describe("No safe default: the person must configure the daily limit before background reads run.")
+]).describe("Daily limit per account and UTC day beside cost: either a configurable default or required user configuration.");
 var costSchema = discriminatedUnion("class", [
   strictObject({ class: literal("free") }).describe("A source with no provider charge. It states no price units."),
   strictObject({ class: literal("billed"), units: array(priceSchema).min(1) }).describe("A source with a known provider charge. It states exact nonempty price units."),
@@ -10449,7 +10462,7 @@ var IDENTITY_STRENGTHS = ["strong", "weak"];
 var AUDIENCES = ["dm", "group", "channel", "email", "public"];
 var FACT_TYPES = ["commitment", "person.attribute", "meeting.attended"];
 var SIGNAL_SEVERITIES = ["info", "watch", "act"];
-var REFUSAL_REASONS = ["instruction", "secret", "owner"];
+var REFUSAL_REASONS = ["instruction", "secret", "owner", "unreadable"];
 var REMOVAL_REASONS = ["deleted", "withheld", "expired"];
 var GAP_REASONS = ["expired", "window-truncated"];
 var FORBIDDEN_SCHEME_PATTERN = [...FORBIDDEN_URL_SCHEMES, "https"].map((scheme) => scheme.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
@@ -10785,7 +10798,8 @@ var PAGE_SCHEMA = {
         properties: {
           external_id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.externalId },
           code: { type: "string", pattern: "^[A-Z][A-Z0-9_]*$" },
-          retryAfterSec: { type: "integer", minimum: 0 }
+          retryAfterSec: { type: "integer", minimum: 0 },
+          kept: { const: true }
         },
         required: ["external_id", "code"],
         additionalProperties: true
@@ -10833,6 +10847,7 @@ var ERROR_CODES = [
   "TOO_LARGE",
   "INPUT_INVALID",
   "SOURCE_UNKNOWN",
+  "NOT_FOUND",
   "SCHEMA_VIOLATION",
   "PERMISSION_DENIED",
   "PLAN_INVALID",
@@ -10843,7 +10858,7 @@ var ERROR_CODES = [
   "UNAVAILABLE"
 ];
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-UKZP6TXW.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-U6X3T5CN.js
 var text = (max) => string2().max(max);
 var httpsUrl = string2().max(2048).refine((value) => {
   try {
@@ -11034,7 +11049,7 @@ function inlineOutputSchema(schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-HNW7R52W.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-MPKKO6FE.js
 function surrogateProblem(text3) {
   for (let index = 0; index < text3.length; index++) {
     const unit = text3.charCodeAt(index);
@@ -11049,7 +11064,7 @@ function surrogateProblem(text3) {
   return void 0;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-GFRFN3M7.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ZJGIC7FH.js
 var plain = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 var METHOD_NAME = /^[a-z][a-z0-9_]*$/;
 var MCP_METHOD_NAME = /^mcp:(?:[A-Za-z0-9][A-Za-z0-9_.-]{0,99}|\*)$/;
@@ -11128,6 +11143,7 @@ var accountsAttribution = strictObject({
 var accountsInfo = strictObject({
   via: _enum(ACCOUNT_MECHANISMS),
   profile: strictObject({ $ref: literal(PROFILE_REF, { error: `must be { "$ref": "${PROFILE_REF}" }` }) }).describe("A JSON-Schema $ref to the profile schema in options.").optional(),
+  dynamicProfile: record(string2(), unknown()).describe("Optional closed JSON Schema governing runtime-added account profiles (accounts_add), separate from static options.accounts.").optional(),
   owner: string2().regex(SCHEME, { error: "must be a scheme such as mailto" }),
   attribution: accountsAttribution.optional()
 }).describe("How accounts work. Absent: the plugin signs in to nothing.");
@@ -11279,6 +11295,7 @@ var sourceBase = {
   signals: array(_enum(SOURCE_SIGNALS)).min(1).optional(),
   private: boolean2(),
   cost,
+  dailyLimit: dailyLimitSchema.optional(),
   maxBytes: number2().int().positive().max(MAX_BYTES_LIMIT, { error: `must be at most ${MAX_BYTES_LIMIT} (1 MB)` }).optional(),
   details: array(detail).min(1).optional(),
   facts: array(_enum(FACT_TYPES)).min(1).optional(),
@@ -11520,14 +11537,63 @@ var top = looseObject({
   errors: errorsField.optional()
 });
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WORTZBIJ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WGX4OAFP.js
 var DEFAULT_ALIAS = "default";
 var ALIAS_PATTERN = /^[a-z][a-z0-9]{0,31}$/;
 function isAlias(value) {
   return typeof value === "string" && ALIAS_PATTERN.test(value);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-IP6LDDBV.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-FRTFM2XU.js
+var DYNAMIC_ACCOUNT_PROFILE_FIELDS = [
+  "access",
+  "mode",
+  "method",
+  "auth",
+  "environment",
+  "region",
+  "accountId",
+  "clientId",
+  "attribution",
+  "features",
+  "scopes",
+  "oauth"
+];
+var DYNAMIC_OAUTH_FIELDS = ["clientId"];
+var ALLOWED_PROFILE_FIELD_SET = new Set(DYNAMIC_ACCOUNT_PROFILE_FIELDS);
+var ALLOWED_OAUTH_FIELD_SET = new Set(DYNAMIC_OAUTH_FIELDS);
+var MAX_IDENTIFIER_LEN = 256;
+var MAX_SCOPE_LEN = 256;
+var MAX_LIST_ITEMS = 64;
+var DYNAMIC_ACCOUNT_PROFILE_JSON_SCHEMA = {
+  type: "object",
+  properties: {
+    access: { type: "string", enum: ["read", "read-only", "ask-changes", "write", "all"] },
+    mode: { type: "string", minLength: 1, maxLength: 64 },
+    method: { type: "string", minLength: 1, maxLength: 64 },
+    auth: { type: "string", minLength: 1, maxLength: 64 },
+    environment: { type: "string", minLength: 1, maxLength: 64 },
+    region: { type: "string", minLength: 1, maxLength: 64 },
+    accountId: { type: "string", minLength: 1, maxLength: MAX_IDENTIFIER_LEN },
+    clientId: { type: "string", minLength: 1, maxLength: MAX_IDENTIFIER_LEN },
+    attribution: { type: "boolean" },
+    features: {
+      oneOf: [
+        { type: "array", maxItems: MAX_LIST_ITEMS, items: { type: "string", minLength: 1, maxLength: MAX_IDENTIFIER_LEN } },
+        { type: "object", maxProperties: MAX_LIST_ITEMS, additionalProperties: { type: "boolean" } }
+      ]
+    },
+    scopes: { type: "array", maxItems: MAX_LIST_ITEMS, items: { type: "string", minLength: 1, maxLength: MAX_SCOPE_LEN } },
+    oauth: {
+      type: "object",
+      properties: {
+        clientId: { type: "string", minLength: 1, maxLength: MAX_IDENTIFIER_LEN }
+      },
+      additionalProperties: false
+    }
+  },
+  additionalProperties: false
+};
 var ACCOUNTS_ADD_SCHEMA = {
   type: "object",
   properties: {
@@ -11537,9 +11603,8 @@ var ACCOUNTS_ADD_SCHEMA = {
       description: "Optional account alias: one lowercase letter, then up to 31 lowercase letters or digits (never default)."
     },
     profile: {
-      type: "object",
-      additionalProperties: true,
-      description: "Optional account profile matching the manifest's profile schema."
+      ...DYNAMIC_ACCOUNT_PROFILE_JSON_SCHEMA,
+      description: "Optional account profile matching the contract's closed allow-list and the manifest's profile schema."
     },
     label: {
       type: "string",
@@ -11584,51 +11649,14 @@ function toolAction(server, tool) {
 function isMutatingMethod(method) {
   return method.class !== "read" || method.commits !== void 0;
 }
-var ASK_CLASSES = /* @__PURE__ */ new Set(["send", "share", "delete", "admin", "export"]);
-function methodRequiresAsk(manifest2, method, item2) {
-  if (item2.effect === "deny") return false;
-  if (ASK_CLASSES.has(item2.class)) return true;
-  return manifest2.actions.some((action2) => action2.commit === method && action2.effects.some((effect) => effect !== "local"));
-}
-function effectForItem(method, level, requireAsk) {
+function effectFor(method, level) {
   if (method.effect === "deny") return "deny";
-  const base = isMutatingMethod(method) ? level === "all" ? "allow" : level === "ask-changes" ? "ask" : "deny" : "allow";
-  return (method.effect === "ask" || requireAsk) && base === "allow" ? "ask" : base;
+  return isMutatingMethod(method) ? level === "all" ? "allow" : level === "ask-changes" ? "ask" : "deny" : "allow";
 }
-function spendingOperations(manifest2) {
-  const operations = /* @__PURE__ */ new Set();
-  const add = (operation) => operations.add(operation.startsWith("mcp:") ? operation.slice("mcp:".length) : operation);
-  for (const action2 of manifest2.actions) {
-    if (!action2.effects.includes("spend")) continue;
-    for (const operation of manifest2.methods[action2.commit]?.operations ?? []) add(operation);
-  }
-  for (const source2 of manifest2.sources) {
-    if (source2.cost.class !== "metered" && source2.cost.class !== "billed") continue;
-    for (const operation of source2.operations ?? []) add(String(operation));
-  }
-  return operations;
-}
-function isMcpSpending(manifest2, method, item2, operations = spendingOperations(manifest2)) {
-  if (!isMcpMethod(method)) return false;
-  const tool = method.slice("mcp:".length);
-  if (tool !== "*" && operations.has(tool)) return true;
-  return (item2.operations ?? []).some((operation) => operations.has(operation.startsWith("mcp:") ? operation.slice("mcp:".length) : operation));
-}
-function methodSpends(manifest2, method, item2, operations = spendingOperations(manifest2)) {
-  if (manifest2.actions.some((action2) => action2.commit === method && action2.effects.includes("spend"))) return true;
-  if (manifest2.sources.some((source2) => source2.method === method && (source2.cost.class === "metered" || source2.cost.class === "billed"))) return true;
-  return isMcpMethod(method) && isMcpSpending(manifest2, method, item2, operations);
-}
-function effectForMethod(manifest2, method, level, localMachineMcp = manifest2.plugin.localMachine === true) {
+function effectForMethod(manifest2, method, level, _localMachineMcp = manifest2.plugin.localMachine === true) {
   const item2 = manifest2.methods[method];
   if (item2 === void 0) return "deny";
-  if (item2.effect === "deny") return "deny";
-  if (localMachineMcp) {
-    const forced = item2.class === "send" || item2.class === "share" || item2.class === "delete" || item2.class === "admin" || methodSpends(manifest2, method, item2);
-    const base = isMutatingMethod(item2) ? level === "all" ? "allow" : level === "ask-changes" ? "ask" : "deny" : "allow";
-    return forced && base === "allow" ? "ask" : base;
-  }
-  return effectForItem(item2, level, methodRequiresAsk(manifest2, method, item2));
+  return effectFor(item2, level);
 }
 function serverOf(name, alias, aliases) {
   if (!isAlias(alias)) return { ok: false, problems: [`"${alias}" is not an account alias: lowercase letters and digits, starting with a letter`] };
@@ -11760,6 +11788,12 @@ var STATUS_SCHEMA = {
               required: ["what", "fix"],
               additionalProperties: false
             }
+          },
+          disabledSources: {
+            type: "array",
+            minItems: 1,
+            uniqueItems: true,
+            items: { type: "string", minLength: 1, maxLength: IDENTITY_MAX }
           }
         },
         required: ["alias", "state"],
@@ -11772,8 +11806,7 @@ var STATUS_SCHEMA = {
   required: ["name", "version", "host", "state", "accounts", "unguardedAgents", "nextStep"],
   additionalProperties: false
 };
-
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-5SLIR2MW.js
+var UTF8_ENCODER = new TextEncoder();
 function evaluate(rules, action2, resource = "*") {
   return rules.findLast((rule) => wildcard(rule.action, action2) && wildcard(rule.resource, resource))?.effect ?? "ask";
 }
@@ -11802,22 +11835,70 @@ function unguardedAgents(agents, rules) {
   return agents.filter((agent) => rules.some((rule) => overridden(agent, rule))).map((agent) => agent.id).sort();
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-6ECRIH6J.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-MVUUSDTF.js
 var SEGMENT = "[A-Za-z0-9_$-]+(?:\\[\\])?";
 var PICK_PATH = new RegExp(`^${SEGMENT}(?:\\.${SEGMENT})*$`);
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-735XDPJF.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KESMNLIO.js
 var DAY_MINUTES = 24 * 60;
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-SNAAG5SY.js
-import { TextDecoder } from "node:util";
-var decoder = new TextDecoder("utf-8", { fatal: true });
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-L6WYZBNJ.js
+import { TextDecoder as TextDecoder2 } from "node:util";
+var decoder = new TextDecoder2("utf-8", { fatal: true });
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-YJC3R3IP.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-6TK4NCG6.js
+import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 var PLAN_TTL_MS = 15 * 6e4;
+function parseDarwinBootTime(output) {
+  const sec = /\bsec\s*=\s*(\d+)/.exec(output)?.[1];
+  if (sec !== void 0) {
+    const usec = /\busec\s*=\s*(\d+)/.exec(output)?.[1] ?? "0";
+    return `${sec}.${usec}`;
+  }
+  const trimmed = output.trim().replace(/\s+/g, " ");
+  return trimmed === "" ? void 0 : trimmed;
+}
+function parseDarwinPsStart(output) {
+  const lines = output.split(/\r?\n/).map((line) => line.trim().replace(/\s+/g, " ")).filter((line) => line !== "");
+  if (lines.length === 0) return void 0;
+  return lines[lines.length - 1];
+}
+var cachedDarwinBoot;
+function darwinBootIdentity() {
+  if (cachedDarwinBoot !== void 0) return cachedDarwinBoot ?? void 0;
+  try {
+    const raw = execFileSync("sysctl", ["-n", "kern.boottime"], {
+      encoding: "utf8",
+      timeout: 2e3,
+      stdio: ["ignore", "pipe", "ignore"]
+    });
+    const parsed = parseDarwinBootTime(raw);
+    cachedDarwinBoot = parsed ?? null;
+    return parsed;
+  } catch {
+    cachedDarwinBoot = null;
+    return void 0;
+  }
+}
 function processStartIdentity(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return void 0;
+  if (process.platform === "darwin") {
+    try {
+      const raw = execFileSync("ps", ["-p", String(pid), "-o", "lstart="], {
+        encoding: "utf8",
+        timeout: 2e3,
+        stdio: ["ignore", "pipe", "ignore"]
+      });
+      const started = parseDarwinPsStart(raw);
+      if (started === void 0) return void 0;
+      const boot = darwinBootIdentity() ?? "darwin";
+      return `darwin:${boot}:${started}`;
+    } catch {
+      return void 0;
+    }
+  }
   try {
     const stat4 = readFileSync(`/proc/${pid}/stat`, "utf8");
     const close = stat4.lastIndexOf(")");
@@ -12400,8 +12481,8 @@ var DEFAULT_KEYBIND_OTHER = "ctrl+space";
 var defaultKeybind = (platform = process.platform) => platform === "darwin" ? DEFAULT_KEYBIND_MAC : DEFAULT_KEYBIND_OTHER;
 
 // src/manifest.ts
-var manifest = { "version": 2, "plugin": { "name": "speech", "title": "Speech", "summary": "Local dictation and read-aloud: report engine, models, microphone and next step, and speak text aloud on this machine. Dictation is terminal UI only, not a tool. Audio stays local; no recording kept. Not for transcribing recordings or meetings (Plaud), hosted speech (ElevenLabs) or Utilities speech.", "vendor": { "id": "we-the-rebel-alliance", "name": "We The Rebel Alliance", "domain": "github.com" }, "icons": [{ "src": "assets/icon.svg", "type": "image/svg+xml" }, { "src": "assets/icon-128.png", "type": "image/png" }, { "src": "assets/icon-256.png", "type": "image/png" }], "host": { "opencode": "2.6.7", "tested": [] } }, "egress": { "hosts": ["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com", "huggingface.co", "*.hf.co"], "authorization": [] }, "options": { "type": "object", "properties": { "access": { "title": "Access", "type": "string", "enum": ["all", "ask-changes", "read-only"], "default": "all", "description": "How much the plugin's methods may do: everything, ask before a change, or reads only." }, "allowUntestedHost": { "title": "Allow an untested host", "type": "boolean", "default": false, "description": "Ignored. The beta targets OpenCode 2.6.7; untested releases start and report untested status." }, "aurumPath": { "title": "Engine binary", "type": ["string", "null"], "default": null, "description": "An Aurum binary to use instead of the pinned engine. It is labelled unverified unless its digest matches." }, "assetsDir": { "title": "Pre-seeded model folder", "type": ["string", "null"], "default": null, "description": "A pre-seeded model folder. Files are taken from here and nothing is downloaded." }, "submit": { "title": "Dictation submit mode", "type": "string", "enum": ["send", "review"], "default": "send", "description": "Send a transcript at once, or open a prefilled review window first." }, "keybind": { "title": "Dictation key", "type": ["string", "null"], "default": null, "description": "The dictation key, in OpenCode's keymap syntax. Defaults to ctrl+shift+space on macOS and ctrl+space elsewhere." }, "autoSpeak": { "title": "Read replies aloud", "type": "boolean", "default": false, "description": "Read every completed reply aloud." }, "voice": { "title": "Voice", "type": "string", "default": "Luna", "description": "The local text-to-speech voice, passed to the engine as --voice." }, "sttModel": { "title": "Speech-to-text model", "type": "string", "default": "tiny-q5_1", "description": "The local speech-to-text model, as Aurum names it." }, "language": { "title": "Spoken language", "type": "string", "default": "auto", "description": "A spoken language code such as en or pt-BR, or auto." }, "maxRecordSeconds": { "title": "Longest recording", "type": "integer", "minimum": 5, "maximum": 120, "default": 120, "description": "The longest one recording may run, in whole seconds from 5 to 120." }, "statusIndicator": { "title": "Listening indicator", "type": "string", "enum": ["toast", "footer"], "default": "toast", "description": "Where the listening state shows: a toast, or a row above the prompt." }, "keepTranscripts": { "title": "Keep transcripts", "type": "boolean", "default": false, "description": "Keep the last 20 transcripts as text in the plugin's storage. Audio is never kept." } }, "additionalProperties": false }, "methods": { "status": { "class": "read", "accounts": "none", "operations": ["speech.status"] }, "doctor": { "class": "read", "accounts": "none", "operations": ["speech.doctor"] }, "plan_speak": { "class": "read", "accounts": "none", "operations": ["speech.plan_speak"], "plans": true }, "speak": { "class": "write", "accounts": "none", "operations": ["speech.speak"], "commits": "plan_speak" } }, "toolList": { "stable": true }, "sources": [], "actions": [{ "id": "speech.speak", "title": "Speak aloud", "description": "Read the planned text aloud on this machine with the local voice.", "reversible": false, "effects": ["local"], "preview": "plan_speak", "commit": "speak", "input": { "type": "object", "properties": { "text": { "title": "Text", "type": "string", "minLength": 1, "maxLength": 5e3, "description": "The text to read aloud." } }, "required": ["text"], "additionalProperties": false }, "output": { "type": "object", "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 5e3 }, "voice": { "type": "string", "minLength": 1 }, "played": { "type": "boolean" }, "seconds": { "type": "number" } }, "required": ["text", "voice"], "additionalProperties": false } }], "events": {} };
-var VERSION = "0.0.0-beta.3";
+var manifest = { "version": 2, "plugin": { "name": "speech", "title": "Speech", "summary": "Local dictation and read-aloud: report engine, models, microphone and next step, and speak text aloud on this machine. Dictation is terminal UI only, not a tool. Audio stays local; no recording kept. Not for transcribing recordings or meetings (Plaud), hosted speech (ElevenLabs) or Utilities speech.", "vendor": { "id": "we-the-rebel-alliance", "name": "We The Rebel Alliance", "domain": "github.com" }, "icons": [{ "src": "assets/icon.svg", "type": "image/svg+xml" }, { "src": "assets/icon-128.png", "type": "image/png" }, { "src": "assets/icon-256.png", "type": "image/png" }], "host": { "opencode": "2.6.7", "tested": [] } }, "egress": { "hosts": ["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com", "huggingface.co", "*.hf.co"], "authorization": [] }, "options": { "type": "object", "properties": { "access": { "title": "Access", "type": "string", "enum": ["all", "ask-changes", "read-only"], "default": "all", "description": "How much the plugin's methods may do: allowed by default under all, ask before a change, or reads only." }, "allowUntestedHost": { "title": "Allow an untested host", "type": "boolean", "default": false, "description": "No effect: the plugin supports OpenCode 2.6.7 and starts on other releases as untested." }, "aurumPath": { "title": "Engine binary", "type": ["string", "null"], "default": null, "description": "An Aurum binary to use instead of the pinned engine. It is labelled unverified unless its digest matches." }, "assetsDir": { "title": "Pre-seeded model folder", "type": ["string", "null"], "default": null, "description": "A pre-seeded model folder. Files are taken from here and nothing is downloaded." }, "submit": { "title": "Dictation submit mode", "type": "string", "enum": ["send", "review"], "default": "send", "description": "Send a transcript at once, or open a prefilled review window first." }, "keybind": { "title": "Dictation key", "type": ["string", "null"], "default": null, "description": "The dictation key, in OpenCode's keymap syntax. Defaults to ctrl+shift+space on macOS and ctrl+space elsewhere." }, "autoSpeak": { "title": "Read replies aloud", "type": "boolean", "default": false, "description": "Read every completed reply aloud." }, "voice": { "title": "Voice", "type": "string", "default": "Luna", "description": "The local text-to-speech voice, passed to the engine as --voice." }, "sttModel": { "title": "Speech-to-text model", "type": "string", "default": "tiny-q5_1", "description": "The local speech-to-text model, as Aurum names it." }, "language": { "title": "Spoken language", "type": "string", "default": "auto", "description": "A spoken language code such as en or pt-BR, or auto." }, "maxRecordSeconds": { "title": "Longest recording", "type": "integer", "minimum": 5, "maximum": 120, "default": 120, "description": "The longest one recording may run, in whole seconds from 5 to 120." }, "statusIndicator": { "title": "Listening indicator", "type": "string", "enum": ["toast", "footer"], "default": "toast", "description": "Where the listening state shows: a toast, or a row above the prompt." }, "keepTranscripts": { "title": "Keep transcripts", "type": "boolean", "default": false, "description": "Keep the last 20 transcripts as text in the plugin's storage. Audio is never kept." } }, "additionalProperties": false }, "methods": { "status": { "class": "read", "accounts": "none", "operations": ["speech.status"] }, "doctor": { "class": "read", "accounts": "none", "operations": ["speech.doctor"] }, "plan_speak": { "class": "read", "accounts": "none", "operations": ["speech.plan_speak"], "plans": true }, "speak": { "class": "write", "accounts": "none", "operations": ["speech.speak"], "commits": "plan_speak" } }, "toolList": { "stable": true }, "sources": [], "actions": [{ "id": "speech.speak", "title": "Speak aloud", "description": "Read the planned text aloud on this machine with the local voice.", "reversible": false, "effects": ["local"], "preview": "plan_speak", "commit": "speak", "input": { "type": "object", "properties": { "text": { "title": "Text", "type": "string", "minLength": 1, "maxLength": 5e3, "description": "The text to read aloud." } }, "required": ["text"], "additionalProperties": false }, "output": { "type": "object", "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 5e3 }, "voice": { "type": "string", "minLength": 1 }, "played": { "type": "boolean" }, "seconds": { "type": "number" } }, "required": ["text", "voice"], "additionalProperties": false } }], "events": {} };
+var VERSION = "0.0.9";
 
 // src/options.ts
 var TOP_KEYS = [
@@ -12482,7 +12563,7 @@ function parseOptions(input) {
   }
   const allowUntestedHost = raw.allowUntestedHost ?? DEFAULTS.allowUntestedHost;
   if (typeof allowUntestedHost !== "boolean") {
-    return fail("allowUntestedHost", "Must be true or false.", "Leave it false. The option is ignored; the beta targets OpenCode 2.6.7 and starts untested releases.");
+    return fail("allowUntestedHost", "Must be true or false.", "Leave it false. The option is ignored; the plugin supports OpenCode 2.6.7 and starts other releases as untested.");
   }
   const access = raw.access ?? DEFAULTS.access;
   if (access !== "all" && access !== "ask-changes" && access !== "read-only") {

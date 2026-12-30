@@ -34,7 +34,7 @@ redirect discards the file and reports it; it is never run.
 - Action previews and their results in `opencode/plugin-data/speech/execution.sqlite` inside the person's data folder
   (`$XDG_DATA_HOME`, otherwise `~/.local/share`), readable only by that account. It holds the whole preview, with the
   spoken text and voice and whatever the question shortens, and no sign-in token or key. A plan can be committed for 15
-  minutes, including after a restart, and the commit asks as always; a preview's content is deleted when its commit
+  minutes, including after a restart, and the commit follows the current access level and user rules; a preview's content is deleted when its commit
   ends, or at the next preview or start after its 15 minutes if nobody commits it; its ids and times and the answer of a
   successful commit stay for at least seven days, and a commit with an unknown outcome stays on record without the
   content, so nothing runs twice.
@@ -51,16 +51,17 @@ never printed.
 
 ## Access and confirmation
 
-`options.access` is the ceiling: `all`, `ask-changes` or `read-only`. The contract generates one rule per method after
-each agent's base allow, so a later rule of the person's wins. `speak` asks under `ask-changes` and is off under
-`read-only`; `status`, `doctor` and `plan_speak` always run. An agent that lacks the generated rules is named in
-`status` and never patched.
+`options.access` is the ceiling: `all`, `ask-changes` or `read-only`. Permissions are allowed by default under `all`;
+the contract generates one rule per method after each agent's base allow, so a later rule of the person's wins.
+`speak` runs under `all`, asks under `ask-changes` and is off under `read-only`; `status`, `doctor` and `plan_speak`
+always run. An agent that lacks the generated rules is named in `status` and never patched.
 
 `speech.speak` is the one declared action, with `effects: ["local"]` and `reversible: false`. It plays text aloud on
 this machine and exports no file; the plugin has no file input, no transcript export and no file transcription route.
-`plan_speak` is its preview and speaks nothing; `speak` is class `write` and commits the plan. Over RPC (door 3) the
-commit needs one of the contract's two confirmations: an answered permission ask in a session, or a host-signed action
-grant; an allow rule alone is refused with `PERMISSION_DENIED`. A person's `/speech-install` is their own command: it
+`plan_speak` is its preview and speaks nothing; `speak` is class `write` and commits the plan. Permissions are allowed
+by default under `access: all`, so an allow rule runs the RPC commit without forcing a prompt; an explicit user
+OpenCode `ask` or `deny` rule, `options.access: "ask-changes"` or `"read-only"`, a manifest `effect: "deny"`, an
+operator policy, a signed action grant and a durable single-use plan remain enforced. A person's `/speech-install` is their own command: it
 asks through the permission gate, naming the hosts and the size, before anything is fetched, and a declined ask writes
 nothing. A cancelled playback is refused and releases its temporary WAV; it is never reported as played.
 

@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.0.9] - 2026-12-30
+
+- **Contract:** moves to `plugin-contract` v0.8.3, commit `cccf84a31421717b335bde9f7d06bf86e5a863ec`.
+- **Permissions:** adopts allow-by-default permissions under the default `options.access: "all"`: every non-denied
+  method runs without forcing a prompt, while explicit user OpenCode `ask` or `deny` rules, `ask-changes`,
+  `read-only`, manifest `effect: "deny"`, operator policies, signed action grants and durable single-use plans remain
+  enforced across every door. `methodRequiresAsk` is removed from `access`.
+- **Release line:** the package version is the plain `0.0.9` release (`vX.Y.Z` tags), with no prerelease suffix.
+- **Capabilities audit:** against plugin-contract v0.8.3, `sources` stays empty and the one local `speech.speak` action
+  remains complete. Local diagnostics and model state are a closed `doctor` read, not an app-bindable snapshot feed;
+  dictation, `/speech-speak` and `/speech-install` are terminal UI or person commands outside `capabilities`; and
+  `speech.speak` is the only mutating method, with its preview and commit already declared.
+- **Docs and tests:** state allow-by-default permissions, pin the plain `v0.0.9` install tag and the plugin-contract
+  v0.8.3 commit, refresh the skill and generated docs, and prove user ask and deny rules refuse the RPC commit before
+  any effect while an allow rule runs it under `access: all`.
+
 ## [0.0.0-beta.3] - 2026-12-28
 
 - **Contract:** moves to `plugin-contract` v0.0.0-beta.6, commit `c8fbd1b6d9af4bdb8459ef82f6979051c16aed23`.

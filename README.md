@@ -43,7 +43,7 @@ session's model provider. It is for a person who works in OpenCode and would rat
 account, no API key and no cloud speech provider.
 
 Speech is a plugin for [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) manifest v2.
-`v0.0.0-beta.3` is a beta release for OpenCode 2.6.7; `tested` is empty, and another release starts and reports that version
+`v0.0.9` is the current release for OpenCode 2.6.7; `tested` is empty, and another release starts and reports that version
 as untested, refusing only if a required API is missing.
 
 ## What it does
@@ -72,9 +72,9 @@ as untested, refusing only if a required API is missing.
   manifest v2, `capabilities.version` 2, the `./server` and `./tui` entries), `conformance.json` (the `plugin-kit check`
   report for the v2 contract) and `SHA256SUMS` (one SHA-256 for each of the other two files, each named by bare
   filename).
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.0.0-beta.6, at commit `c8fbd1b6d9af4bdb8459ef82f6979051c16aed23`
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.8.3, at commit `cccf84a31421717b335bde9f7d06bf86e5a863ec`
   (`package-lock.json` resolves the same commit), bundled at build time;
-  OpenCode's plugin API 2.6.7, with OpenCode 2.6.7 the supported beta target, `tested` empty pending release
+  OpenCode's plugin API 2.6.7, with OpenCode 2.6.7 the supported target, `tested` empty pending release
   qualification, and other versions starting and reporting untested status, refusing only when a required API is
   missing, pinned by its npm SHA-512; Aurum 0.0.24 and the speech models, pinned by tag or revision and by SHA-256 in
   `manifest/`. It reaches no vendor API and no MCP server.
@@ -85,7 +85,7 @@ as untested, refusing only if a required API is missing.
 
 Hosts can load `./package.json` and `./presentation.v1.json` from the installed package without starting the plugin.
 Use `./icon.svg`, `./icon-128.png` or `./icon-256.png` for the plugin. Supply your own product name, logo and theme through
-[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.0.0-beta.6/docs/reference/presentation.md).
+[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.8.3/docs/reference/presentation.md).
 This plugin declares no separate account flow. Check service and local prerequisites before showing it as ready.
 
 ## Highlights
@@ -97,8 +97,8 @@ This plugin declares no separate account flow. Check service and local prerequis
   transcription on success, failure and cancel.
 - **Verified before it runs.** The engine and every model file are pinned by size and SHA-256 in `manifest/`, and a
   mismatch is refused.
-- **One access ceiling.** `all`, `ask-changes` or `read-only` covers every method, and a later rule of the person's
-  still wins.
+- **One access ceiling.** Permissions are allowed by default under `all`; `ask-changes` or `read-only` covers every
+  method, and a later rule of the person's still wins.
 - **The contract's closed status.** `status` answers exactly the contract's shape; the product facts live in `doctor`
   and the `/speech` window.
 - **One report, one model.** The window, `/speech-status` and the `doctor` method answer from one model.
@@ -108,7 +108,7 @@ This plugin declares no separate account flow. Check service and local prerequis
 
 ```sh
 # 1. add the plugin, then reload OpenCode
-opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta.3
+opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.9
 opencode reload
 
 # 2. in OpenCode, run /speech-install once to download the pinned engine and models
@@ -181,6 +181,7 @@ model or playback failure answers `UNAVAILABLE`, and its message carries the rea
 | `TOO_LARGE` | the answer is larger than the source's maxBytes |
 | `INPUT_INVALID` | the input does not match the method's schema |
 | `SOURCE_UNKNOWN` | the plugin declares no such source |
+| `NOT_FOUND` | the requested item does not exist |
 | `SCHEMA_VIOLATION` | an answer does not keep the contract's shape |
 | `PERMISSION_DENIED` | the person's grant does not cover the call, or the person declined the change |
 | `PLAN_INVALID` | the plan is missing, or belongs to another method |
@@ -214,7 +215,7 @@ rules, the manifest-first order for a new capability and the release steps.
 ## Release
 
 Releases are tags, not npm packages. An annotated tag `v<version>` on a green commit of `master` starts `release.yml`.
-Install with `opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.0-beta.3`.
+Install with `opencode plugin add github:we-the-rebel-alliance/speech-plugin#v0.0.9`.
 [docs/development/release.md](docs/development/release.md) has the steps.
 
 ## Licence

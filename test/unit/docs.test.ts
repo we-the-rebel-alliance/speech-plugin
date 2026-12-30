@@ -115,7 +115,7 @@ describe("the documentation set", () => {
   test("the installation page names the release tag it installs", () => {
     const page = read("docs/getting-started/installation.md")
     expect(page).toContain(`opencode plugin add github:we-the-rebel-alliance/speech-plugin#${tag}`)
-    expect(page).toContain(`\`${tag}\` is a beta release for OpenCode 2.6.7.`)
+    expect(page).toContain(`\`${tag}\` is the current release for OpenCode 2.6.7.`)
   })
 
   test("every install line in the README and the docs pins the package version", () => {
@@ -126,7 +126,7 @@ describe("the documentation set", () => {
     expect([...new Set(pins)]).toEqual([`speech-plugin#${tag}`])
   })
 
-  test("the docs name the exact beta host and the v2 manifest without old range claims", () => {
+  test("the docs name the exact host and the v2 manifest without old range claims", () => {
     const text = [read("README.md"), read("docs/architecture.md"), read("docs/getting-started/installation.md"), read("docs/development/testing.md")].join("\n")
     expect(text).toContain("2.6.7")
     expect(text).not.toContain(">=2.5.1 <2.7.0")
@@ -150,6 +150,24 @@ describe("the documentation set", () => {
     expect(read("docs/capabilities.md")).toContain("doctor")
     expect(read("docs/architecture.md")).toContain("doctor")
     expect(read("README.md")).toContain("`doctor`")
+  })
+
+  test("the docs state allow-by-default permissions and keep no stale RPC ask-only claim", () => {
+    for (const file of ["README.md", "docs/capabilities.md", "docs/configuration.md", "docs/security.md", "docs/guides/speaking.md", "docs/automations.md", "skills/speech/SKILL.md"]) {
+      expect(read(file)).toMatch(/allowed by default|allow-by-default/i)
+    }
+    for (const file of ["README.md", "docs/capabilities.md", "docs/security.md", "docs/guides/speaking.md", "docs/automations.md", "skills/speech/SKILL.md"]) {
+      expect(read(file)).not.toMatch(/an allow rule alone is refused|needs one of the contract's two confirmations|needs an ask or a host-signed action grant/i)
+    }
+  })
+
+  test("the docs keep the immutable v0.0.0-beta.2 release only for the pinned Aurum binaries", () => {
+    for (const file of ["docs/guides/engine.md", "docs/reference/contract.md", "docs/development/release.md"]) {
+      expect(read(file)).toContain("v0.0.0-beta.2")
+    }
+    for (const file of ["README.md", "docs/getting-started/installation.md", "docs/configuration.md", "docs/development/release.md", "docs/reference/contract.md"]) {
+      expect(read(file)).not.toMatch(/speech-plugin#v0\.0\.0-beta/)
+    }
   })
 
   test("no doc names a tool the manifest does not declare", () => {

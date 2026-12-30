@@ -23,9 +23,10 @@ const plan = await tools.speech.plan_speak({ text: "The build passed." })
 await tools.speech.speak({ planId: plan.planId })
 ```
 
-Over RPC the commit needs one of the contract's two confirmations, an answered permission ask in a session or a
-host-signed action grant. An allow rule alone is refused with `PERMISSION_DENIED`. In production, grant commits refuse
-with `GRANT_INVALID`; the typed grant dependency is test-only.
+Permissions are allowed by default under `access: all`, so the RPC commit runs under an allow rule without forcing a
+prompt. An explicit user OpenCode `ask` or `deny` rule, `access: "ask-changes"` or `"read-only"`, a manifest
+`effect: "deny"`, an operator policy, a signed action grant and a durable single-use plan remain enforced. In
+production, a supplied grant is refused with `GRANT_INVALID`; the typed grant dependency is test-only.
 
 ## In the terminal UI
 
@@ -35,11 +36,12 @@ with `GRANT_INVALID`; the typed grant dependency is test-only.
 
 ## Access levels
 
-`options.access` is the person's ceiling. A later rule of their own still wins.
+`options.access` is the person's ceiling. Permissions are allowed by default under `all`, and a later user rule of
+their own still wins.
 
 | Level | `status`, `doctor`, `plan_speak` | `speak` |
 | --- | --- | --- |
-| `all` (default) | runs | runs |
+| `all` (default) | runs | runs, allowed by default |
 | `ask-changes` | runs | asks first |
 | `read-only` | runs | is off |
 

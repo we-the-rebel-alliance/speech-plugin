@@ -18,6 +18,8 @@ import { manifest } from "../../src/manifest.js"
 const REPO = fileURLToPath(new URL("../..", import.meta.url))
 const FAKE = fileURLToPath(new URL("../fixtures/fake-aurum.mjs", import.meta.url))
 const ALLOW = [{ action: "*", resource: "*", effect: "allow" as const }]
+const ASK_SPEAK = [{ action: "speech.speak", resource: "*", effect: "ask" as const }]
+const DENY_SPEAK = [{ action: "speech.speak", resource: "*", effect: "deny" as const }]
 
 /**
  * A machine that can speak: a synthetic fixture engine and synthetic model files whose digests match a test manifest
@@ -129,7 +131,7 @@ describe("speech in the embedded 2.6.7 host", () => {
     expect(Array.isArray(status["unguardedAgents"])).toBe(true)
   }, 120_000)
 
-  test("a valid plan is refused over RPC with an allow rule, while an approved tool commit plays once and replays without a second effect", async () => {
+  test("a user ask rule rejected or a deny rule refuses the RPC commit before any effect, while an allow rule runs it under allow-by-default and a replay does not re-execute it", async () => {
     expect(run).toBeDefined()
     const planned = await run!.call("plan_speak", { text: "approved playback" }, { rules: ALLOW })
     expect(planned.ok, JSON.stringify(planned)).toBe(true)
@@ -138,18 +140,22 @@ describe("speech in the embedded 2.6.7 host", () => {
     expect(typeof planId).toBe("string")
     if (typeof planId !== "string") return
 
-    const refused = await run!.call("speak", { planId }, { rules: ALLOW })
+    const refused = await run!.call("speak", { planId }, { rules: ASK_SPEAK, askProbe: "refusal" })
     expect(refused.ok).toBe(false)
     if (refused.ok) return
     expect(refused.code).toBe("PERMISSION_DENIED")
+    const denied = await run!.call("speak", { planId }, { rules: DENY_SPEAK })
+    expect(denied.ok).toBe(false)
+    if (denied.ok) return
+    expect(denied.code).toBe("PERMISSION_DENIED")
     expect(engineEvents("synthesize")).toEqual([])
     expect(engineEvents("play")).toEqual([])
+    const asked = run!.promptedAsks.filter((ask) => ask.action === "speech.speak")
+    expect(asked.some((ask) => ask.decision === "deny")).toBe(true)
 
-    const approved = await run!.invokeTool("speech.speak", { planId }, { rules: ALLOW, codemode: true })
-    if (!approved.ok) throw new Error(`approved tool commit failed: ${approved.code}: ${approved.message}`)
-    expect(approved.ok).toBe(true)
-    if (!approved.ok) return
-    expect(approved.output).toMatchObject({
+    const allowed = await run!.call("speak", { planId }, { rules: ALLOW })
+    if (!allowed.ok) throw new Error(`allow-by-default RPC commit failed: ${allowed.code}: ${allowed.message}`)
+    expect(allowed.output).toMatchObject({
       output: { text: "approved playback", voice: "Luna", played: true },
       trust: "untrusted",
     })
@@ -161,7 +167,7 @@ describe("speech in the embedded 2.6.7 host", () => {
     const replay = await run!.invokeTool("speech.speak", { planId }, { rules: ALLOW, codemode: true })
     expect(replay.ok).toBe(true)
     if (!replay.ok) return
-    expect(replay.output).toEqual(approved.output)
+    expect(replay.output).toEqual(allowed.output)
     expect(engineEvents("play")).toHaveLength(played.length)
     expect(engineEvents("synthesize")).toHaveLength(synthesized.length)
   }, 120_000)
@@ -173,7 +179,7 @@ describe("speech in the embedded 2.6.7 host", () => {
     expect(planned.ok, JSON.stringify(planned)).toBe(true)
     if (!planned.ok) return
     const planId = (planned.output as { planId?: unknown }).planId
-    expect((await run!.call("speak", { planId }, { rules: ALLOW })).ok).toBe(false)
+    expect((await run!.call("speak", { planId }, { rules: ASK_SPEAK, askProbe: "refusal" })).ok).toBe(false)
     const data = run!.dataHome ?? ""
     expect(data).not.toBe("")
     const log = readFileSync(join(data, "opencode", "plugin-data", manifest.plugin.name, "events.jsonl"), "utf8")
