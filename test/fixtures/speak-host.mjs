@@ -37,11 +37,11 @@ const host = await OpenCode.create({
   log: { level: "error", emit: () => undefined },
 })
 const session = await host.sessions.create({ location: { directory: cfg.project }, agent: "build", permissions: [] })
-await host.sessions.prompt({ sessionID: session.id, text: "activate the speech plugin", delivery: "queue" }).catch(() => undefined)
+await host.sessions.prompt({ sessionID: session.id, text: "activate the speech plugin", delivery: "queue", resume: false })
 const activationDeadline = Date.now() + 20_000
 let active = false
 while (Date.now() < activationDeadline) {
-  const list = await host.plugin.list({ location: { directory: cfg.project } }).catch(() => ({ data: [] }))
+  const list = await host.plugin.list({ location: { directory: cfg.project } })
   if (list.data.some((plugin) => plugin.id === "speech")) {
     active = true
     break
