@@ -46,7 +46,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node scripts/check-presentation.mjs && vitest run test/unit",
     "test:host": "bun test ./test/host",
-    "test:pack": "bun --conditions=browser test ./test/pack/install.test.ts ./test/pack/pack.test.ts ./test/pack/tui.test.ts",
+    "test:pack": "bun --conditions=browser test ./test/pack/install.test.ts ./test/pack/pack.test.ts ./test/pack/speak-proof.test.ts ./test/pack/tui.test.ts",
     "test:pack:host": "bun --conditions=browser test ./test/pack/plugin-add.test.ts",
     "conformance": "bun test ./test/conformance",
     "check": "npm run bundle && npm run lint && npm run typecheck && npm run test && npm run test:host && npm run conformance && node scripts/check-contract.mjs && npm run test:pack",

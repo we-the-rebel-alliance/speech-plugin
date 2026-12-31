@@ -32,7 +32,7 @@ The committed bundle is part of the gate: CI fails when `dist/` differs from wha
 | `test/unit` | the handlers, the provider mapping, the options, the docs, redaction, the repository style and the actual register/act path with a synthetic test-only grant dependency |
 | `test/conformance` | writes `fixtures/conformance.json` from the handler table |
 | `test/host` | the built bundle in the real embedded 2.6.7 host, in an isolated `HOME` |
-| `test/pack` | the package tarball contents, a clean npm install with both entries loading, and the built terminal UI |
+| `test/pack` | the package tarball contents, a clean npm install with both entries loading, the installed package speaking through the real 2.6.7 SDK with a counted synthetic audio sink over confirmation, lost acknowledgement, restart, uncertain outcome and cancellation, and the built terminal UI |
 | `test/pack:host` | the packed checkout installs with OpenCode's own plugin manager and starts on the real host CLI |
 
 The host tests never point at the machine's real OpenCode state, a real microphone, a real speaker or a provider.

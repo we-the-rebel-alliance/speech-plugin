@@ -9,7 +9,7 @@ const TEXT = "hello from the fixture engine"
 const log = (event, data = {}) => {
   if (!LOG) return
   mkdirSync(dirname(LOG), { recursive: true })
-  appendFileSync(LOG, `${JSON.stringify({ event, at: Date.now(), ...data })}\n`)
+  appendFileSync(LOG, `${JSON.stringify({ event, at: Date.now(), pid: process.pid, ...data })}\n`)
 }
 const args = process.argv.slice(2)
 const delayMs = () => {
@@ -65,6 +65,10 @@ if (args[0] === "doctor") {
 if (args[0] === "play") {
   const path = args[1]
   log("play", { path })
+  if (process.env.FAKE_AURUM_PLAY_FAIL) {
+    process.stderr.write(`${process.env.FAKE_AURUM_PLAY_FAIL}\n`)
+    process.exit(1)
+  }
   let exited = false
   const finish = () => {
     if (exited) return
