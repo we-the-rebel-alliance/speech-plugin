@@ -167,9 +167,9 @@ export function speakHandler(input: SpeakInput): MethodHandler {
       } catch (error) {
         if (error instanceof RegisterError) throw error
         const failure = engineFailure(error)
-        const knownNoPlayback =
-          error instanceof EngineError &&
-          (error.code === "AUDIO_DEVICE_MISSING" || error.code === "BUSY" || error.code === "ENGINE_MISSING")
+        // ENGINE_MISSING is not proof of no playback: Player.play also raises it from a child error after spawn,
+        // including a failed kill. Only these verified pre-playback failures keep the known-failure treatment.
+        const knownNoPlayback = error instanceof EngineError && (error.code === "AUDIO_DEVICE_MISSING" || error.code === "BUSY")
         throw knownNoPlayback
           ? noPlayback(failure.what, failure.next)
           : new RegisterError(refusal("UNAVAILABLE", failure.what, failure.next))

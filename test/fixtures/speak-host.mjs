@@ -166,6 +166,10 @@ try {
     } else if (step.kind === "speak") {
       const planId = result.plans[step.planId] ?? step.planId
       result.steps.push({ kind: "speak", planId, answer: await call("speak", { planId }, step.probe) })
+    } else if (step.kind === "speak_discard_ack") {
+      const planId = result.plans[step.planId] ?? step.planId
+      const answer = await call("speak", { planId }, step.probe)
+      result.steps.push({ kind: "speak_discard_ack", planId, acknowledged: false, answerOk: answer.ok })
     } else if (step.kind === "speak_abort") {
       const planId = result.plans[step.planId] ?? step.planId
       const controller = new AbortController()

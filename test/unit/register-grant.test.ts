@@ -57,7 +57,7 @@ afterEach(async () => {
   for (const harness of openHarnesses.splice(0).reverse()) await harness.dispose()
 })
 
-function stubProvider(effects: string[], failPlay: boolean): Provider {
+function stubProvider(effects: string[], failPlay: boolean, playError?: EngineError): Provider {
   return {
     engine: {
       synthesize: async (text: string) => {
@@ -67,6 +67,7 @@ function stubProvider(effects: string[], failPlay: boolean): Provider {
       play: async (path: string, options?: { signal?: AbortSignal }) => {
         effects.push(`play:${path}`)
         if (options?.signal?.aborted === true) throw new EngineError("CANCELLED", "Playback was stopped.")
+        if (playError !== undefined) throw playError
         if (failPlay) throw new EngineError("SIDECAR_FAILED", "The reply could not be played.")
       },
       release: async (path: string) => {
@@ -185,7 +186,7 @@ function makeContext(options: Record<string, unknown>) {
   return { ctx, sessions, handlers: () => handlers, hooks, namespace: () => namespace }
 }
 
-async function makeHarness(overrides: { failPlay?: boolean; injected?: HostGrantAuthority | undefined; useDefaultInjection?: boolean; options?: Record<string, unknown> } = {}): Promise<Harness> {
+async function makeHarness(overrides: { failPlay?: boolean; playError?: EngineError; injected?: HostGrantAuthority | undefined; useDefaultInjection?: boolean; options?: Record<string, unknown> } = {}): Promise<Harness> {
   const dir = mkdtempSync(join(tmpdir(), "speech-register-grant-"))
   const effects: string[] = []
   let signed = 0
@@ -206,7 +207,7 @@ async function makeHarness(overrides: { failPlay?: boolean; injected?: HostGrant
   const options = overrides.options ?? { ...(DEFAULTS as unknown as Options) }
   const context = makeContext(options)
   const handlers = createHandlers({
-    provider: stubProvider(effects, overrides.failPlay === true),
+    provider: stubProvider(effects, overrides.failPlay === true, overrides.playError),
     manifest,
     version: pkg.version,
     options: { ...(DEFAULTS as unknown as Options) },
@@ -458,6 +459,27 @@ describe("test-only typed grant authority dependency", () => {
     const repeat = await failing.commit(failedPlan, failing.sign(failedPlan, { jti: "grant_failed_2" }))
     expect(refusal(repeat)).toBe("PLAN_USED")
     expect(failing.effects).toHaveLength(3)
+  })
+
+  test("a post-dispatch ENGINE_MISSING playback failure stays uncertain and refuses replay as uncertain", async () => {
+    const harness = await makeHarness({
+      useDefaultInjection: true,
+      playError: new EngineError("ENGINE_MISSING", "The speech engine could not play audio: kill EPERM"),
+    })
+    const planId = await planOf(harness, "hello")
+    const first = await harness.commit(planId, harness.sign(planId, { jti: "grant_engine_missing" }))
+    expect(first.ok).toBe(false)
+    if (first.ok) return
+    expect(first.failure.code).toBe("UNAVAILABLE")
+    expect(first.failure.message).toContain("outcome could not be confirmed")
+    expect(first.failure.next).toContain("Reconcile the outcome from the provider")
+    const repeat = await harness.commit(planId, harness.sign(planId, { jti: "grant_engine_missing_repeat" }))
+    expect(repeat.ok).toBe(false)
+    if (repeat.ok) return
+    expect(repeat.failure.code).toBe("PLAN_USED")
+    expect(repeat.failure.message).toContain("uncertain outcome")
+    expect(repeat.failure.next).toContain("Reconcile the outcome from the provider")
+    expect(harness.effects).toEqual(["synthesize:hello", "play:/tmp/speech-stub.wav", "release:/tmp/speech-stub.wav"])
   })
 
   test("stale manifest and consent fail closed, while display-only changes keep the consent projection", async () => {

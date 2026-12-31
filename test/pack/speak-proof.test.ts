@@ -132,6 +132,8 @@ interface StepResult {
   readonly text?: string
   readonly planId?: string
   readonly answer?: HostAnswer
+  readonly acknowledged?: boolean
+  readonly answerOk?: boolean
   readonly sinkPid?: number
   readonly sinkAlive?: boolean
 }
@@ -394,31 +396,28 @@ test(
 )
 
 test(
-  "T1.replay-safe: a lost acknowledgement after the sink accepts is repeated without a second reading",
+  "T1.replay-safe: a successful playback with its acknowledgement discarded replays without a second reading",
   async () => {
     const runDir = makeRun("lost-ack")
-    const readyFile = join(runDir, "play-ready")
-    const holdFile = join(runDir, "play-hold")
-    writeFileSync(holdFile, "1")
-    const { out, engineLog } = startHost(
-      runDir,
-      "one",
-      { access: "ask-changes", aurumPath: normalEngine, assetsDir },
-      [
-        { kind: "plan", name: "lost", text: "synthetic lost" },
-        { kind: "speak_abort", planId: "lost", probe: "approve", readyFile, settleMs: 600 },
-        { kind: "speak", planId: "lost", probe: "approve" },
-      ],
-      { FAKE_AURUM_PLAY_READY: readyFile, FAKE_AURUM_PLAY_HOLD_FILE: holdFile, FAKE_AURUM_PLAY_MS: "30000" },
-    )
+    const { out, engineLog } = startHost(runDir, "one", { access: "ask-changes", aurumPath: normalEngine, assetsDir }, [
+      { kind: "plan", name: "lost", text: "synthetic lost" },
+      { kind: "speak_discard_ack", planId: "lost", probe: "approve" },
+      { kind: "speak", planId: "lost", probe: "approve" },
+    ])
     expect(out.steps[0]?.answer?.ok).toBe(true)
-    expect(out.steps[1]?.answer?.ok).toBe(false)
-    expect(out.steps[2]?.answer).toMatchObject({ ok: false, code: "PLAN_USED" })
+    expect(out.steps[1]).toMatchObject({ kind: "speak_discard_ack", acknowledged: false, answerOk: true })
+    expect(out.steps[1]?.answer).toBeUndefined()
+    expect(out.steps[2]?.answer?.ok).toBe(true)
+    expect(outputOf(out.steps[2]?.answer)).toEqual({
+      output: { text: "synthetic lost", voice: "Luna", played: true, seconds: 1.2 },
+      trust: "untrusted",
+    })
     const events = engineEvents(engineLog)
-    const plays = byEvent(events, "play")
-    expect(plays).toHaveLength(1)
-    expect(plays[0]?.pid).toBeNumber()
-    expect(await waitDead(plays[0]!.pid!)).toBe(true)
+    expect(byEvent(events, "play")).toHaveLength(1)
+    expect(byEvent(events, "play-exit")).toHaveLength(1)
+    expect(byEvent(events, "play-sigterm")).toEqual([])
+    expect(byEvent(events, "synthesize")).toHaveLength(1)
+    expect(await waitDead(byEvent(events, "play")[0]!.pid!)).toBe(true)
     expect(playbackTempFiles(runDir)).toEqual([])
   },
   120_000,
@@ -504,6 +503,9 @@ test(
         { kind: "speak", planId: "fresh", probe: "approve" },
       ])
       expect(restarted.out.steps[0]?.answer).toMatchObject({ ok: false, code: "PLAN_USED" })
+      expect(String(restarted.out.steps[0]?.answer?.message)).toContain("uncertain outcome")
+      expect(String(restarted.out.steps[0]?.answer?.message)).toContain("Reconcile the outcome from the provider")
+      expect(String(restarted.out.steps[0]?.answer?.message)).toContain("Do not retry automatically")
       expect(restarted.out.steps[1]?.answer?.ok).toBe(true)
       expect(restarted.out.plans["fresh"]).not.toBe(unknownPlanId)
       expect(restarted.out.steps[2]?.answer?.ok).toBe(true)

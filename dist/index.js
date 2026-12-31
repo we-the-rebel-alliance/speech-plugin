@@ -29452,7 +29452,7 @@ function speakHandler(input) {
       } catch (error2) {
         if (error2 instanceof RegisterError) throw error2;
         const failure4 = engineFailure(error2);
-        const knownNoPlayback = error2 instanceof EngineError && (error2.code === "AUDIO_DEVICE_MISSING" || error2.code === "BUSY" || error2.code === "ENGINE_MISSING");
+        const knownNoPlayback = error2 instanceof EngineError && (error2.code === "AUDIO_DEVICE_MISSING" || error2.code === "BUSY");
         throw knownNoPlayback ? noPlayback(failure4.what, failure4.next) : new RegisterError(refusal("UNAVAILABLE", failure4.what, failure4.next));
       } finally {
         await engine.release(speech.path);
