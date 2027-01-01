@@ -37,6 +37,34 @@ The committed bundle is part of the gate: CI fails when `dist/` differs from wha
 
 The host tests never point at the machine's real OpenCode state, a real microphone, a real speaker or a provider.
 
+## The synthetic fixture
+
+`test/conformance/synthetic-fixture.ts` builds the trusted programmatic Speech fixture through
+`createFixture(factory = syntheticProviderFixture)`. An injected matching factory keeps that factory's own trust
+identity for a separate conformance run; this repository does not run `runConformance`, `t1`, `plugin-kit check` or the
+pinned contract worker. Speech declares no accounts and no provider methods, so `accounts` is empty, `state` is empty
+and `expectedEffects` is empty: local playback is not a provider mutation and no generic provider effect is fabricated.
+The fixture supplies exact positive inputs for `status`, `doctor` and `plan_speak`, a deterministic `speech.speak`
+answer to a permission ask, and a fail-closed synthetic network adapter that refuses any request without changing state
+or recording an effect. Newer-kit `options` and `mcpStatus` controls are passed through only when the caller supplies
+them; authority and execution options are refused.
+
+`test/conformance/synthetic-fixture.test.ts` proves the fixture shape, injected factory identity, opt-in controls,
+malformed input refusal, ask decisions, rejected network attempts and zero state or effect changes.
+`test/host/synthetic-fixture.test.ts` drives a byte-checked package copy through the real embedded OpenCode 2.6.7 host
+with model-free queue activation and the non-audible synthetic engine. It proves malformed and extra arguments are
+refused before engine work, a denied ask refuses with zero effects, an approved ask runs once with the exact result and
+engine attempts, and replaying the completed plan returns the same answer with zero second attempts.
+`test/pack/speak-proof.test.ts` also checks the packed entry bytes and drives the same fixture plan input through the
+installed archive with the counted synthetic audio sink.
+
+Local transport limitations remain. Pinned plugin-contract v0.8.3 has no local-playback effect transport and ignores
+the optional newer-kit fixture controls, so the generic conformance checks `T1.effect-plan`, `T1.effect-approved`,
+`T1.effect-replay`, `T1.replay-safe`, `T1.rpc-confirmation` and `T1.synthetic-fixture` cannot prove local Speech
+playback there and still require shared host support; the direct local proofs above do not claim those generic checks.
+Speech has no accounts, aliases, sources or cursors, so account routing, sibling isolation and cursor checks do not
+apply. No real speech, microphone, speaker, model, provider or release qualification is used or claimed.
+
 ## The engine in tests
 
 Development and tests use `test/fixtures/fake-aurum.mjs` through `SPEECH_AURUM_PATH`. It answers the sidecar protocol,
