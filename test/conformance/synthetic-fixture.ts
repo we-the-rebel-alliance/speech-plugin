@@ -5,29 +5,54 @@
  * mutation, `speech.speak`, is local playback through the pinned engine, so this fixture deliberately declares no
  * `expectedEffects` and keeps its provider state empty: fabricating a generic provider effect for local playback would
  * be false. The fixture supplies exact positive inputs for the reads and the plan, a deterministic answer to the
- * `speech.speak` permission ask, and a fail-closed synthetic network adapter that refuses every request with no state
- * change or effect.
+ * `speech.speak` permission ask for its exact declared resources, and a fail-closed synthetic network adapter that
+ * refuses every request with no state change or effect.
  *
- * `createFixture(factory = syntheticProviderFixture)` returns whatever the injected public factory returns, so a caller
- * and a separate `runConformance` share that kit's own trust identity. Newer-kit `options` and controlled `mcpStatus`
- * controls are passed through only when the caller supplies them. The fixture never adds authority options, permissions
- * or grants. Pinned contract v0.8.3 has no local-playback effect transport and ignores the optional newer-kit controls,
- * so `T1.effect-approved`, `T1.effect-replay`, `T1.rpc-confirmation`, `T1.replay-safe` and `T1.synthetic-fixture` for
- * local playback still require shared host support or the direct local proofs beside this fixture.
+ * `createFixture(factory = syntheticProviderFixture, controls, verifyTrust)` freezes an independent complete
+ * pre-factory expectation, returns the exact trusted object the injected public factory returns, and rejects an
+ * untrusted result, substituted plugin/state/inputs, widened accounts, fabricated effects or unexpected fields. A
+ * separately loaded public factory needs its matching trust verifier; the default uses the pinned contract's own trust
+ * check. Newer-kit `options` and controlled `mcpStatus` controls are passed through only when the caller supplies them.
+ * The fixture never adds authority options, permissions or grants. Pinned contract v0.8.3 has no local-playback effect
+ * transport and ignores the optional newer-kit controls, so `T1.effect-approved`, `T1.effect-replay`,
+ * `T1.rpc-confirmation`, `T1.replay-safe` and `T1.synthetic-fixture` for local playback still require shared host
+ * support or the direct local proofs beside this fixture.
  */
 import {
+  isTrustedSyntheticFixture,
+  syntheticProviderFixture,
+  type SyntheticAccountSpec,
   type SyntheticAsk,
   type SyntheticAskDecision,
+  type SyntheticExpectedEffect,
   type SyntheticFetchRequest,
   type SyntheticFetchResponse,
   type SyntheticProviderContext,
   type SyntheticProviderFixture,
   type SyntheticProviderFixtureSpec,
-  syntheticProviderFixture,
 } from "@we-the-rebel-alliance/plugin-contract/conformance"
 import { manifest } from "../../src/manifest.js"
 
 const plain = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value)
+
+const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
+
+function deepFreeze<T>(value: T): T {
+  if (typeof value === "object" && value !== null) {
+    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child)
+    Object.freeze(value)
+  }
+  return value
+}
+
+function canonical(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value)
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, entry]) => entry !== undefined)
+    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+  return `{${entries.map(([key, entry]) => `${JSON.stringify(key)}:${canonical(entry)}`).join(",")}}`
+}
 
 const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype", "toJSON"])
 const RESERVED_OPTIONS = new Set(["access", "accounts", "allowUntestedHost", "execution"])
@@ -50,21 +75,37 @@ export interface SpeechFixtureControls {
 }
 
 export type SpeechFixtureFactory = (spec: SyntheticProviderFixtureSpec) => SyntheticProviderFixture
+export type SpeechFixtureTrustVerifier = (value: unknown) => boolean
 
 interface ExtendedSpeechFixtureSpec extends SyntheticProviderFixtureSpec {
   readonly options?: Readonly<Record<string, unknown>> | undefined
   readonly mcpStatus?: Readonly<Record<string, SpeechFixtureMcpStatus>> | undefined
 }
 
+/** The exact default-account resource set the host asks for `speech.speak`. */
+export const SPEECH_ASK_RESOURCES: readonly string[] = deepFreeze(["default:speech.speak"])
+
+/** The complete independent fixture expectation, frozen before any factory runs. */
+export const SPEECH_FIXTURE_REFERENCE = deepFreeze({
+  plugin: "speech",
+  accounts: [] as readonly SyntheticAccountSpec[],
+  state: {} as Readonly<Record<string, unknown>>,
+  inputs: {
+    status: {},
+    doctor: {},
+    plan_speak: { text: "Fixture speech." },
+  } as Readonly<Record<string, Readonly<Record<string, unknown>>>>,
+  expectedEffects: {} as Readonly<Record<string, SyntheticExpectedEffect>>,
+})
+
+/** True when the pinned manifest identity agrees with the fixture's independent frozen reference. */
+export const SPEECH_FIXTURE_PLUGIN_MATCHES_MANIFEST: boolean = manifest.plugin.name === SPEECH_FIXTURE_REFERENCE.plugin
+
 /** Exact positive inputs for the reads and the preview; the commit uses the planId the host mints from `plan_speak`. */
-export const SPEECH_FIXTURE_INPUTS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
-  status: {},
-  doctor: {},
-  plan_speak: { text: "Fixture speech." },
-}
+export const SPEECH_FIXTURE_INPUTS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = SPEECH_FIXTURE_REFERENCE.inputs
 
 /** Speech owns no provider state; local playback state is observed only through the synthetic engine in local tests. */
-export const SPEECH_FIXTURE_STATE: Readonly<Record<string, unknown>> = {}
+export const SPEECH_FIXTURE_STATE: Readonly<Record<string, unknown>> = SPEECH_FIXTURE_REFERENCE.state
 
 function checkOptions(value: unknown, where: string): void {
   if (!plain(value)) throw new Error(`SYNTHETIC_FIXTURE_INVALID: ${where} must be an object`)
@@ -110,7 +151,8 @@ function checkControls(controls: unknown): SpeechFixtureControls {
 
 /**
  * The deterministic fake person's answer to a Speech permission ask: a refusal probe denies and every other valid
- * probe approves. Foreign actions and malformed asks are refused rather than silently approved.
+ * probe approves, computed fresh on every call. The ask must name `speech.speak` with exactly its declared
+ * default-account resources; empty, foreign, duplicated or malformed resources are refused rather than approved.
  */
 export function speechAnswerAsk(ask: SyntheticAsk): SyntheticAskDecision {
   if (!plain(ask)) throw new Error("INPUT_INVALID: a permission ask must be an object. Next step: pass a speech.speak ask.")
@@ -123,8 +165,10 @@ export function speechAnswerAsk(ask: SyntheticAsk): SyntheticAskDecision {
     throw new Error(`INPUT_INVALID: the speech fixture answers only speech.speak asks, not ${String(ask["action"])}. Next step: ask speech.speak.`)
   }
   const resources = ask["resources"]
-  if (!Array.isArray(resources) || resources.some((resource) => typeof resource !== "string" || resource.trim() === "")) {
-    throw new Error("INPUT_INVALID: a speech.speak ask must list non-empty string resources. Next step: fix the permission ask.")
+  if (!Array.isArray(resources) || resources.length !== SPEECH_ASK_RESOURCES.length || resources[0] !== SPEECH_ASK_RESOURCES[0]) {
+    throw new Error(
+      `INPUT_INVALID: a speech.speak ask must list exactly ${JSON.stringify(SPEECH_ASK_RESOURCES)}. Next step: ask with the declared default-account resources.`,
+    )
   }
   const probe = ask["probe"]
   if (typeof probe !== "string" || !ASK_PROBES.has(probe)) {
@@ -149,31 +193,104 @@ export function speechFixtureFetch(request: SyntheticFetchRequest, context: Synt
   )
 }
 
+function fixtureFieldProblem(actual: Record<string, unknown>, reference: typeof SPEECH_FIXTURE_REFERENCE): string | undefined {
+  const allowedKeys = new Set(["kind", "plugin", "accounts", "state", "inputs", "expectedEffects", "options", "mcpStatus"])
+  const unexpected = Object.keys(actual).filter((key) => !allowedKeys.has(key))
+  if (unexpected.length > 0) return `unexpected fixture field(s) ${unexpected.join(", ")}`
+  if (actual["kind"] !== "synthetic-provider-fixture") return "kind"
+  if (actual["plugin"] !== reference.plugin) return `plugin ${JSON.stringify(actual["plugin"])} != ${JSON.stringify(reference.plugin)}`
+  if (canonical(actual["accounts"] ?? []) !== canonical(reference.accounts)) return "accounts"
+  if (canonical(actual["state"]) !== canonical(reference.state)) return "state"
+  if (canonical(actual["inputs"]) !== canonical(reference.inputs)) return "inputs"
+  if (canonical(actual["expectedEffects"] ?? {}) !== canonical(reference.expectedEffects)) return "expectedEffects"
+  return undefined
+}
+
+function assertReferenceMatch(
+  fixture: SyntheticProviderFixture,
+  reference: typeof SPEECH_FIXTURE_REFERENCE,
+  frozenOptions: Readonly<Record<string, unknown>> | undefined,
+  frozenMcpStatus: Readonly<Record<string, SpeechFixtureMcpStatus>> | undefined,
+): void {
+  if (!plain(fixture)) throw new Error("SYNTHETIC_FIXTURE_INVALID: the injected factory returned no fixture object. Next step: return the real syntheticProviderFixture(spec) value.")
+  const fieldProblem = fixtureFieldProblem(fixture as unknown as Record<string, unknown>, reference)
+  if (fieldProblem !== undefined) {
+    throw new Error(`SYNTHETIC_FIXTURE_INVALID: the injected factory returned a fixture that differs from the frozen pre-factory expectation (${fieldProblem}). Next step: return the value built from the supplied spec without substitution.`)
+  }
+  const returned = fixture as unknown as Record<string, unknown>
+  if (frozenOptions !== undefined) {
+    if (Object.hasOwn(returned, "options") && canonical(returned["options"]) !== canonical(frozenOptions)) {
+      throw new Error("SYNTHETIC_FIXTURE_INVALID: the injected factory changed the opt-in options. Next step: pass the supplied options through unchanged.")
+    }
+  } else if (Object.hasOwn(returned, "options") && canonical(returned["options"]) !== "{}") {
+    throw new Error("SYNTHETIC_FIXTURE_INVALID: the injected factory added unexpected options. Next step: supply options explicitly or omit them.")
+  }
+  if (frozenMcpStatus !== undefined) {
+    if (Object.hasOwn(returned, "mcpStatus") && canonical(returned["mcpStatus"]) !== canonical(frozenMcpStatus)) {
+      throw new Error("SYNTHETIC_FIXTURE_INVALID: the injected factory changed the opt-in mcpStatus. Next step: pass the supplied mcpStatus through unchanged.")
+    }
+  } else if (Object.hasOwn(returned, "mcpStatus") && canonical(returned["mcpStatus"]) !== "{}") {
+    throw new Error("SYNTHETIC_FIXTURE_INVALID: the injected factory added unexpected mcpStatus. Next step: supply mcpStatus explicitly or omit it.")
+  }
+}
+
 /**
- * Build the exact fixture with any public syntheticProviderFixture factory. Passing a newer contract's factory lets a
- * separate runConformance exercise this same fixture without changing the repository's pinned dependency. Newer-kit
- * `options` and `mcpStatus` controls are opt-in: no authority options are added by default.
+ * Build the exact fixture with any matching public syntheticProviderFixture factory. Pass the same public factory to
+ * this function and to `runConformance` so both share one trusted identity. A separately loaded public factory needs
+ * its matching trust verifier. Newer-kit `options` and `mcpStatus` controls are opt-in: no authority options are added
+ * by default.
  */
 export function createFixture(options?: SpeechFixtureControls): SyntheticProviderFixture
-export function createFixture(factory?: SpeechFixtureFactory, controls?: SpeechFixtureControls): SyntheticProviderFixture
+export function createFixture(factory?: SpeechFixtureFactory, controls?: SpeechFixtureControls, verifyTrust?: SpeechFixtureTrustVerifier): SyntheticProviderFixture
 export function createFixture(
   factoryOrControls: SpeechFixtureFactory | SpeechFixtureControls = syntheticProviderFixture,
   maybeControls: SpeechFixtureControls = {},
+  maybeVerifier?: SpeechFixtureTrustVerifier,
 ): SyntheticProviderFixture {
   const factory = typeof factoryOrControls === "function" ? factoryOrControls : syntheticProviderFixture
-  const controls = checkControls(typeof factoryOrControls === "function" ? maybeControls : factoryOrControls)
+  const rawControls = typeof factoryOrControls === "function" ? maybeControls : factoryOrControls
+  if (typeof factory !== "function") throw new Error("SYNTHETIC_FIXTURE_INVALID: the fixture factory must be a function. Next step: pass the public syntheticProviderFixture export.")
+  const verifier = maybeVerifier ?? isTrustedSyntheticFixture
+  if (typeof verifier !== "function") throw new Error("SYNTHETIC_FIXTURE_INVALID: the trust verifier must be a function. Next step: pass the matching public trust verifier.")
+  const controls = checkControls(rawControls)
+  const frozenOptions = controls.options === undefined ? undefined : deepFreeze(clone(controls.options))
+  const frozenMcpStatus = controls.mcpStatus === undefined ? undefined : deepFreeze(clone(controls.mcpStatus))
+  // Freeze the complete expectation before any injected factory code runs.
+  const reference = deepFreeze(clone(SPEECH_FIXTURE_REFERENCE))
   const spec: ExtendedSpeechFixtureSpec = {
-    plugin: manifest.plugin.name,
-    accounts: [],
-    state: structuredClone(SPEECH_FIXTURE_STATE),
-    inputs: structuredClone(SPEECH_FIXTURE_INPUTS) as Record<string, Record<string, unknown>>,
-    expectedEffects: {},
+    plugin: reference.plugin,
+    accounts: clone(reference.accounts) as SyntheticProviderFixtureSpec["accounts"],
+    state: clone(reference.state),
+    inputs: clone(reference.inputs),
+    expectedEffects: clone(reference.expectedEffects) as SyntheticProviderFixtureSpec["expectedEffects"],
     answerAsk: speechAnswerAsk,
     fetch: speechFixtureFetch,
-    ...(controls.options === undefined ? {} : { options: structuredClone(controls.options) }),
-    ...(controls.mcpStatus === undefined ? {} : { mcpStatus: structuredClone(controls.mcpStatus) }),
+    ...(frozenOptions === undefined ? {} : { options: clone(frozenOptions) }),
+    ...(frozenMcpStatus === undefined ? {} : { mcpStatus: clone(frozenMcpStatus) }),
   }
-  return factory(spec as SyntheticProviderFixtureSpec)
+  const result = factory(spec as SyntheticProviderFixtureSpec)
+  if (!verifier(result)) {
+    throw new Error(
+      "SYNTHETIC_FIXTURE_UNTRUSTED: the supplied factory result is not trusted by the matching public factory. Next step: pass the same public factory, or its own trust verifier for a separately loaded kit.",
+    )
+  }
+  assertReferenceMatch(result, reference, frozenOptions, frozenMcpStatus)
+  const specFields = ["plugin", "accounts", "state", "inputs", "expectedEffects"] as const
+  for (const key of specFields) {
+    if (canonical((spec as unknown as Record<string, unknown>)[key]) !== canonical(reference[key])) {
+      throw new Error(`SYNTHETIC_FIXTURE_INVALID: the supplied spec was mutated during factory creation (${key}). Next step: do not mutate the supplied spec.`)
+    }
+  }
+  if (frozenOptions !== undefined && canonical(spec.options) !== canonical(frozenOptions)) {
+    throw new Error("SYNTHETIC_FIXTURE_INVALID: the supplied spec options were mutated during factory creation. Next step: do not mutate the supplied spec.")
+  }
+  if (frozenMcpStatus !== undefined && canonical(spec.mcpStatus) !== canonical(frozenMcpStatus)) {
+    throw new Error("SYNTHETIC_FIXTURE_INVALID: the supplied spec mcpStatus was mutated during factory creation. Next step: do not mutate the supplied spec.")
+  }
+  if (canonical(SPEECH_FIXTURE_REFERENCE) !== canonical(reference)) {
+    throw new Error("SYNTHETIC_FIXTURE_INVALID: the immutable fixture reference changed during creation. Next step: keep the fixture reference frozen.")
+  }
+  return result
 }
 
 /** The trusted programmatic fixture, consumable by the public conformance surface. */

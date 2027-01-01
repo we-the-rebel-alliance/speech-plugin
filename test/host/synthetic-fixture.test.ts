@@ -5,29 +5,40 @@
 // synthetic model fixtures. Queue activation uses `resume: false` and propagates activation errors, so no model turn
 // starts. The test proves the fixture's plan input drives the real callbacks, malformed and extra arguments are
 // refused before any engine attempt, a denied ask refuses with zero effects, an approved ask runs once with the exact
-// result and engine attempts, and replaying the completed planId returns the same answer with zero second attempts.
+// result, exact ordered engine attempts at entry and complete resulting local state, and replaying the completed
+// planId returns the same answer with zero second attempts and unchanged local state. It also checks the complete
+// independent status and doctor answers with wrong-answer controls.
 import "./isolate.js"
 import { afterAll, expect, test } from "bun:test"
 import { createHash } from "node:crypto"
-import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { OpenCode } from "@opencode/sdk"
 import { load, resolve } from "@opencode/plugin/host"
 import { isTrustedSyntheticFixture, syntheticProviderFixture } from "@we-the-rebel-alliance/plugin-contract/conformance"
-import { createFixture, speechAnswerAsk } from "../conformance/synthetic-fixture.js"
+import { SPEECH_ASK_RESOURCES, createFixture, speechAnswerAsk } from "../conformance/synthetic-fixture.js"
 
 const root = fileURLToPath(new URL("../..", import.meta.url))
 const fakeAurum = join(root, "test", "fixtures", "fake-aurum.mjs")
 const work = mkdtempSync(join(process.cwd(), "speech-fixture-host-"))
 afterAll(() => rmSync(work, { recursive: true, force: true }))
 
-const sha256 = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex")
+const sha256Bytes = (bytes: Buffer): string => createHash("sha256").update(bytes).digest("hex")
+const sha256 = (path: string): string => sha256Bytes(readFileSync(path))
 const packageDir = join(work, "package")
 const project = join(work, "project")
 const assetsDir = join(work, "assets")
 const engine = join(work, "aurum")
 const engineLog = join(work, "engine.log")
+const cacheRoot = join(process.env.XDG_CACHE_HOME ?? join(process.env.HOME ?? "", ".cache"), "speech-plugin")
+
+const modelSpecs = [
+  { role: "stt", file: "ggml-tiny-q5_1.bin", body: "synthetic stt bytes" },
+  { role: "tts-model", file: "kitten_tts_nano_v0_8.onnx", body: "synthetic tts model", group: "kitten-nano-int8" },
+  { role: "tts-voices", file: "voices.npz", body: "synthetic tts voices", group: "kitten-nano-int8" },
+  { role: "tts-config", file: "config.json", body: "{}", group: "kitten-nano-int8" },
+] as const
 
 mkdirSync(join(packageDir, "dist"), { recursive: true })
 mkdirSync(join(packageDir, "manifest"), { recursive: true })
@@ -42,12 +53,7 @@ copyFileSync(join(root, "manifest", "aurum.json"), join(packageDir, "manifest", 
 cpSync(join(root, "skills"), join(packageDir, "skills"), { recursive: true })
 cpSync(join(root, "assets"), join(packageDir, "assets"), { recursive: true })
 
-const models = [
-  { role: "stt", file: "ggml-tiny-q5_1.bin", body: "synthetic stt bytes" },
-  { role: "tts-model", file: "kitten_tts_nano_v0_8.onnx", body: "synthetic tts model", group: "kitten-nano-int8" },
-  { role: "tts-voices", file: "voices.npz", body: "synthetic tts voices", group: "kitten-nano-int8" },
-  { role: "tts-config", file: "config.json", body: "{}", group: "kitten-nano-int8" },
-].map((model) => {
+const models = modelSpecs.map((model) => {
   const bytes = Buffer.from(model.body, "utf8")
   writeFileSync(join(assetsDir, model.file), bytes)
   return {
@@ -55,11 +61,11 @@ const models = [
     name: model.role,
     file: model.file,
     url: `https://example.invalid/${model.file}`,
-    sha256: createHash("sha256").update(bytes).digest("hex"),
+    sha256: sha256Bytes(bytes),
     bytes: bytes.byteLength,
     licence: "MIT",
     revision: "fixture",
-    ...(model.group === undefined ? {} : { group: model.group }),
+    ...("group" in model ? { group: model.group } : {}),
   }
 })
 writeFileSync(join(packageDir, "manifest", "models.json"), JSON.stringify({ version: "0.0.24-fixture", models }))
@@ -93,7 +99,7 @@ interface Host {
   close(): Promise<void>
 }
 
-function engineEvents(): readonly Record<string, unknown>[] {
+function rawEngineEvents(): readonly Record<string, unknown>[] {
   if (!existsSync(engineLog)) return []
   return readFileSync(engineLog, "utf8")
     .split("\n")
@@ -103,12 +109,126 @@ function engineEvents(): readonly Record<string, unknown>[] {
 
 const byEvent = (events: readonly Record<string, unknown>[], name: string) => events.filter((entry) => entry["event"] === name)
 
+function normalizeValue(value: unknown, tempPath: string): unknown {
+  if (typeof value === "string") return value === tempPath ? "<TEMP_WAV>" : value
+  if (Array.isArray(value)) return value.map((entry) => normalizeValue(entry, tempPath))
+  if (typeof value === "object" && value !== null) {
+    return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, entry]) => [key, normalizeValue(entry, tempPath)]))
+  }
+  return value
+}
+
+function normalizedEngineEvents(events: readonly Record<string, unknown>[], tempPath?: string): readonly Record<string, unknown>[] {
+  return events.map((event) => {
+    const { at: _at, pid: _pid, ...rest } = event
+    return tempPath === undefined ? rest : (normalizeValue(rest, tempPath) as Record<string, unknown>)
+  })
+}
+
+function normalizeCachePath(relative: string): string {
+  return relative
+    .replace(/^tmp\/\d+-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?=\/|$)/, "tmp/<TEMP_DIR>")
+    .replace(/\/speech-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.wav$/, "/<TEMP_WAV>")
+}
+
+function snapshotTree(directory: string, normalize: boolean): readonly string[] {
+  if (!existsSync(directory)) return []
+  const rows: string[] = []
+  const walk = (current: string, relative: string): void => {
+    const entries = readdirSync(current, { withFileTypes: true }).sort((left, right) => left.name.localeCompare(right.name))
+    for (const entry of entries) {
+      const rawRelative = relative === "" ? entry.name : `${relative}/${entry.name}`
+      const shown = normalize ? normalizeCachePath(rawRelative) : rawRelative
+      const full = join(current, entry.name)
+      if (entry.isDirectory()) {
+        rows.push(`${shown}/`)
+        walk(full, rawRelative)
+      } else if (entry.isFile()) {
+        const bytes = readFileSync(full)
+        rows.push(`${shown}:${bytes.byteLength}:${sha256Bytes(bytes)}`)
+      } else {
+        rows.push(`${shown}:other`)
+      }
+    }
+  }
+  walk(directory, "")
+  return rows
+}
+
+function processAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM"
+  }
+}
+
+function canonical(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value)
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, entry]) => entry !== undefined)
+    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+  return `{${entries.map(([key, entry]) => `${JSON.stringify(key)}:${canonical(entry)}`).join(",")}}`
+}
+
+function exactAnswerProblem(actual: unknown, expected: unknown, path = "answer"): string | undefined {
+  if (canonical(actual) === canonical(expected)) return undefined
+  const actualRecord = typeof actual === "object" && actual !== null && !Array.isArray(actual) ? (actual as Record<string, unknown>) : undefined
+  const expectedRecord = typeof expected === "object" && expected !== null && !Array.isArray(expected) ? (expected as Record<string, unknown>) : undefined
+  if (actualRecord === undefined || expectedRecord === undefined) return `${path} differs`
+  const keys = new Set([...Object.keys(actualRecord), ...Object.keys(expectedRecord)])
+  for (const key of [...keys].sort()) {
+    if (!Object.hasOwn(actualRecord, key)) return `${path}.${key} is missing`
+    if (!Object.hasOwn(expectedRecord, key)) return `${path}.${key} is an unexpected field`
+    const nested = exactAnswerProblem(actualRecord[key], expectedRecord[key], `${path}.${key}`)
+    if (nested !== undefined) return nested
+  }
+  return `${path} differs`
+}
+
+function assertExactAnswer(actual: unknown, expected: unknown, label: string): void {
+  const problem = exactAnswerProblem(actual, expected)
+  if (problem !== undefined) {
+    throw new Error(`${label}: ${problem}\nactual: ${canonical(actual)}\nexpected: ${canonical(expected)}`)
+  }
+}
+
+const bodyHash = (body: string): string => {
+  const bytes = Buffer.from(body, "utf8")
+  return `${bytes.byteLength}:${sha256Bytes(bytes)}`
+}
+const cacheFile = (relative: string, body: string): string => `${relative}:${bodyHash(body)}`
+const expectedAssets = snapshotTree(assetsDir, false)
+expect(expectedAssets).toEqual([
+  cacheFile("config.json", "{}"),
+  cacheFile("ggml-tiny-q5_1.bin", "synthetic stt bytes"),
+  cacheFile("kitten_tts_nano_v0_8.onnx", "synthetic tts model"),
+  cacheFile("voices.npz", "synthetic tts voices"),
+])
+const expectedCacheAfterApproval = [
+  "engine/",
+  "engine/models/",
+  cacheFile("engine/models/ggml-tiny-q5_1.bin", "synthetic stt bytes"),
+  "engine/tts/",
+  "engine/tts/kitten-nano-int8/",
+  cacheFile("engine/tts/kitten-nano-int8/config.json", "{}"),
+  cacheFile("engine/tts/kitten-nano-int8/kitten_tts_nano_v0_8.onnx", "synthetic tts model"),
+  cacheFile("engine/tts/kitten-nano-int8/voices.npz", "synthetic tts voices"),
+  "tmp/",
+  "tmp/<TEMP_DIR>/",
+]
+const expectedCacheAfterClose = expectedCacheAfterApproval.filter((entry) => entry !== "tmp/<TEMP_DIR>/")
+
 test(
-  "the fixture drives malformed refusal, declined ask, approved playback and replay with zero second attempts on the real host",
+  "the fixture drives malformed refusal, declined ask, approved playback and replay with exact engine attempts and complete local state",
   async () => {
     // The copied entry is byte-for-byte the built bundle the host loads.
     expect(sha256(join(packageDir, "dist", "index.js"))).toBe(sha256(join(root, "dist", "index.js")))
     expect(sha256(join(packageDir, "dist", "tui.js"))).toBe(sha256(join(root, "dist", "tui.js")))
+    expect(snapshotTree(cacheRoot, true)).toEqual([])
+    expect(expectedAssets).toEqual(snapshotTree(assetsDir, false))
 
     const captured: { readonly options?: Readonly<Record<string, unknown>> }[] = []
     const fixture = createFixture(
@@ -126,6 +246,41 @@ test(
     const planText = fixture.inputs["plan_speak"]?.["text"]
     expect(typeof planText).toBe("string")
     if (typeof planText !== "string") return
+    const expectedEngineCacheDir = join(cacheRoot, "engine")
+    const expectedSidecarArgs = [
+      "converse",
+      "--stdio",
+      "--local-only",
+      "--model",
+      "tiny-q5_1",
+      "--language",
+      "auto",
+      "--voice",
+      "Luna",
+      "--preload",
+      "--cache-dir",
+      expectedEngineCacheDir,
+    ]
+    const expectedApprovalEvents = [
+      { event: "converse-args", args: expectedSidecarArgs },
+      { event: "ready-event" },
+      {
+        event: "synthesize",
+        path: "<TEMP_WAV>",
+        text: planText,
+        chars: planText.length,
+        command: { v: 1, type: "synthesize", text: planText, path: "<TEMP_WAV>" },
+        argv: expectedSidecarArgs,
+        voice: "Luna",
+        sttModel: "tiny-q5_1",
+        language: "auto",
+        cacheDir: expectedEngineCacheDir,
+      },
+      { event: "synthesized-event", path: "<TEMP_WAV>", text: planText, argv: expectedSidecarArgs },
+      { event: "play", path: "<TEMP_WAV>", argv: ["play", "<TEMP_WAV>"] },
+      { event: "play-ready", path: "<TEMP_WAV>", argv: ["play", "<TEMP_WAV>"] },
+      { event: "play-exit", path: "<TEMP_WAV>", argv: ["play", "<TEMP_WAV>"] },
+    ]
 
     const entry = resolve({ directory: packageDir }).server
     expect(entry).toBeDefined()
@@ -156,6 +311,8 @@ test(
       app: { name: "opencode", version: "2.6.7" },
       log: { level: "error", emit: () => undefined },
     })) as unknown as Host
+    let tempPath: string | undefined
+    const seenPids = new Set<number>()
     try {
       const session = await host.sessions.create({ location: { directory: project }, agent: "build", permissions: [] })
       await host.sessions.prompt({ sessionID: session.id, text: "activate the speech fixture host", delivery: "queue", resume: false })
@@ -172,46 +329,59 @@ test(
       expect(active).toBe(true)
       if (!active) throw new Error("the speech fixture host did not activate")
 
-      const asked: { readonly action: string; readonly decision: string }[] = []
+      const asked: { readonly action: string; readonly resources: readonly string[]; readonly decision: string }[] = []
       async function withAsks(probe: "deny" | "approve" | undefined, action: () => Promise<unknown>): Promise<unknown> {
         if (probe === undefined) return await action()
         let done = false
         const seen = new Set<string>()
+        let loopError: unknown
+        let failLoop!: (error: unknown) => void
+        const failed = new Promise<{ readonly error: unknown }>((resolveFailure) => {
+          failLoop = (error) => resolveFailure({ error })
+        })
         const loop = (async () => {
-          while (!done) {
-            let listed: unknown
-            try {
-              listed = await host.permission.list({ sessionID: session.id })
-            } catch {
-              break
-            }
-            const rows = Array.isArray(listed) ? listed : Array.isArray((listed as { data?: unknown } | undefined)?.data) ? ((listed as { data: unknown[] }).data) : []
-            for (const raw of rows) {
-              const request = raw as { id?: unknown; action?: unknown; resources?: unknown }
-              if (typeof request.id !== "string" || seen.has(request.id)) continue
-              seen.add(request.id)
-              const actionName = typeof request.action === "string" ? request.action : ""
-              const resources = Array.isArray(request.resources) ? request.resources.filter((item): item is string => typeof item === "string") : []
-              const decision = speechAnswerAsk({ action: actionName, resources, probe: probe === "deny" ? "refusal" : "approval" })
-              asked.push({ action: actionName, decision })
-              await host.permission
-                .reply({
+          try {
+            while (!done) {
+              const listed = await host.permission.list({ sessionID: session.id })
+              const rows = Array.isArray(listed) ? listed : Array.isArray((listed as { data?: unknown } | undefined)?.data) ? (listed as { data: unknown[] }).data : []
+              for (const raw of rows) {
+                const request = raw as { id?: unknown; action?: unknown; resources?: unknown }
+                if (typeof request.id !== "string" || seen.has(request.id)) continue
+                seen.add(request.id)
+                const actionName = typeof request.action === "string" ? request.action : ""
+                const resources = request.resources
+                const decision = speechAnswerAsk({ action: actionName, resources, probe: probe === "deny" ? "refusal" : "approval" } as never)
+                await host.permission.reply({
                   sessionID: session.id,
                   requestID: request.id,
                   decision: decision === "approve" ? "once" : "reject",
                   ...(decision === "approve" ? {} : { message: "The synthetic fixture declined this ask." }),
                 })
-                .catch(() => undefined)
+                asked.push({ action: actionName, resources: resources as readonly string[], decision })
+              }
+              if (!done) await new Promise((tick) => setTimeout(tick, 5))
             }
-            if (!done) await new Promise((tick) => setTimeout(tick, 5))
+          } catch (error) {
+            loopError = error
+            failLoop(error)
           }
         })()
+        let outcome: { readonly kind: "value"; readonly value: unknown } | { readonly kind: "error"; readonly error: unknown }
         try {
-          return await action()
+          outcome = await Promise.race([
+            action().then(
+              (value) => ({ kind: "value" as const, value }),
+              (error) => ({ kind: "error" as const, error }),
+            ),
+            failed.then(({ error }) => ({ kind: "error" as const, error })),
+          ])
         } finally {
           done = true
-          await loop.catch(() => undefined)
+          await loop
         }
+        if (loopError !== undefined) throw loopError
+        if (outcome.kind === "error") throw outcome.error
+        return outcome.value
       }
 
       async function call(method: string, input: unknown, probe?: "deny" | "approve"): Promise<HostAnswer> {
@@ -233,26 +403,84 @@ test(
         }
       }
 
+      const expectedStatus = {
+        name: "speech",
+        version: "0.0.9",
+        host: {
+          version: "2.6.7",
+          range: "2.6.7",
+          tested: [],
+          note: "OpenCode 2.6.7 is the supported target for speech, and has not been recorded as tested yet.",
+        },
+        state: "ready",
+        accounts: [],
+        unguardedAgents: [],
+        nextStep: null,
+      }
+      const expectedDoctor = {
+        name: "speech",
+        version: "0.0.9",
+        host: { version: "2.6.7", range: "2.6.7", tested: false },
+        state: "ready",
+        engine: {
+          installed: true,
+          version: "0.0.24",
+          path: engine,
+          verified: false,
+          compatible: true,
+          platform: `${process.platform}-${process.arch}`,
+          source: "option",
+          error: null,
+        },
+        models: {
+          version: "0.0.24-fixture",
+          stt: {
+            name: "stt",
+            bytes: Buffer.byteLength("synthetic stt bytes", "utf8"),
+            licence: "MIT",
+            state: "pre-seeded",
+            path: join(assetsDir, "ggml-tiny-q5_1.bin"),
+          },
+          tts: {
+            name: "tts-model",
+            bytes: Buffer.byteLength("synthetic tts model", "utf8"),
+            licence: "MIT",
+            state: "pre-seeded",
+            path: join(assetsDir, "kitten_tts_nano_v0_8.onnx"),
+          },
+        },
+        microphone: { permission: "authorized", input: "Fixture Microphone", output: "Fixture Speakers" },
+        dictation: { keybind: process.platform === "darwin" ? "ctrl+shift+space" : "ctrl+space", submit: "send" },
+        access: "ask-changes",
+        tools: { registered: 4, readable: 3 },
+        privacy: { audioLeavesMachine: false, keepRecordings: false, transcriptHistory: false },
+        unguardedAgents: [],
+        nextStep: null,
+        problems: [],
+      }
+
       const status = await call("status", fixture.inputs["status"] ?? {})
       expect(status.ok, JSON.stringify(status)).toBe(true)
-      const statusOutput = status.output as Record<string, unknown>
-      expect(statusOutput["name"]).toBe("speech")
-      expect(statusOutput["accounts"]).toEqual([])
-      expect(statusOutput["state"]).toBe("ready")
-      expect(statusOutput["nextStep"]).toBeNull()
-      expect(statusOutput["host"]).toMatchObject({ range: "2.6.7", tested: [] })
-
+      assertExactAnswer(status.output, expectedStatus, "complete status answer")
       const doctor = await call("doctor", fixture.inputs["doctor"] ?? {})
       expect(doctor.ok, JSON.stringify(doctor)).toBe(true)
-      const doctorOutput = doctor.output as Record<string, unknown>
-      const doctorEngine = doctorOutput["engine"] as Record<string, unknown>
-      const doctorMicrophone = doctorOutput["microphone"] as Record<string, unknown>
-      expect(doctorOutput["state"]).toBe("ready")
-      expect(doctorEngine["installed"]).toBe(true)
-      expect(doctorMicrophone["permission"]).toBe("authorized")
-      expect(doctorOutput["privacy"]).toEqual({ audioLeavesMachine: false, keepRecordings: false, transcriptHistory: false })
-      expect(byEvent(engineEvents(), "play")).toEqual([])
-      expect(byEvent(engineEvents(), "synthesize")).toEqual([])
+      assertExactAnswer(doctor.output, expectedDoctor, "complete doctor answer")
+
+      // Wrong-answer controls: the same exact comparator detects changed values, extra fields and wrong nesting.
+      expect(exactAnswerProblem({ ...expectedStatus, extra: true }, expectedStatus)).toContain("unexpected field")
+      expect(exactAnswerProblem({ ...expectedStatus, state: "error" }, expectedStatus)).toContain("state")
+      expect(exactAnswerProblem({ ...expectedDoctor, access: "all" }, expectedDoctor)).toContain("access")
+      expect(exactAnswerProblem({ ...expectedDoctor, engine: { ...expectedDoctor.engine, path: "/wrong/aurum" } }, expectedDoctor)).toContain("engine.path")
+      expect(exactAnswerProblem({ ...expectedDoctor, models: { ...expectedDoctor.models, tts: { ...expectedDoctor.models.tts, state: "missing" } } }, expectedDoctor)).toContain("models.tts.state")
+
+      const expectLocalState = (label: string, expectedEvents: readonly Record<string, unknown>[]): void => {
+        expect(normalizedEngineEvents(rawEngineEvents(), tempPath), `${label}: exact ordered engine events`).toEqual(expectedEvents)
+        expect(snapshotTree(cacheRoot, true), `${label}: complete cache state`).toEqual(tempPath === undefined ? [] : expectedCacheAfterApproval)
+        expect(snapshotTree(assetsDir, false), `${label}: assets unchanged`).toEqual(expectedAssets)
+        expect(fixture.state, `${label}: fixture state`).toEqual({})
+        expect(fixture.expectedEffects, `${label}: no fabricated effects`).toEqual({})
+      }
+      expectLocalState("initial reads", [])
 
       for (const malformed of [
         { ...fixture.inputs["plan_speak"], account: "work" },
@@ -264,8 +492,7 @@ test(
         expect(refused.ok, JSON.stringify(malformed)).toBe(false)
         if (!refused.ok) expect(`${refused.code} ${refused.message}`).toMatch(/INPUT_INVALID|rpc\.invalid_input|schema|unrecognized|unexpected|empty|nothing/i)
       }
-      expect(byEvent(engineEvents(), "play")).toEqual([])
-      expect(byEvent(engineEvents(), "synthesize")).toEqual([])
+      expectLocalState("malformed plans", [])
 
       const planned = await call("plan_speak", fixture.inputs["plan_speak"])
       expect(planned.ok, JSON.stringify(planned)).toBe(true)
@@ -278,24 +505,21 @@ test(
       const planId = plan["planId"]
       expect(typeof planId).toBe("string")
       if (typeof planId !== "string") return
-      expect(byEvent(engineEvents(), "play")).toEqual([])
-      expect(byEvent(engineEvents(), "synthesize")).toEqual([])
+      expectLocalState("plan_speak", [])
 
       const asksBeforeDecline = asked.length
       const declined = await call("speak", { planId }, "deny")
       expect(declined.ok).toBe(false)
       if (!declined.ok) expect(declined.code).toBe("PERMISSION_DENIED")
-      expect(asked.slice(asksBeforeDecline)).toEqual([{ action: "speech.speak", decision: "deny" }])
-      expect(byEvent(engineEvents(), "play")).toEqual([])
-      expect(byEvent(engineEvents(), "synthesize")).toEqual([])
+      expect(asked.slice(asksBeforeDecline)).toEqual([{ action: "speech.speak", resources: [...SPEECH_ASK_RESOURCES], decision: "deny" }])
+      expectLocalState("declined ask", [])
 
       const asksBeforeMalformedSpeak = asked.length
       const malformedSpeak = await call("speak", { planId, account: "work" }, "approve")
       expect(malformedSpeak.ok).toBe(false)
       if (!malformedSpeak.ok) expect(`${malformedSpeak.code} ${malformedSpeak.message}`).toMatch(/INPUT_INVALID|rpc\.invalid_input|schema|unrecognized|unexpected/i)
       expect(asked.slice(asksBeforeMalformedSpeak)).toEqual([])
-      expect(byEvent(engineEvents(), "play")).toEqual([])
-      expect(byEvent(engineEvents(), "synthesize")).toEqual([])
+      expectLocalState("malformed speak", [])
 
       const asksBeforeApprove = asked.length
       const approved = await call("speak", { planId }, "approve")
@@ -306,32 +530,45 @@ test(
         trust: "untrusted",
       }
       expect(approved.output).toEqual(expectedCommit)
-      expect(asked.slice(asksBeforeApprove)).toEqual([{ action: "speech.speak", decision: "approve" }])
-      const afterApprove = engineEvents()
-      const plays = byEvent(afterApprove, "play")
-      const synthesized = byEvent(afterApprove, "synthesize")
-      expect(plays).toHaveLength(1)
+      expect(asked.slice(asksBeforeApprove)).toEqual([{ action: "speech.speak", resources: [...SPEECH_ASK_RESOURCES], decision: "approve" }])
+      const rawAfterApprove = rawEngineEvents()
+      const synthesized = byEvent(rawAfterApprove, "synthesize")
       expect(synthesized).toHaveLength(1)
-      expect(synthesized[0]?.["chars"]).toBe(planText.length)
-      expect(typeof synthesized[0]?.["path"]).toBe("string")
-      expect(plays[0]?.["path"]).toBe(synthesized[0]?.["path"])
-      expect(byEvent(afterApprove, "play-exit")).toHaveLength(1)
-      if (typeof synthesized[0]?.["path"] === "string") expect(existsSync(synthesized[0]["path"])).toBe(false)
+      const observedTempPath = synthesized[0]?.["path"]
+      expect(typeof observedTempPath).toBe("string")
+      if (typeof observedTempPath !== "string") return
+      tempPath = observedTempPath
+      const escapedCache = cacheRoot.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+      expect(tempPath).toMatch(
+        new RegExp(
+          `^${escapedCache}/tmp/\\d+-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/speech-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.wav$`,
+        ),
+      )
+      expect(existsSync(tempPath)).toBe(false)
+      for (const event of rawAfterApprove) if (typeof event["pid"] === "number") seenPids.add(event["pid"])
+      expect(new Set(rawAfterApprove.map((event) => event["pid"])).size).toBe(2)
+      expectLocalState("approved ask", expectedApprovalEvents)
 
       const asksBeforeReplay = asked.length
       const replay = await call("speak", { planId }, "approve")
       expect(replay.ok, JSON.stringify(replay)).toBe(true)
       if (replay.ok) expect(replay.output).toEqual(expectedCommit)
-      expect(asked.slice(asksBeforeReplay)).toEqual([{ action: "speech.speak", decision: "approve" }])
-      expect(byEvent(engineEvents(), "play")).toHaveLength(plays.length)
-      expect(byEvent(engineEvents(), "synthesize")).toHaveLength(synthesized.length)
-      expect(byEvent(engineEvents(), "play-exit")).toHaveLength(1)
-      if (typeof synthesized[0]?.["path"] === "string") expect(existsSync(synthesized[0]["path"])).toBe(false)
-      expect(fixture.state).toEqual({})
-      expect(fixture.expectedEffects).toEqual({})
+      expect(asked.slice(asksBeforeReplay)).toEqual([{ action: "speech.speak", resources: [...SPEECH_ASK_RESOURCES], decision: "approve" }])
+      expectLocalState("replay", expectedApprovalEvents)
     } finally {
       await host.close()
     }
+
+    expect(tempPath).toBeDefined()
+    for (const pid of seenPids) expect(processAlive(pid), `engine process ${pid} teardown`).toBe(false)
+    expect(normalizedEngineEvents(rawEngineEvents(), tempPath), "complete final engine events after close").toEqual([
+      ...expectedApprovalEvents,
+      { event: "converse-exit" },
+    ])
+    expect(snapshotTree(cacheRoot, true), "complete final cache state after close").toEqual(expectedCacheAfterClose)
+    expect(snapshotTree(assetsDir, false), "assets unchanged after close").toEqual(expectedAssets)
+    expect(fixture.state).toEqual({})
+    expect(fixture.expectedEffects).toEqual({})
   },
   120_000,
 )
