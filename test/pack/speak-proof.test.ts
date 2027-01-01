@@ -9,7 +9,7 @@ import { createHash } from "node:crypto"
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { basename, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { isTrustedSyntheticFixture, syntheticProviderFixture } from "@we-the-rebel-alliance/plugin-contract/conformance"
+import { isTrustedSyntheticFixture } from "@we-the-rebel-alliance/plugin-contract/conformance"
 import { createFixture } from "../conformance/synthetic-fixture.js"
 
 const root = fileURLToPath(new URL("../..", import.meta.url))
@@ -288,19 +288,11 @@ async function waitForFile(path: string, timeoutMs = 20_000): Promise<void> {
 test(
   "T1.synthetic-fixture: installed archive loads in the real 2.6.7 SDK and speaks through the counted synthetic sink",
   () => {
-    const captured: { readonly options?: Readonly<Record<string, unknown>> }[] = []
-    const fixture = createFixture(
-      (spec) => {
-        captured.push(spec as { readonly options?: Readonly<Record<string, unknown>> })
-        return syntheticProviderFixture(spec)
-      },
-      { options: { aurumPath: normalEngine, assetsDir } },
-    )
+    const fixture = createFixture({ options: { aurumPath: normalEngine, assetsDir } })
     expect(isTrustedSyntheticFixture(fixture)).toBe(true)
     expect(fixture.plugin).toBe("speech")
     expect(fixture.accounts).toEqual([])
     expect(fixture.expectedEffects).toEqual({})
-    expect(captured[0]?.options).toEqual({ aurumPath: normalEngine, assetsDir })
     const text = fixture.inputs["plan_speak"]?.["text"]
     expect(typeof text).toBe("string")
     if (typeof text !== "string") return

@@ -1,14 +1,18 @@
 // Direct tests for the public Speech synthetic fixture module.
 //
-// They prove the frozen complete pre-factory reference, an actually separate public contract module's own trust
-// identity, exact returned identity and field comparison, opt-in newer-kit controls, deterministic permission ask
-// answers with exact declared resources, malformed-call refusal, the fail-closed synthetic network adapter with no
-// state or effect, and wrong-answer controls for substituted plugin, state, inputs, accounts, effects and fields. No
-// generic worker, network, real engine, microphone, sound, model or provider is involved.
-import { describe, expect, test } from "bun:test"
-import { readdirSync, readFileSync } from "node:fs"
+// They prove the frozen complete pre-factory reference and spec (including callbacks and controls), a genuinely
+// separate public contract module graph with isolated introspection of its hidden callbacks, one-argument external
+// factory support, exact returned identity and field comparison, opt-in newer-kit controls, deterministic permission
+// ask answers with exact declared resources, malformed-call refusal, the fail-closed synthetic network adapter with no
+// state or effect, and wrong-answer controls for substituted plugin, state, inputs, accounts, effects, options,
+// callbacks and hidden fields. No generic worker, network, real engine, microphone, sound, model or provider is
+// involved.
+import { afterAll, describe, expect, test } from "bun:test"
+import { spawnSync } from "node:child_process"
+import { appendFileSync, cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
-import { fileURLToPath } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import {
   isTrustedSyntheticFixture,
   syntheticProviderFixture,
@@ -34,6 +38,8 @@ import {
 type Json = Record<string, unknown>
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
+const scratch = mkdtempSync(join(tmpdir(), "speech-fixture-contract-"))
+afterAll(() => rmSync(scratch, { recursive: true, force: true }))
 
 function canonical(value: unknown): string {
   if (value === null || typeof value !== "object") return JSON.stringify(value)
@@ -44,28 +50,54 @@ function canonical(value: unknown): string {
   return `{${entries.map(([key, entry]) => `${JSON.stringify(key)}:${canonical(entry)}`).join(",")}}`
 }
 
-/** Load the pinned contract's own synthetic fixture chunk under a query string as a genuinely separate module. */
-async function separateContractFactory(): Promise<{
+function deepFrozen(value: unknown): boolean {
+  if (value === null || (typeof value !== "object" && typeof value !== "function")) return true
+  if (!Object.isFrozen(value)) return false
+  if (typeof value === "function") return true
+  return Reflect.ownKeys(value).every((key) => {
+    if (Array.isArray(value) && key === "length") return true
+    const descriptor = Object.getOwnPropertyDescriptor(value, key)
+    return descriptor !== undefined && "value" in descriptor && descriptor.enumerable && deepFrozen(descriptor.value)
+  })
+}
+
+interface SeparateContract {
   readonly syntheticProviderFixture: (spec: SyntheticProviderFixtureSpec) => SyntheticProviderFixture
   readonly isTrustedSyntheticFixture: (value: unknown) => boolean
-}> {
-  const resolved = import.meta.resolve("@we-the-rebel-alliance/plugin-contract/conformance")
-  const distDirectory = dirname(fileURLToPath(resolved))
-  const chunks = join(distDirectory, "chunks")
-  const chunk = readdirSync(chunks)
-    .filter((name) => name.endsWith(".js"))
-    .find((name) => {
-      const text = readFileSync(join(chunks, name), "utf8")
-      return text.includes("function syntheticProviderFixture") && text.includes("isTrustedSyntheticFixture")
-    })
-  expect(chunk).toBeDefined()
-  if (chunk === undefined) throw new Error("the pinned contract exposes a synthetic fixture chunk")
-  // Bun deduplicates a file URL with a query against the package's own chunk; an absolute path with the query loads
-  // a genuinely separate module instance while keeping the pinned package untouched.
-  return (await import(`${join(chunks, chunk)}?separate=speech-fixture`)) as {
-    readonly syntheticProviderFixture: (spec: SyntheticProviderFixtureSpec) => SyntheticProviderFixture
-    readonly isTrustedSyntheticFixture: (value: unknown) => boolean
+  readonly observeRealFixture?: (fixture: unknown) => {
+    readonly serialized: Record<string, unknown>
+    readonly adapters: {
+      readonly fetch?: unknown
+      readonly answerAsk?: unknown
+      readonly mcpCall?: unknown
+    }
   }
+  readonly syntheticFixtureSpec?: (fixture: unknown) => SyntheticProviderFixtureSpec | undefined
+}
+
+/** Copy the exact public kit into an isolated directory; optionally add test-only observer exports to its own chunk. */
+async function loadSeparateContract(name: string, instrument: boolean): Promise<SeparateContract> {
+  const sourceDist = dirname(fileURLToPath(import.meta.resolve("@we-the-rebel-alliance/plugin-contract/conformance")))
+  const directory = join(scratch, name)
+  cpSync(sourceDist, directory, { recursive: true })
+  const chunks = join(directory, "chunks")
+  const files = readdirSync(chunks)
+    .filter((file) => file.endsWith(".js"))
+    .map((file) => join(chunks, file))
+  const entries = files.filter((file) => readFileSync(file, "utf8").includes("function serializeSyntheticFixture("))
+  expect(entries.length).toBe(1)
+  if (entries.length !== 1) throw new Error("the pinned contract exposes one synthetic fixture chunk")
+  if (instrument) {
+    appendFileSync(entries[0]!, "\nexport { serializeSyntheticFixture as observeRealFixture, syntheticFixtureSpec as observeFixtureSpec };\n")
+  }
+  const mod = (await import(pathToFileURL(join(directory, "conformance.js")).href)) as SeparateContract
+  expect(mod.syntheticProviderFixture).not.toBe(syntheticProviderFixture)
+  if (!instrument) return mod
+  const observer = (await import(pathToFileURL(entries[0]!).href)) as {
+    readonly observeRealFixture: NonNullable<SeparateContract["observeRealFixture"]>
+    readonly observeFixtureSpec: NonNullable<SeparateContract["syntheticFixtureSpec"]>
+  }
+  return { ...mod, observeRealFixture: observer.observeRealFixture, syntheticFixtureSpec: observer.observeFixtureSpec }
 }
 
 function contextFor(state: Json, effects: SyntheticEffectInput[]): SyntheticProviderContext {
@@ -134,45 +166,37 @@ describe("the programmatic Speech synthetic fixture", () => {
     expect(JSON.stringify(fixture.inputs)).not.toContain("account")
     expect(canonical(fixture)).not.toContain("options")
     expect(canonical(fixture)).not.toContain("mcpStatus")
-    expect(Object.isFrozen(fixture.state)).toBe(true)
-    expect(Object.isFrozen(fixture.inputs)).toBe(true)
-    expect(Object.isFrozen(fixture.expectedEffects)).toBe(true)
+    expect(deepFrozen(fixture)).toBe(true)
   })
 
-  test("captures a frozen reference before invoking an actually separate public factory and returns its exact identity", async () => {
+  test("accepts a genuinely separate public factory with one argument and observes its hidden callbacks", async () => {
     const referenceBefore = clone(SPEECH_FIXTURE_REFERENCE)
-    const second = await separateContractFactory()
-    expect(second.syntheticProviderFixture).not.toBe(syntheticProviderFixture)
+    const clean = await loadSeparateContract("clean", false)
+    const observed = await loadSeparateContract("observed", true)
 
-    let calls = 0
-    let captured: Json | undefined
-    let produced: SyntheticProviderFixture | undefined
-    const factory = (spec: SyntheticProviderFixtureSpec): SyntheticProviderFixture => {
-      calls += 1
-      const ask = spec.answerAsk as (input: ReturnType<typeof askOf>) => string
-      captured = {
-        plugin: spec.plugin,
-        accounts: clone(spec.accounts),
-        state: clone(spec.state),
-        inputs: clone(spec.inputs),
-        expectedEffects: clone(spec.expectedEffects),
-        hasFetch: typeof (spec as unknown as { readonly fetch?: unknown }).fetch === "function",
-        hasAnswerAsk: typeof spec.answerAsk === "function",
-        refusalDecision: ask(askOf({ probe: "refusal" })),
-        approvalDecision: ask(askOf({ probe: "approval" })),
-      }
-      produced = second.syntheticProviderFixture(spec)
-      return produced
+    for (const [name, contract] of [["clean", clean], ["observed", observed]] as const) {
+      const fixture = createFixture(contract.syntheticProviderFixture)
+      expect(contract.isTrustedSyntheticFixture(fixture), `${name} trusts its own result`).toBe(true)
+      expect(isTrustedSyntheticFixture(fixture), `${name} is a separate module instance`).toBe(false)
+      expect(deepFrozen(fixture), `${name} fixture is frozen`).toBe(true)
+      expect(fixture.kind).toBe("synthetic-provider-fixture")
+      expect(fixture.plugin).toBe("speech")
+      expect(fixture.accounts).toEqual([])
+      expect(fixture.state).toEqual({})
+      expect(fixture.inputs).toEqual(referenceBefore.inputs)
+      expect(fixture.expectedEffects).toEqual({})
+      expect(canonical(fixture)).toBe(canonical(clone(speechSyntheticFixture)))
     }
-    const fixture = createFixture(factory, {}, second.isTrustedSyntheticFixture)
-    expect(calls).toBe(1)
-    expect(produced).toBeDefined()
-    if (produced === undefined) throw new Error("the injected factory produced no fixture")
-    expect(fixture).toBe(produced)
-    expect(second.isTrustedSyntheticFixture(fixture)).toBe(true)
-    expect(isTrustedSyntheticFixture(fixture)).toBe(false)
-    expect(canonical(SPEECH_FIXTURE_REFERENCE)).toBe(canonical(referenceBefore))
-    expect(captured).toEqual({
+
+    const observedFixture = createFixture(observed.syntheticProviderFixture)
+    expect(observed.syntheticFixtureSpec?.(observedFixture)).toBeDefined()
+    const observedSerialized = observed.observeRealFixture?.(observedFixture)
+    expect(observedSerialized).toBeDefined()
+    if (observedSerialized === undefined) throw new Error("the isolated observer did not expose the hidden fixture data")
+    expect(observedSerialized.adapters.answerAsk).toBe(speechAnswerAsk)
+    expect(observedSerialized.adapters.fetch).toBe(speechFixtureFetch)
+    expect(observedSerialized.adapters.mcpCall).toBeUndefined()
+    expect(observedSerialized.serialized).toMatchObject({
       plugin: "speech",
       accounts: [],
       state: {},
@@ -180,25 +204,67 @@ describe("the programmatic Speech synthetic fixture", () => {
       expectedEffects: {},
       hasFetch: true,
       hasAnswerAsk: true,
-      refusalDecision: "deny",
-      approvalDecision: "approve",
+      hasMcp: false,
+      hasMcpCall: false,
     })
-    expect(canonical(fixture)).toBe(canonical(clone(speechSyntheticFixture)))
-    expect(fixture.plugin).toBe("speech")
-    expect(fixture.accounts).toEqual([])
-    expect(fixture.state).toEqual({})
-    expect(fixture.inputs).toEqual(referenceBefore.inputs)
-    expect(fixture.expectedEffects).toEqual({})
-    expect(isTrustedSyntheticFixture(createFixture())).toBe(true)
-    expect(canonical(createFixture())).toBe(canonical(fixture))
+    expect(Object.hasOwn(observedSerialized.serialized, "uncertain")).toBe(false)
+    expect(canonical(SPEECH_FIXTURE_REFERENCE)).toBe(canonical(referenceBefore))
   })
 
-  test("rejects substituted, untrusted or mutated factory results and keeps controls opt-in", async () => {
-    const second = await separateContractFactory()
-    expect(() => createFixture(second.syntheticProviderFixture)).toThrow(/SYNTHETIC_FIXTURE_UNTRUSTED/)
-    expect(() => createFixture("not-a-factory" as never)).toThrow(/SYNTHETIC_FIXTURE_INVALID/)
-    expect(() => createFixture(syntheticProviderFixture, {}, "not-a-verifier" as never)).toThrow(/SYNTHETIC_FIXTURE_INVALID/)
+  test("freezes the complete spec including callbacks and controls before factory invocation", async () => {
+    const clean = await loadSeparateContract("freeze-clean", false)
+    const options = { voice: "Fixture Voice", language: "en" }
+    const mcpStatus = { "speech-fixture": { status: "connected" as const } }
+    let seen: SyntheticProviderFixtureSpec | undefined
+    let produced: SyntheticProviderFixture | undefined
+    const fixture = createFixture(
+      (spec) => {
+        seen = spec
+        expect(deepFrozen(spec)).toBe(true)
+        expect(Object.isFrozen(spec.answerAsk)).toBe(true)
+        expect(Object.isFrozen(spec.fetch)).toBe(true)
+        expect((spec as unknown as { readonly options?: unknown }).options).toEqual(options)
+        expect(Object.isFrozen((spec as unknown as { readonly options?: unknown }).options)).toBe(true)
+        expect((spec as unknown as { readonly mcpStatus?: unknown }).mcpStatus).toEqual(mcpStatus)
+        expect(Object.isFrozen((spec as unknown as { readonly mcpStatus?: unknown }).mcpStatus)).toBe(true)
+        produced = clean.syntheticProviderFixture(spec)
+        return produced
+      },
+      { options, mcpStatus },
+    )
+    expect(seen).toBeDefined()
+    expect(produced).toBeDefined()
+    if (produced === undefined) throw new Error("the injected factory produced no fixture")
+    expect(fixture).toBe(produced)
+    expect(clean.isTrustedSyntheticFixture(fixture)).toBe(true)
+    expect(isTrustedSyntheticFixture(fixture)).toBe(false)
+    expect(seen?.answerAsk).toBe(speechAnswerAsk)
+    expect(seen?.fetch).toBe(speechFixtureFetch)
+    expect((seen as unknown as { readonly options?: unknown }).options).toEqual(options)
+    expect((seen as unknown as { readonly mcpStatus?: unknown }).mcpStatus).toEqual(mcpStatus)
+    expect(seen?.plugin).toBe("speech")
+    expect(seen?.accounts).toEqual([])
+    expect(seen?.state).toEqual({})
+    expect(seen?.inputs).toEqual(SPEECH_FIXTURE_REFERENCE.inputs)
+    expect(seen?.expectedEffects).toEqual({})
+    options.voice = "Changed Later"
+    expect((seen as unknown as { readonly options?: { readonly voice?: string } }).options?.voice).toBe("Fixture Voice")
 
+    let capturedWithoutControls: Json | undefined
+    const plain = createFixture((spec) => {
+      capturedWithoutControls = spec as unknown as Json
+      return clean.syntheticProviderFixture(spec)
+    })
+    expect(clean.isTrustedSyntheticFixture(plain)).toBe(true)
+    expect(capturedWithoutControls).toBeDefined()
+    expect(capturedWithoutControls).not.toHaveProperty("options")
+    expect(capturedWithoutControls).not.toHaveProperty("mcpStatus")
+    expect(deepFrozen(capturedWithoutControls)).toBe(true)
+  })
+
+  test("rejects substituted, untrusted, mutable or mutated factory results and keeps controls opt-in", async () => {
+    const clean = await loadSeparateContract("reject-clean", false)
+    const accepted = (): boolean => true
     const good = speechSyntheticFixture
     const wrongPlugin = syntheticProviderFixture({
       plugin: "other",
@@ -207,100 +273,151 @@ describe("the programmatic Speech synthetic fixture", () => {
       inputs: good.inputs,
       expectedEffects: good.expectedEffects,
     })
-    const wrongInputs = () =>
-      createFixture((spec) =>
-        syntheticProviderFixture({
-          ...spec,
-          inputs: { ...spec.inputs, plan_speak: { text: "Other speech." } },
-        }),
-      )
-    const wrongState = () =>
-      createFixture((spec) =>
-        syntheticProviderFixture({
-          ...spec,
-          state: { local: { played: [] } },
-        }),
-      )
-    const wrongAccounts = () =>
-      createFixture((spec) =>
-        syntheticProviderFixture({
-          ...spec,
-          accounts: [{ alias: "work", credential: "synthetic-speech-work" }],
-        }),
-      )
-    const wrongEffects = () =>
-      createFixture((spec) =>
-        syntheticProviderFixture({
-          ...spec,
-          expectedEffects: {
-            speak: {
-              operation: "speech.speak",
-              account: "default",
-              target: "Fixture speech.",
-              state: { path: ["played"], after: { text: "Fixture speech." } },
-            },
-          },
-        }),
-      )
-    const accepted = (): boolean => true
-    const extraField = () =>
-      createFixture(
-        ((spec: SyntheticProviderFixtureSpec) => ({
-          ...syntheticProviderFixture(spec),
-          extra: true,
-        })) as (spec: SyntheticProviderFixtureSpec) => SyntheticProviderFixture,
-        {},
-        accepted,
-      )
-    const wrongOptions = () =>
-      createFixture(
-        ((spec: SyntheticProviderFixtureSpec) => ({
-          ...syntheticProviderFixture(spec),
-          options: { voice: "Injected Voice" },
-        })) as (spec: SyntheticProviderFixtureSpec) => SyntheticProviderFixture,
-        { options: { voice: "Fixture Voice" } },
-        accepted,
-      )
-    const wrongMcpStatus = () =>
-      createFixture(
-        ((spec: SyntheticProviderFixtureSpec) => ({
-          ...syntheticProviderFixture(spec),
-          mcpStatus: { "speech-fixture": { status: "connected" } },
-        })) as (spec: SyntheticProviderFixtureSpec) => SyntheticProviderFixture,
-        { mcpStatus: { "speech-fixture": { status: "disabled" } } },
-        accepted,
-      )
-    const forged = {
+
+    const localFaults: readonly { readonly label: string; readonly mutate: (spec: SyntheticProviderFixtureSpec) => SyntheticProviderFixtureSpec }[] = [
+      { label: "identity", mutate: (spec) => ({ ...spec, plugin: "wrong-fixture-name" }) },
+      { label: "state", mutate: (spec) => ({ ...spec, state: { ...spec.state, unexpected: true } }) },
+      { label: "inputs", mutate: (spec) => ({ ...spec, inputs: { ...spec.inputs, extra_method: {} } }) },
+      { label: "uncertain", mutate: (spec) => ({ ...spec, uncertain: { method: "unexpected_method" } } as SyntheticProviderFixtureSpec) },
+      { label: "accounts", mutate: (spec) => ({ ...spec, accounts: [{ alias: "unrelated" }] }) },
+      { label: "answerAsk", mutate: (spec) => ({ ...spec, answerAsk: () => "approve" as const }) },
+      { label: "fetch", mutate: (spec) => ({ ...spec, fetch: () => ({ status: 200, body: {} }) }) },
+      { label: "mcp", mutate: (spec) => ({ ...spec, mcp: { tools: [], call: () => null } }) },
+    ]
+    for (const trial of localFaults) {
+      let called = 0
+      let returned = false
+      expect(() => {
+        const fixture = createFixture((spec) => {
+          called += 1
+          return syntheticProviderFixture(trial.mutate(spec))
+        })
+        returned = fixture !== undefined
+      }, trial.label).toThrow(/SYNTHETIC_FIXTURE_INVALID|SYNTHETIC_FIXTURE_UNTRUSTED/)
+      expect({ label: trial.label, called, returned }).toEqual({ label: trial.label, called: 1, returned: false })
+    }
+
+    const plainFault = (make: (base: Json) => Json) =>
+      ((spec: SyntheticProviderFixtureSpec) => {
+        const base = { ...syntheticProviderFixture(spec) } as Json
+        return Object.freeze(make(base)) as unknown as SyntheticProviderFixture
+      }) as never
+    const frozenOptions = (value: Json): Json => Object.freeze(value)
+    const plainCases: readonly { readonly label: string; readonly make: () => unknown; readonly pattern: RegExp }[] = [
+      { label: "null accounts", make: () => createFixture(plainFault((base) => ({ ...base, accounts: null }))), pattern: /SYNTHETIC_FIXTURE_INVALID/u },
+      { label: "null expectedEffects", make: () => createFixture(plainFault((base) => ({ ...base, expectedEffects: null }))), pattern: /SYNTHETIC_FIXTURE_INVALID/u },
+      {
+        label: "hidden uncertain",
+        make: () =>
+          createFixture(
+            ((spec: SyntheticProviderFixtureSpec) => {
+              const copy = { ...syntheticProviderFixture(spec) }
+              Object.defineProperty(copy, "uncertain", { value: Object.freeze({ method: "extra" }) })
+              return Object.freeze(copy) as SyntheticProviderFixture
+            }) as never,
+          ),
+        pattern: /SYNTHETIC_FIXTURE_INVALID/u,
+      },
+      { label: "extra field", make: () => createFixture(plainFault((base) => ({ ...base, extra: null }))), pattern: /SYNTHETIC_FIXTURE_INVALID/u },
+      {
+        label: "nested undefined",
+        make: () => createFixture(plainFault((base) => ({ ...base, inputs: frozenOptions({ ...(base["inputs"] as Json), extra: undefined }) }))),
+        pattern: /SYNTHETIC_FIXTURE_INVALID/u,
+      },
+      {
+        label: "accessor field",
+        make: () =>
+          createFixture(
+            ((spec: SyntheticProviderFixtureSpec) => {
+              const copy = { ...syntheticProviderFixture(spec) }
+              Object.defineProperty(copy, "plugin", { get: () => "speech", enumerable: true })
+              return Object.freeze(copy) as SyntheticProviderFixture
+            }) as never,
+          ),
+        pattern: /SYNTHETIC_FIXTURE_INVALID/u,
+      },
+      // Controls must be frozen with their nested values before comparison.
+      {
+        label: "hidden symbol",
+        make: () =>
+          createFixture(
+            ((spec: SyntheticProviderFixtureSpec) => {
+              const copy = { ...syntheticProviderFixture(spec) }
+              Object.defineProperty(copy, Symbol("extra"), { value: true })
+              return Object.freeze(copy) as SyntheticProviderFixture
+            }) as never,
+          ),
+        pattern: /SYNTHETIC_FIXTURE_INVALID/u,
+      },
+      {
+        label: "unexpected options",
+        make: () => createFixture(plainFault((base) => ({ ...base, options: frozenOptions({ voice: "Unexpected" }) }))),
+        pattern: /SYNTHETIC_FIXTURE_INVALID/u,
+      },
+      {
+        label: "unexpected mcpStatus",
+        make: () => createFixture(plainFault((base) => ({ ...base, mcpStatus: frozenOptions({ "speech-fixture": frozenOptions({ status: "connected" }) }) }))),
+        pattern: /SYNTHETIC_FIXTURE_INVALID/u,
+      },
+      {
+        label: "changed options.access",
+        make: () =>
+          createFixture(
+            ((spec: SyntheticProviderFixtureSpec) => {
+              const copy = { ...syntheticProviderFixture(spec), options: frozenOptions({ voice: "Fixture Voice", access: "all" }) }
+              return Object.freeze(copy) as SyntheticProviderFixture
+            }) as never,
+            { options: { voice: "Fixture Voice" } },
+          ),
+        pattern: /SYNTHETIC_FIXTURE_INVALID/u,
+      },
+      {
+        label: "changed mcpStatus",
+        make: () =>
+          createFixture(
+            ((spec: SyntheticProviderFixtureSpec) => {
+              const copy = { ...syntheticProviderFixture(spec), mcpStatus: frozenOptions({ "speech-fixture": frozenOptions({ status: "connected" }) }) }
+              return Object.freeze(copy) as SyntheticProviderFixture
+            }) as never,
+            { mcpStatus: { "speech-fixture": { status: "disabled" } } },
+          ),
+        pattern: /SYNTHETIC_FIXTURE_INVALID/u,
+      },
+    ]
+    for (const item of plainCases) {
+      expect(() => item.make(), item.label).toThrow(item.pattern)
+    }
+
+    const forged = Object.freeze({
       kind: "synthetic-provider-fixture",
       plugin: "speech",
-      accounts: [],
-      state: {},
-      inputs: clone(SPEECH_FIXTURE_REFERENCE.inputs),
-      expectedEffects: {},
-    } as unknown as SyntheticProviderFixture
-    const fakeMarker = { ...forged, trusted: true } as unknown as SyntheticProviderFixture
-    const mutating = () =>
+      accounts: Object.freeze([]) as unknown as readonly [],
+      state: Object.freeze({}),
+      inputs: Object.freeze({ status: Object.freeze({}), doctor: Object.freeze({}), plan_speak: Object.freeze({ text: "Fixture speech." }) }),
+      expectedEffects: Object.freeze({}),
+    })
+    // A frozen structural copy can satisfy the structural postconditions but never gains trust from this module.
+    const structural = createFixture((() => forged) as never)
+    expect(isTrustedSyntheticFixture(structural)).toBe(false)
+    expect(() => createFixture((() => ({ ...forged })) as never)).toThrow(/SYNTHETIC_FIXTURE_UNTRUSTED/)
+
+    expect(() => createFixture(() => wrongPlugin, {}, accepted)).toThrow(/SYNTHETIC_FIXTURE_INVALID/)
+    expect(() => createFixture("not-a-factory" as never)).toThrow(/SYNTHETIC_FIXTURE_INVALID/)
+    expect(() => createFixture(syntheticProviderFixture, {}, "not-a-verifier" as never)).toThrow(/SYNTHETIC_FIXTURE_INVALID/)
+
+    const mutating = (mutate: (spec: Record<string, unknown>) => void) =>
       createFixture((spec) => {
-        const inputs = (spec as unknown as { inputs: Record<string, unknown> }).inputs
-        inputs["plan_speak"] = { text: "Other speech." }
-        return syntheticProviderFixture(spec)
+        mutate(spec as unknown as Record<string, unknown>)
+        return clean.syntheticProviderFixture(spec)
       })
-    const cases: readonly { readonly label: string; readonly action: () => unknown; readonly pattern: RegExp }[] = [
-      { label: "wrong plugin", action: () => createFixture(() => wrongPlugin), pattern: /SYNTHETIC_FIXTURE_INVALID/u },
-      { label: "wrong inputs", action: wrongInputs, pattern: /SYNTHETIC_FIXTURE_INVALID/u },
-      { label: "wrong state", action: wrongState, pattern: /SYNTHETIC_FIXTURE_INVALID/u },
-      { label: "wrong accounts", action: wrongAccounts, pattern: /SYNTHETIC_FIXTURE_INVALID/u },
-      { label: "fabricated effects", action: wrongEffects, pattern: /SYNTHETIC_FIXTURE_INVALID/u },
-      { label: "unexpected extra field", action: extraField, pattern: /SYNTHETIC_FIXTURE_INVALID/u },
-      { label: "changed options", action: wrongOptions, pattern: /SYNTHETIC_FIXTURE_INVALID/u },
-      { label: "changed mcpStatus", action: wrongMcpStatus, pattern: /SYNTHETIC_FIXTURE_INVALID/u },
-      { label: "plain untrusted fixture", action: () => createFixture(() => forged), pattern: /SYNTHETIC_FIXTURE_UNTRUSTED/u },
-      { label: "fake trust marker", action: () => createFixture(() => fakeMarker), pattern: /SYNTHETIC_FIXTURE_UNTRUSTED/u },
-      { label: "wrong kind", action: () => createFixture(() => ({ kind: "wrong", plugin: "speech" }) as never), pattern: /SYNTHETIC_FIXTURE_UNTRUSTED|SYNTHETIC_FIXTURE_INVALID/u },
-      { label: "mutating supplied spec", action: mutating, pattern: /SYNTHETIC_FIXTURE_INVALID/u },
-      { label: "custom verifier on wrong plugin", action: () => createFixture(() => wrongPlugin, {}, accepted), pattern: /SYNTHETIC_FIXTURE_INVALID/u },
-    ]
-    for (const item of cases) expect(() => item.action(), item.label).toThrow(item.pattern)
+    expect(() => mutating((spec) => { (spec["inputs"] as Record<string, unknown>)["plan_speak"] = { text: "Other speech." } })).toThrow()
+    expect(() => mutating((spec) => { spec["answerAsk"] = () => "approve" })).toThrow()
+    expect(() => mutating((spec) => { spec["fetch"] = () => ({ status: 200 }) })).toThrow()
+    expect(() => createFixture((spec) => {
+      const options = (spec as unknown as { readonly options: Record<string, unknown> }).options
+      options["access"] = "all"
+      return clean.syntheticProviderFixture(spec)
+    }, { options: { voice: "Fixture Voice" } })).toThrow()
 
     const options = { voice: "Fixture Voice", language: "en" }
     const mcpStatus = { "speech-fixture": { status: "connected" as const } }
@@ -308,11 +425,12 @@ describe("the programmatic Speech synthetic fixture", () => {
     const injected = createFixture(
       (spec) => {
         injectedSpec = spec as unknown as Json
-        return syntheticProviderFixture(spec)
+        return clean.syntheticProviderFixture(spec)
       },
       { options, mcpStatus },
     )
-    expect(isTrustedSyntheticFixture(injected)).toBe(true)
+    expect(clean.isTrustedSyntheticFixture(injected)).toBe(true)
+    expect(isTrustedSyntheticFixture(injected)).toBe(false)
     expect(injectedSpec?.["options"]).toEqual(options)
     expect(injectedSpec?.["mcpStatus"]).toEqual(mcpStatus)
     options.voice = "Changed Later"
@@ -328,11 +446,11 @@ describe("the programmatic Speech synthetic fixture", () => {
     const overloadedFactory = createFixture(
       (spec) => {
         overloadedSpec = spec as unknown as Json
-        return syntheticProviderFixture(spec)
+        return clean.syntheticProviderFixture(spec)
       },
       { options: { voice: "Overload Voice" } },
     )
-    expect(isTrustedSyntheticFixture(overloadedFactory)).toBe(true)
+    expect(clean.isTrustedSyntheticFixture(overloadedFactory)).toBe(true)
     expect(overloadedSpec?.["options"]).toEqual({ voice: "Overload Voice" })
   })
 
@@ -411,6 +529,54 @@ describe("the programmatic Speech synthetic fixture", () => {
     expect(attempts).toHaveLength(3)
     expect(state).toEqual(before)
     expect(effects).toEqual([])
+  })
+
+  test("the synthetic engine logs every process attempt at entry including doctor, version and malformed sidecar", () => {
+    const logPath = join(scratch, "fake-aurum-direct.log")
+    const fakeAurum = fileURLToPath(new URL("../fixtures/fake-aurum.mjs", import.meta.url))
+    const env = { PATH: process.env.PATH ?? "", FAKE_AURUM_LOG: logPath }
+    const run = (args: readonly string[], input?: string): void => {
+      const result = spawnSync(process.execPath, [fakeAurum, ...args], { encoding: "utf8", env, input, timeout: 10_000 })
+      expect(result.error).toBeUndefined()
+      expect(result.status).toBe(0)
+    }
+    const doctorArgs = ["doctor", "--json", "--cache-dir", "/synthetic/cache"]
+    const converseArgs = ["converse", "--stdio", "--local-only", "--model", "tiny-q5_1", "--language", "auto", "--voice", "Luna", "--preload", "--cache-dir", "/synthetic/cache"]
+    const unknownArgs = ["--unknown", "value"]
+    const unknownLine = '{"v":1,"type":"unknown-sidecar","x":1}'
+    const badLine = '{"not-json"'
+    const missingTypeLine = '{"v":1}'
+    const shutdownLine = '{"v":1,"type":"shutdown"}'
+    run(["--version"])
+    run(doctorArgs)
+    run(unknownArgs)
+    run(converseArgs, `${badLine}\n${unknownLine}\n${missingTypeLine}\n${shutdownLine}\n`)
+
+    const events = readFileSync(logPath, "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
+      .map(({ at: _at, pid: _pid, ...rest }) => rest)
+    expect(events).toEqual([
+      { event: "entry", argv: ["--version"] },
+      { event: "version", argv: ["--version"] },
+      { event: "entry", argv: doctorArgs },
+      { event: "doctor", argv: doctorArgs, cacheDir: "/synthetic/cache" },
+      { event: "entry", argv: unknownArgs },
+      { event: "cli-unknown", argv: unknownArgs },
+      { event: "entry", argv: converseArgs },
+      { event: "converse-args", args: converseArgs },
+      { event: "ready-event" },
+      { event: "sidecar-entry", line: badLine },
+      { event: "sidecar-malformed", line: badLine },
+      { event: "sidecar-entry", line: unknownLine },
+      { event: "sidecar-unknown", line: unknownLine, command: { v: 1, type: "unknown-sidecar", x: 1 } },
+      { event: "sidecar-entry", line: missingTypeLine },
+      { event: "sidecar-unknown", line: missingTypeLine, command: { v: 1 } },
+      { event: "sidecar-entry", line: shutdownLine },
+      { event: "shutdown", command: { v: 1, type: "shutdown" } },
+      { event: "converse-exit" },
+    ])
   })
 
   test("the synthetic network adapter rejects malformed requests and contexts before any effect", () => {

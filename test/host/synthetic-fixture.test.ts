@@ -11,18 +11,53 @@
 import "./isolate.js"
 import { afterAll, expect, test } from "bun:test"
 import { createHash } from "node:crypto"
-import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
-import { join } from "node:path"
-import { fileURLToPath } from "node:url"
+import { appendFileSync, chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { dirname, join } from "node:path"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import { OpenCode } from "@opencode/sdk"
 import { load, resolve } from "@opencode/plugin/host"
-import { isTrustedSyntheticFixture, syntheticProviderFixture } from "@we-the-rebel-alliance/plugin-contract/conformance"
-import { SPEECH_ASK_RESOURCES, createFixture, speechAnswerAsk } from "../conformance/synthetic-fixture.js"
+import {
+  isTrustedSyntheticFixture,
+  type SyntheticAsk,
+  type SyntheticProviderFixture,
+  type SyntheticProviderFixtureSpec,
+} from "@we-the-rebel-alliance/plugin-contract/conformance"
+import { SPEECH_ASK_RESOURCES, createFixture } from "../conformance/synthetic-fixture.js"
 
 const root = fileURLToPath(new URL("../..", import.meta.url))
 const fakeAurum = join(root, "test", "fixtures", "fake-aurum.mjs")
 const work = mkdtempSync(join(process.cwd(), "speech-fixture-host-"))
 afterAll(() => rmSync(work, { recursive: true, force: true }))
+
+class CheckFailure extends Error {}
+
+interface SeparateContract {
+  readonly syntheticProviderFixture: (spec: SyntheticProviderFixtureSpec) => SyntheticProviderFixture
+  readonly isTrustedSyntheticFixture: (value: unknown) => boolean
+}
+
+async function loadObservedSeparateContract(): Promise<{
+  readonly contract: SeparateContract
+  readonly observeSpec: (fixture: unknown) => SyntheticProviderFixtureSpec | undefined
+}> {
+  const sourceDist = dirname(fileURLToPath(import.meta.resolve("@we-the-rebel-alliance/plugin-contract/conformance")))
+  const directory = join(work, "contract")
+  cpSync(sourceDist, directory, { recursive: true })
+  const chunks = join(directory, "chunks")
+  const entries = readdirSync(chunks)
+    .filter((file) => file.endsWith(".js"))
+    .map((file) => join(chunks, file))
+    .filter((file) => readFileSync(file, "utf8").includes("function serializeSyntheticFixture("))
+  expect(entries.length).toBe(1)
+  const entry = entries[0]
+  if (entry === undefined) throw new Error("the pinned contract exposes one synthetic fixture chunk")
+  appendFileSync(entry, "\nexport { syntheticFixtureSpec as observeFixtureSpec };\n")
+  const contract = (await import(pathToFileURL(join(directory, "conformance.js")).href)) as SeparateContract
+  const observer = (await import(pathToFileURL(entry).href)) as {
+    readonly observeFixtureSpec: (fixture: unknown) => SyntheticProviderFixtureSpec | undefined
+  }
+  return { contract, observeSpec: observer.observeFixtureSpec }
+}
 
 const sha256Bytes = (bytes: Buffer): string => createHash("sha256").update(bytes).digest("hex")
 const sha256 = (path: string): string => sha256Bytes(readFileSync(path))
@@ -110,7 +145,7 @@ function rawEngineEvents(): readonly Record<string, unknown>[] {
 const byEvent = (events: readonly Record<string, unknown>[], name: string) => events.filter((entry) => entry["event"] === name)
 
 function normalizeValue(value: unknown, tempPath: string): unknown {
-  if (typeof value === "string") return value === tempPath ? "<TEMP_WAV>" : value
+  if (typeof value === "string") return value.split(tempPath).join("<TEMP_WAV>")
   if (Array.isArray(value)) return value.map((entry) => normalizeValue(entry, tempPath))
   if (typeof value === "object" && value !== null) {
     return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, entry]) => [key, normalizeValue(entry, tempPath)]))
@@ -230,19 +265,22 @@ test(
     expect(snapshotTree(cacheRoot, true)).toEqual([])
     expect(expectedAssets).toEqual(snapshotTree(assetsDir, false))
 
-    const captured: { readonly options?: Readonly<Record<string, unknown>> }[] = []
-    const fixture = createFixture(
-      (spec) => {
-        captured.push(spec as { readonly options?: Readonly<Record<string, unknown>> })
-        return syntheticProviderFixture(spec)
-      },
-      { options: { aurumPath: engine, assetsDir } },
-    )
-    expect(isTrustedSyntheticFixture(fixture)).toBe(true)
+    const fixtureOptions = { aurumPath: engine, assetsDir }
+    const separate = await loadObservedSeparateContract()
+    const fixture = createFixture(separate.contract.syntheticProviderFixture, { options: fixtureOptions })
+    expect(separate.contract.isTrustedSyntheticFixture(fixture)).toBe(true)
+    expect(isTrustedSyntheticFixture(fixture)).toBe(false)
     expect(fixture.plugin).toBe("speech")
     expect(fixture.accounts).toEqual([])
     expect(fixture.expectedEffects).toEqual({})
-    expect(captured[0]?.options).toEqual({ aurumPath: engine, assetsDir })
+    const injectedSpec = separate.observeSpec(fixture)
+    expect(injectedSpec).toBeDefined()
+    if (injectedSpec === undefined) throw new Error("the isolated observer did not expose the injected fixture spec")
+    expect(injectedSpec.plugin).toBe("speech")
+    expect(typeof injectedSpec.answerAsk).toBe("function")
+    expect(typeof (injectedSpec as unknown as { readonly fetch?: unknown }).fetch).toBe("function")
+    if (typeof injectedSpec.answerAsk !== "function") throw new Error("the fixture injected no permission answer callback")
+    const injectedAnswerAsk = injectedSpec.answerAsk as (ask: SyntheticAsk) => "approve" | "deny"
     const planText = fixture.inputs["plan_speak"]?.["text"]
     expect(typeof planText).toBe("string")
     if (typeof planText !== "string") return
@@ -262,8 +300,12 @@ test(
       expectedEngineCacheDir,
     ]
     const expectedApprovalEvents = [
+      { event: "entry", argv: ["--version"] },
+      { event: "version", argv: ["--version"] },
+      { event: "entry", argv: expectedSidecarArgs },
       { event: "converse-args", args: expectedSidecarArgs },
       { event: "ready-event" },
+      { event: "sidecar-entry", line: JSON.stringify({ v: 1, type: "synthesize", text: planText, path: "<TEMP_WAV>" }) },
       {
         event: "synthesize",
         path: "<TEMP_WAV>",
@@ -277,6 +319,7 @@ test(
         cacheDir: expectedEngineCacheDir,
       },
       { event: "synthesized-event", path: "<TEMP_WAV>", text: planText, argv: expectedSidecarArgs },
+      { event: "entry", argv: ["play", "<TEMP_WAV>"] },
       { event: "play", path: "<TEMP_WAV>", argv: ["play", "<TEMP_WAV>"] },
       { event: "play-ready", path: "<TEMP_WAV>", argv: ["play", "<TEMP_WAV>"] },
       { event: "play-exit", path: "<TEMP_WAV>", argv: ["play", "<TEMP_WAV>"] },
@@ -289,7 +332,7 @@ test(
     const installed = loaded.default
     expect(installed?.id).toBe("speech")
     if (installed === undefined) return
-    const options = { access: "ask-changes", ...(captured[0]?.options ?? {}) }
+    const options = { access: "ask-changes", ...fixtureOptions }
     const definition = {
       id: installed.id,
       async setup(context: unknown) {
@@ -312,6 +355,8 @@ test(
       log: { level: "error", emit: () => undefined },
     })) as unknown as Host
     let tempPath: string | undefined
+    let baselineCount = 0
+    let baselineEvents: readonly Record<string, unknown>[] = []
     const seenPids = new Set<number>()
     try {
       const session = await host.sessions.create({ location: { directory: project }, agent: "build", permissions: [] })
@@ -330,7 +375,20 @@ test(
       if (!active) throw new Error("the speech fixture host did not activate")
 
       const asked: { readonly action: string; readonly resources: readonly string[]; readonly decision: string }[] = []
-      async function withAsks(probe: "deny" | "approve" | undefined, action: () => Promise<unknown>): Promise<unknown> {
+      const preReplySnapshots: { readonly label: string; readonly state: string }[] = []
+      const snapshotLocal = (): string =>
+        canonical({
+          events: normalizedEngineEvents(rawEngineEvents(), tempPath),
+          cache: snapshotTree(cacheRoot, true),
+          assets: snapshotTree(assetsDir, false),
+          fixtureState: fixture.state,
+          fixtureEffects: fixture.expectedEffects,
+        })
+      async function withAsks(
+        probe: "deny" | "approve" | undefined,
+        action: () => Promise<unknown>,
+        beforeReply?: () => void,
+      ): Promise<unknown> {
         if (probe === undefined) return await action()
         let done = false
         const seen = new Set<string>()
@@ -350,7 +408,9 @@ test(
                 seen.add(request.id)
                 const actionName = typeof request.action === "string" ? request.action : ""
                 const resources = request.resources
-                const decision = speechAnswerAsk({ action: actionName, resources, probe: probe === "deny" ? "refusal" : "approval" } as never)
+                // The real callback injected into the frozen spec decides every fresh ask before dispatch.
+                const decision = injectedAnswerAsk({ action: actionName, resources, probe: probe === "deny" ? "refusal" : "approval" } as never)
+                beforeReply?.()
                 await host.permission.reply({
                   sessionID: session.id,
                   requestID: request.id,
@@ -386,14 +446,27 @@ test(
 
       async function call(method: string, input: unknown, probe?: "deny" | "approve"): Promise<HostAnswer> {
         try {
-          const answer = await withAsks(probe, () =>
-            host.rpc.call(
-              { rpcID: "speech", method, input: { sessionID: session.id, input }, location: { directory: project } },
-              undefined,
-            ),
+          const baseline = snapshotLocal()
+          const answer = await withAsks(
+            probe,
+            () =>
+              host.rpc.call(
+                { rpcID: "speech", method, input: { sessionID: session.id, input }, location: { directory: project } },
+                undefined,
+              ),
+            probe === undefined
+              ? undefined
+              : () => {
+                  const current = snapshotLocal()
+                  preReplySnapshots.push({ label: method, state: current })
+                  if (current !== baseline) {
+                    throw new CheckFailure(`${method}: engine attempt or local state changed before the permission reply\nbefore=${baseline}\nafter=${current}`)
+                  }
+                },
           )
           return { ok: true, output: (answer as { readonly output?: unknown })?.output }
         } catch (cause) {
+          if (cause instanceof CheckFailure) throw cause
           const held = cause as { readonly code?: unknown; readonly type?: unknown; readonly message?: unknown; readonly data?: { readonly code?: unknown } }
           return {
             ok: false,
@@ -473,53 +546,102 @@ test(
       expect(exactAnswerProblem({ ...expectedDoctor, engine: { ...expectedDoctor.engine, path: "/wrong/aurum" } }, expectedDoctor)).toContain("engine.path")
       expect(exactAnswerProblem({ ...expectedDoctor, models: { ...expectedDoctor.models, tts: { ...expectedDoctor.models.tts, state: "missing" } } }, expectedDoctor)).toContain("models.tts.state")
 
-      const expectLocalState = (label: string, expectedEvents: readonly Record<string, unknown>[]): void => {
-        expect(normalizedEngineEvents(rawEngineEvents(), tempPath), `${label}: exact ordered engine events`).toEqual(expectedEvents)
-        expect(snapshotTree(cacheRoot, true), `${label}: complete cache state`).toEqual(tempPath === undefined ? [] : expectedCacheAfterApproval)
+      const readAttempts = rawEngineEvents()
+      const expectedDoctorArgs = ["doctor", "--json", "--cache-dir", expectedEngineCacheDir]
+      const versionEntry = { event: "entry", argv: ["--version"] }
+      const versionEvent = { event: "version", argv: ["--version"] }
+      const doctorEntry = { event: "entry", argv: expectedDoctorArgs }
+      const doctorEvent = { event: "doctor", argv: expectedDoctorArgs, cacheDir: expectedEngineCacheDir }
+      const expectedReadEvents = [versionEntry, versionEvent, doctorEntry, doctorEvent]
+      const normalizedReads = normalizedEngineEvents(readAttempts, tempPath)
+      expect(normalizedReads).toHaveLength(expectedReadEvents.length)
+      expect(normalizedReads.map(canonical).sort()).toEqual(expectedReadEvents.map(canonical).sort())
+      const atRead = (event: Record<string, unknown>): number => normalizedReads.findIndex((entry) => canonical(entry) === canonical(event))
+      expect(atRead(versionEntry)).toBeLessThan(atRead(versionEvent))
+      expect(atRead(doctorEntry)).toBeLessThan(atRead(doctorEvent))
+      baselineCount = readAttempts.length
+      baselineEvents = normalizedReads
+
+      const expectLocalState = (label: string, expectedNewEvents: readonly Record<string, unknown>[], expectedCache: readonly string[]): void => {
+        const raw = rawEngineEvents()
+        expect(raw.length, `${label}: engine event count`).toBe(baselineCount + expectedNewEvents.length)
+        expect(normalizedEngineEvents(raw.slice(0, baselineCount), tempPath), `${label}: prior read attempts unchanged`).toEqual(baselineEvents)
+        expect(normalizedEngineEvents(raw.slice(baselineCount), tempPath), `${label}: exact ordered new engine events`).toEqual(expectedNewEvents)
+        expect(snapshotTree(cacheRoot, true), `${label}: complete cache state`).toEqual(expectedCache)
         expect(snapshotTree(assetsDir, false), `${label}: assets unchanged`).toEqual(expectedAssets)
         expect(fixture.state, `${label}: fixture state`).toEqual({})
         expect(fixture.expectedEffects, `${label}: no fabricated effects`).toEqual({})
       }
-      expectLocalState("initial reads", [])
+      expectLocalState("initial reads", [], [])
 
-      for (const malformed of [
-        { ...fixture.inputs["plan_speak"], account: "work" },
-        { ...fixture.inputs["plan_speak"], extra: true },
-        { text: "   " },
-        {},
-      ]) {
-        const refused = await call("plan_speak", malformed)
-        expect(refused.ok, JSON.stringify(malformed)).toBe(false)
-        if (!refused.ok) expect(`${refused.code} ${refused.message}`).toMatch(/INPUT_INVALID|rpc\.invalid_input|schema|unrecognized|unexpected|empty|nothing/i)
+      const malformedPlans = [
+        {
+          label: "account",
+          input: { ...fixture.inputs["plan_speak"], account: "work" },
+          expected: { ok: false, code: "rpc.invalid_input", message: 'input: Unrecognized key: "account"' },
+        },
+        {
+          label: "extra",
+          input: { ...fixture.inputs["plan_speak"], extra: true },
+          expected: { ok: false, code: "rpc.invalid_input", message: 'input: Unrecognized key: "extra"' },
+        },
+        {
+          label: "blank text",
+          input: { text: "   " },
+          expected: {
+            ok: false,
+            code: "INPUT_INVALID",
+            message: "INPUT_INVALID: There is nothing to read aloud. Next step: Pass the text to speak, in the text field.",
+          },
+        },
+        {
+          label: "missing text",
+          input: {},
+          expected: { ok: false, code: "rpc.invalid_input", message: "input.text: Invalid input: expected string, received undefined" },
+        },
+      ] as const
+      for (const item of malformedPlans) {
+        const before = snapshotLocal()
+        const refused = await call("plan_speak", item.input)
+        assertExactAnswer(refused, item.expected, `malformed plan ${item.label} response`)
+        expect(snapshotLocal(), `malformed plan ${item.label} per-case state`).toBe(before)
       }
-      expectLocalState("malformed plans", [])
+      expectLocalState("malformed plans", [], [])
 
       const planned = await call("plan_speak", fixture.inputs["plan_speak"])
       expect(planned.ok, JSON.stringify(planned)).toBe(true)
       if (!planned.ok) return
-      const plan = planned.output as Record<string, unknown>
-      expect(plan["method"]).toBe("speak")
-      expect(plan["output"]).toEqual({ text: planText, voice: "Luna" })
-      expect(plan["changes"]).toEqual([`Read ${planText.length} characters aloud on this machine.`])
-      expect(plan["trust"]).toBe("untrusted")
-      const planId = plan["planId"]
+      const planId = planned.output && typeof planned.output === "object" ? (planned.output as Record<string, unknown>)["planId"] : undefined
       expect(typeof planId).toBe("string")
       if (typeof planId !== "string") return
-      expectLocalState("plan_speak", [])
+      expect(planId).toMatch(/^[A-Za-z0-9_-]{22}$/)
+      assertExactAnswer(
+        planned.output,
+        {
+          planId,
+          method: "speak",
+          output: { text: planText, voice: "Luna" },
+          changes: [`Read ${planText.length} characters aloud on this machine.`],
+          trust: "untrusted",
+        },
+        "complete plan_speak response",
+      )
+      expectLocalState("plan_speak", [], [])
 
       const asksBeforeDecline = asked.length
       const declined = await call("speak", { planId }, "deny")
       expect(declined.ok).toBe(false)
       if (!declined.ok) expect(declined.code).toBe("PERMISSION_DENIED")
       expect(asked.slice(asksBeforeDecline)).toEqual([{ action: "speech.speak", resources: [...SPEECH_ASK_RESOURCES], decision: "deny" }])
-      expectLocalState("declined ask", [])
+      expectLocalState("declined ask", [], [])
 
       const asksBeforeMalformedSpeak = asked.length
+      const beforeMalformedSpeak = snapshotLocal()
       const malformedSpeak = await call("speak", { planId, account: "work" }, "approve")
-      expect(malformedSpeak.ok).toBe(false)
-      if (!malformedSpeak.ok) expect(`${malformedSpeak.code} ${malformedSpeak.message}`).toMatch(/INPUT_INVALID|rpc\.invalid_input|schema|unrecognized|unexpected/i)
+      assertExactAnswer(malformedSpeak, { ok: false, code: "rpc.invalid_input", message: 'input: Unrecognized key: "account"' }, "malformed speak response")
       expect(asked.slice(asksBeforeMalformedSpeak)).toEqual([])
-      expectLocalState("malformed speak", [])
+      expect(snapshotLocal(), "malformed speak per-case state").toBe(beforeMalformedSpeak)
+      expectLocalState("malformed speak", [], [])
 
       const asksBeforeApprove = asked.length
       const approved = await call("speak", { planId }, "approve")
@@ -546,25 +668,33 @@ test(
       )
       expect(existsSync(tempPath)).toBe(false)
       for (const event of rawAfterApprove) if (typeof event["pid"] === "number") seenPids.add(event["pid"])
-      expect(new Set(rawAfterApprove.map((event) => event["pid"])).size).toBe(2)
-      expectLocalState("approved ask", expectedApprovalEvents)
+      expect(new Set(rawAfterApprove.map((event) => event["pid"])).size).toBe(5)
+      expectLocalState("approved ask", expectedApprovalEvents, expectedCacheAfterApproval)
 
       const asksBeforeReplay = asked.length
       const replay = await call("speak", { planId }, "approve")
       expect(replay.ok, JSON.stringify(replay)).toBe(true)
       if (replay.ok) expect(replay.output).toEqual(expectedCommit)
       expect(asked.slice(asksBeforeReplay)).toEqual([{ action: "speech.speak", resources: [...SPEECH_ASK_RESOURCES], decision: "approve" }])
-      expectLocalState("replay", expectedApprovalEvents)
+      expect(preReplySnapshots).toHaveLength(3)
+      expectLocalState("replay", expectedApprovalEvents, expectedCacheAfterApproval)
     } finally {
       await host.close()
     }
 
     expect(tempPath).toBeDefined()
     for (const pid of seenPids) expect(processAlive(pid), `engine process ${pid} teardown`).toBe(false)
-    expect(normalizedEngineEvents(rawEngineEvents(), tempPath), "complete final engine events after close").toEqual([
+    const finalNewEvents = [
       ...expectedApprovalEvents,
+      { event: "sidecar-entry", line: JSON.stringify({ v: 1, type: "abort" }) },
+      { event: "abort", command: { v: 1, type: "abort" } },
+      { event: "sidecar-entry", line: JSON.stringify({ v: 1, type: "shutdown" }) },
+      { event: "shutdown", command: { v: 1, type: "shutdown" } },
       { event: "converse-exit" },
-    ])
+    ]
+    const finalRaw = rawEngineEvents()
+    expect(normalizedEngineEvents(finalRaw.slice(0, baselineCount), tempPath), "prior read attempts unchanged after close").toEqual(baselineEvents)
+    expect(normalizedEngineEvents(finalRaw.slice(baselineCount), tempPath), "complete final new engine events after close").toEqual(finalNewEvents)
     expect(snapshotTree(cacheRoot, true), "complete final cache state after close").toEqual(expectedCacheAfterClose)
     expect(snapshotTree(assetsDir, false), "assets unchanged after close").toEqual(expectedAssets)
     expect(fixture.state).toEqual({})

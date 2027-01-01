@@ -16,6 +16,8 @@ const argValue = (name, fallback) => {
   const index = args.indexOf(name)
   return index >= 0 && args[index + 1] !== undefined ? args[index + 1] : fallback
 }
+// Every engine process records its entry before any branch can exit, fail or ignore malformed arguments.
+log("entry", { argv: args })
 const delayMs = () => {
   const file = process.env.FAKE_AURUM_DELAY_FILE
   if (file !== undefined && existsSync(file)) return Number(process.env.FAKE_AURUM_DELAY_FILE_MS ?? process.env.FAKE_AURUM_DELAY_MS ?? 0)
@@ -46,11 +48,13 @@ const wav = (seconds, amplitude = 0.2, hz = 220) => {
 const voice = wav(1.2, 0.2)
 
 if (args[0] === "--version") {
+  log("version", { argv: args })
   process.stdout.write(`aurum ${process.env.FAKE_AURUM_VERSION ?? "0.0.24"}-fixture\n`)
   process.exit(0)
 }
 
 if (args[0] === "doctor") {
+  log("doctor", { argv: args, cacheDir: argValue("--cache-dir", "") })
   process.stdout.write(
     JSON.stringify({
       checks: [
@@ -156,10 +160,17 @@ if (args[0] === "converse") {
   if (readyDelay > 0) setTimeout(publishReady, readyDelay)
   else publishReady()
   reader.on("line", (line) => {
+    // Log every sidecar message at entry before parsing, including malformed and unknown messages.
+    log("sidecar-entry", { line })
     let command
     try {
       command = JSON.parse(line)
     } catch {
+      log("sidecar-malformed", { line })
+      return
+    }
+    if (typeof command !== "object" || command === null || typeof command.type !== "string") {
+      log("sidecar-unknown", { line, command })
       return
     }
     if (command.type === "transcribe") {
@@ -194,12 +205,20 @@ if (args[0] === "converse") {
         process.stdout.write(`${event}\n`)
       }, delayMs())
     } else if (command.type === "abort") {
+      log("abort", { command })
       process.stdout.write(JSON.stringify({ v: 1, type: "listening" }) + "\n")
     } else if (command.type === "shutdown") {
+      log("shutdown", { command })
       if (process.env.FAKE_AURUM_IGNORE_SHUTDOWN !== "1") {
         process.stdout.write(JSON.stringify({ v: 1, type: "shutdown" }) + "\n")
         process.exit(0)
       }
+    } else {
+      log("sidecar-unknown", { line, command })
     }
   })
+}
+
+if (!["--version", "doctor", "play", "record", "converse"].includes(args[0])) {
+  log("cli-unknown", { argv: args })
 }

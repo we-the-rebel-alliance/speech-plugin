@@ -38,11 +38,21 @@ const plain = (value: unknown): value is Record<string, unknown> => typeof value
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
 function deepFreeze<T>(value: T): T {
-  if (typeof value === "object" && value !== null) {
+  if ((typeof value === "object" && value !== null) || typeof value === "function") {
     for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child)
     Object.freeze(value)
   }
   return value
+}
+
+function deepFrozen(value: unknown): boolean {
+  if (value === null || (typeof value !== "object" && typeof value !== "function")) return true
+  if (!Object.isFrozen(value)) return false
+  return Reflect.ownKeys(value).every((key) => {
+    if (Array.isArray(value) && key === "length") return true
+    const descriptor = Object.getOwnPropertyDescriptor(value, key)
+    return descriptor !== undefined && "value" in descriptor && deepFrozen(descriptor.value)
+  })
 }
 
 function canonical(value: unknown): string {
@@ -193,16 +203,33 @@ export function speechFixtureFetch(request: SyntheticFetchRequest, context: Synt
   )
 }
 
+function containsUndefined(value: unknown, seen = new Set<object>()): boolean {
+  if (value === undefined) return true
+  if (typeof value !== "object" || value === null) return false
+  if (seen.has(value)) return false
+  seen.add(value)
+  if (Array.isArray(value)) return value.some((entry) => containsUndefined(entry, seen))
+  return Object.values(value as Record<string, unknown>).some((entry) => containsUndefined(entry, seen))
+}
+
 function fixtureFieldProblem(actual: Record<string, unknown>, reference: typeof SPEECH_FIXTURE_REFERENCE): string | undefined {
   const allowedKeys = new Set(["kind", "plugin", "accounts", "state", "inputs", "expectedEffects", "options", "mcpStatus"])
-  const unexpected = Object.keys(actual).filter((key) => !allowedKeys.has(key))
-  if (unexpected.length > 0) return `unexpected fixture field(s) ${unexpected.join(", ")}`
+  for (const key of Reflect.ownKeys(actual)) {
+    if (typeof key !== "string" || !allowedKeys.has(key)) return `unexpected fixture field(s) ${String(key)}`
+    const descriptor = Object.getOwnPropertyDescriptor(actual, key)
+    if (descriptor === undefined || !("value" in descriptor) || descriptor.enumerable !== true) return `fixture field ${key} must be an enumerable data property`
+  }
+  if (containsUndefined(actual)) return "undefined value"
   if (actual["kind"] !== "synthetic-provider-fixture") return "kind"
   if (actual["plugin"] !== reference.plugin) return `plugin ${JSON.stringify(actual["plugin"])} != ${JSON.stringify(reference.plugin)}`
-  if (canonical(actual["accounts"] ?? []) !== canonical(reference.accounts)) return "accounts"
+  if (!Array.isArray(actual["accounts"])) return "accounts"
+  if (canonical(actual["accounts"]) !== canonical(reference.accounts)) return "accounts"
+  if (!plain(actual["state"])) return "state"
   if (canonical(actual["state"]) !== canonical(reference.state)) return "state"
+  if (!plain(actual["inputs"])) return "inputs"
   if (canonical(actual["inputs"]) !== canonical(reference.inputs)) return "inputs"
-  if (canonical(actual["expectedEffects"] ?? {}) !== canonical(reference.expectedEffects)) return "expectedEffects"
+  if (!plain(actual["expectedEffects"])) return "expectedEffects"
+  if (canonical(actual["expectedEffects"]) !== canonical(reference.expectedEffects)) return "expectedEffects"
   return undefined
 }
 
@@ -217,28 +244,32 @@ function assertReferenceMatch(
   if (fieldProblem !== undefined) {
     throw new Error(`SYNTHETIC_FIXTURE_INVALID: the injected factory returned a fixture that differs from the frozen pre-factory expectation (${fieldProblem}). Next step: return the value built from the supplied spec without substitution.`)
   }
+  if (!deepFrozen(fixture)) {
+    throw new Error("SYNTHETIC_FIXTURE_UNTRUSTED: the supplied factory returned a mutable fixture object. Next step: return the frozen value from the matching public factory.")
+  }
   const returned = fixture as unknown as Record<string, unknown>
   if (frozenOptions !== undefined) {
     if (Object.hasOwn(returned, "options") && canonical(returned["options"]) !== canonical(frozenOptions)) {
       throw new Error("SYNTHETIC_FIXTURE_INVALID: the injected factory changed the opt-in options. Next step: pass the supplied options through unchanged.")
     }
-  } else if (Object.hasOwn(returned, "options") && canonical(returned["options"]) !== "{}") {
+  } else if (Object.hasOwn(returned, "options")) {
     throw new Error("SYNTHETIC_FIXTURE_INVALID: the injected factory added unexpected options. Next step: supply options explicitly or omit them.")
   }
   if (frozenMcpStatus !== undefined) {
     if (Object.hasOwn(returned, "mcpStatus") && canonical(returned["mcpStatus"]) !== canonical(frozenMcpStatus)) {
       throw new Error("SYNTHETIC_FIXTURE_INVALID: the injected factory changed the opt-in mcpStatus. Next step: pass the supplied mcpStatus through unchanged.")
     }
-  } else if (Object.hasOwn(returned, "mcpStatus") && canonical(returned["mcpStatus"]) !== "{}") {
+  } else if (Object.hasOwn(returned, "mcpStatus")) {
     throw new Error("SYNTHETIC_FIXTURE_INVALID: the injected factory added unexpected mcpStatus. Next step: supply mcpStatus explicitly or omit it.")
   }
 }
 
 /**
  * Build the exact fixture with any matching public syntheticProviderFixture factory. Pass the same public factory to
- * this function and to `runConformance` so both share one trusted identity. A separately loaded public factory needs
- * its matching trust verifier. Newer-kit `options` and `mcpStatus` controls are opt-in: no authority options are added
- * by default.
+ * this function and to `runConformance` so both share one trusted identity. A genuinely separate public factory is
+ * accepted with one argument and its own origin kit owns its trust; this module does not apply its pin-local WeakMap
+ * to a foreign result. An optional matching trust verifier may still be supplied explicitly. The complete spec,
+ * including callbacks and opt-in controls, is frozen before injection.
  */
 export function createFixture(options?: SpeechFixtureControls): SyntheticProviderFixture
 export function createFixture(factory?: SpeechFixtureFactory, controls?: SpeechFixtureControls, verifyTrust?: SpeechFixtureTrustVerifier): SyntheticProviderFixture
@@ -250,14 +281,15 @@ export function createFixture(
   const factory = typeof factoryOrControls === "function" ? factoryOrControls : syntheticProviderFixture
   const rawControls = typeof factoryOrControls === "function" ? maybeControls : factoryOrControls
   if (typeof factory !== "function") throw new Error("SYNTHETIC_FIXTURE_INVALID: the fixture factory must be a function. Next step: pass the public syntheticProviderFixture export.")
-  const verifier = maybeVerifier ?? isTrustedSyntheticFixture
-  if (typeof verifier !== "function") throw new Error("SYNTHETIC_FIXTURE_INVALID: the trust verifier must be a function. Next step: pass the matching public trust verifier.")
+  if (maybeVerifier !== undefined && typeof maybeVerifier !== "function") {
+    throw new Error("SYNTHETIC_FIXTURE_INVALID: the trust verifier must be a function. Next step: pass the matching public trust verifier.")
+  }
   const controls = checkControls(rawControls)
   const frozenOptions = controls.options === undefined ? undefined : deepFreeze(clone(controls.options))
   const frozenMcpStatus = controls.mcpStatus === undefined ? undefined : deepFreeze(clone(controls.mcpStatus))
   // Freeze the complete expectation before any injected factory code runs.
   const reference = deepFreeze(clone(SPEECH_FIXTURE_REFERENCE))
-  const spec: ExtendedSpeechFixtureSpec = {
+  const spec: ExtendedSpeechFixtureSpec = deepFreeze({
     plugin: reference.plugin,
     accounts: clone(reference.accounts) as SyntheticProviderFixtureSpec["accounts"],
     state: clone(reference.state),
@@ -267,24 +299,34 @@ export function createFixture(
     fetch: speechFixtureFetch,
     ...(frozenOptions === undefined ? {} : { options: clone(frozenOptions) }),
     ...(frozenMcpStatus === undefined ? {} : { mcpStatus: clone(frozenMcpStatus) }),
-  }
+  })
   const result = factory(spec as SyntheticProviderFixtureSpec)
-  if (!verifier(result)) {
+  if (maybeVerifier !== undefined) {
+    if (!maybeVerifier(result)) {
+      throw new Error(
+        "SYNTHETIC_FIXTURE_UNTRUSTED: the supplied factory result is not trusted by the matching public factory. Next step: pass the same public factory, or its own trust verifier for a separately loaded kit.",
+      )
+    }
+  } else if (factory === syntheticProviderFixture) {
+    if (!isTrustedSyntheticFixture(result)) {
+      throw new Error("SYNTHETIC_FIXTURE_UNTRUSTED: the pinned public factory returned an untrusted fixture. Next step: use the public syntheticProviderFixture export unchanged.")
+    }
+  } else if (isTrustedSyntheticFixture(result)) {
     throw new Error(
-      "SYNTHETIC_FIXTURE_UNTRUSTED: the supplied factory result is not trusted by the matching public factory. Next step: pass the same public factory, or its own trust verifier for a separately loaded kit.",
+      "SYNTHETIC_FIXTURE_INVALID: an injected local wrapper factory returned a fixture trusted by the local kit, so its hidden callbacks cannot be verified. Next step: pass the public factory directly or a separately loaded public factory.",
     )
   }
   assertReferenceMatch(result, reference, frozenOptions, frozenMcpStatus)
-  const specFields = ["plugin", "accounts", "state", "inputs", "expectedEffects"] as const
-  for (const key of specFields) {
-    if (canonical((spec as unknown as Record<string, unknown>)[key]) !== canonical(reference[key])) {
-      throw new Error(`SYNTHETIC_FIXTURE_INVALID: the supplied spec was mutated during factory creation (${key}). Next step: do not mutate the supplied spec.`)
-    }
+  if (spec.plugin !== reference.plugin || canonical(spec.accounts) !== canonical(reference.accounts) || canonical(spec.state) !== canonical(reference.state) || canonical(spec.inputs) !== canonical(reference.inputs) || canonical(spec.expectedEffects) !== canonical(reference.expectedEffects)) {
+    throw new Error("SYNTHETIC_FIXTURE_INVALID: the supplied spec was mutated during factory creation. Next step: do not mutate the supplied spec.")
   }
-  if (frozenOptions !== undefined && canonical(spec.options) !== canonical(frozenOptions)) {
+  if (spec.answerAsk !== speechAnswerAsk || spec.fetch !== speechFixtureFetch) {
+    throw new Error("SYNTHETIC_FIXTURE_INVALID: the supplied spec callbacks were changed during factory creation. Next step: do not substitute the supplied callbacks.")
+  }
+  if (frozenOptions !== undefined && (spec.options === undefined || canonical(spec.options) !== canonical(frozenOptions))) {
     throw new Error("SYNTHETIC_FIXTURE_INVALID: the supplied spec options were mutated during factory creation. Next step: do not mutate the supplied spec.")
   }
-  if (frozenMcpStatus !== undefined && canonical(spec.mcpStatus) !== canonical(frozenMcpStatus)) {
+  if (frozenMcpStatus !== undefined && (spec.mcpStatus === undefined || canonical(spec.mcpStatus) !== canonical(frozenMcpStatus))) {
     throw new Error("SYNTHETIC_FIXTURE_INVALID: the supplied spec mcpStatus was mutated during factory creation. Next step: do not mutate the supplied spec.")
   }
   if (canonical(SPEECH_FIXTURE_REFERENCE) !== canonical(reference)) {
