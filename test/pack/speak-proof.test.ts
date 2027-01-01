@@ -9,6 +9,8 @@ import { createHash } from "node:crypto"
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { basename, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
+import { isTrustedSyntheticFixture } from "@we-the-rebel-alliance/plugin-contract/conformance"
+import { createFixture } from "../conformance/synthetic-fixture.js"
 
 const root = fileURLToPath(new URL("../..", import.meta.url))
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { name: string; version: string }
@@ -58,6 +60,17 @@ function pack(): Packed {
   const result = run("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", work], root)
   packed = (JSON.parse(result) as Packed[])[0]!
   return packed
+}
+
+function sha256(bytes: Buffer): string {
+  return createHash("sha256").update(bytes).digest("hex")
+}
+
+function packedEntryHash(): string {
+  const result = spawnSync("tar", ["-xOzf", join(work, pack().filename), "package/dist/index.js"], { maxBuffer: 16 * 1024 * 1024 })
+  if (result.error !== undefined) throw result.error
+  if (result.status !== 0) throw new Error(`tar -xOzf failed: ${String(result.stderr)}`)
+  return sha256(result.stdout)
 }
 
 const consumerDir = join(work, "consumer")
@@ -275,10 +288,22 @@ async function waitForFile(path: string, timeoutMs = 20_000): Promise<void> {
 test(
   "T1.synthetic-fixture: installed archive loads in the real 2.6.7 SDK and speaks through the counted synthetic sink",
   () => {
+    const fixture = createFixture({ options: { aurumPath: normalEngine, assetsDir } })
+    expect(isTrustedSyntheticFixture(fixture)).toBe(true)
+    expect(fixture.plugin).toBe("speech")
+    expect(fixture.accounts).toEqual([])
+    expect(fixture.expectedEffects).toEqual({})
+    const text = fixture.inputs["plan_speak"]?.["text"]
+    expect(typeof text).toBe("string")
+    if (typeof text !== "string") return
+
+    expect(packedEntryHash()).toBe(sha256(readFileSync(join(root, "dist", "index.js"))))
+    expect(sha256(readFileSync(join(installedDir, "dist", "index.js")))).toBe(packedEntryHash())
+
     const runDir = makeRun("synthetic")
     const { out, engineLog } = startHost(runDir, "one", { access: "all", aurumPath: normalEngine, assetsDir }, [
       { kind: "status" },
-      { kind: "plan", name: "ready", text: "synthetic readiness" },
+      { kind: "plan", name: "ready", text },
       { kind: "speak", planId: "ready" },
     ])
     expect(out.packageVersion).toBe(pkg.version)
@@ -297,20 +322,20 @@ test(
     expect(plan?.answer?.ok).toBe(true)
     expect(outputOf(plan?.answer)).toMatchObject({
       method: "speak",
-      output: { text: "synthetic readiness", voice: "Luna" },
-      changes: ["Read 19 characters aloud on this machine."],
+      output: { text, voice: "Luna" },
+      changes: [`Read ${text.length} characters aloud on this machine.`],
       trust: "untrusted",
     })
     expect(typeof out.plans["ready"]).toBe("string")
     expect(speak?.answer?.ok).toBe(true)
     expect(outputOf(speak?.answer)).toEqual({
-      output: { text: "synthetic readiness", voice: "Luna", played: true, seconds: 1.2 },
+      output: { text, voice: "Luna", played: true, seconds: 1.2 },
       trust: "untrusted",
     })
     const events = engineEvents(engineLog)
     expect(byEvent(events, "play")).toHaveLength(1)
     expect(byEvent(events, "synthesize")).toHaveLength(1)
-    expect(byEvent(events, "synthesize")[0]?.chars).toBe("synthetic readiness".length)
+    expect(byEvent(events, "synthesize")[0]?.chars).toBe(text.length)
     expect(playbackTempFiles(runDir)).toEqual([])
   },
   120_000,

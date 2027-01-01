@@ -12,6 +12,12 @@ const log = (event, data = {}) => {
   appendFileSync(LOG, `${JSON.stringify({ event, at: Date.now(), pid: process.pid, ...data })}\n`)
 }
 const args = process.argv.slice(2)
+const argValue = (name, fallback) => {
+  const index = args.indexOf(name)
+  return index >= 0 && args[index + 1] !== undefined ? args[index + 1] : fallback
+}
+// Every engine process records its entry before any branch can exit, fail or ignore malformed arguments.
+log("entry", { argv: args })
 const delayMs = () => {
   const file = process.env.FAKE_AURUM_DELAY_FILE
   if (file !== undefined && existsSync(file)) return Number(process.env.FAKE_AURUM_DELAY_FILE_MS ?? process.env.FAKE_AURUM_DELAY_MS ?? 0)
@@ -42,11 +48,13 @@ const wav = (seconds, amplitude = 0.2, hz = 220) => {
 const voice = wav(1.2, 0.2)
 
 if (args[0] === "--version") {
+  log("version", { argv: args })
   process.stdout.write(`aurum ${process.env.FAKE_AURUM_VERSION ?? "0.0.24"}-fixture\n`)
   process.exit(0)
 }
 
 if (args[0] === "doctor") {
+  log("doctor", { argv: args, cacheDir: argValue("--cache-dir", "") })
   process.stdout.write(
     JSON.stringify({
       checks: [
@@ -64,7 +72,7 @@ if (args[0] === "doctor") {
 
 if (args[0] === "play") {
   const path = args[1]
-  log("play", { path })
+  log("play", { path, argv: args })
   if (process.env.FAKE_AURUM_PLAY_FAIL) {
     process.stderr.write(`${process.env.FAKE_AURUM_PLAY_FAIL}\n`)
     process.exit(1)
@@ -73,7 +81,7 @@ if (args[0] === "play") {
   const finish = () => {
     if (exited) return
     exited = true
-    log("play-exit", { path })
+    log("play-exit", { path, argv: args })
     process.exit(0)
   }
   if (process.env.FAKE_AURUM_PLAY_RESIST_SIGTERM === "1") {
@@ -83,7 +91,7 @@ if (args[0] === "play") {
     process.on("SIGTERM", finish)
   }
   // Test-only readiness: logged and written only after the signal handler is installed, never raced with a sleep.
-  log("play-ready", { path })
+  log("play-ready", { path, argv: args })
   const ready = process.env.FAKE_AURUM_PLAY_READY
   if (ready) {
     mkdirSync(dirname(ready), { recursive: true })
@@ -152,10 +160,17 @@ if (args[0] === "converse") {
   if (readyDelay > 0) setTimeout(publishReady, readyDelay)
   else publishReady()
   reader.on("line", (line) => {
+    // Log every sidecar message at entry before parsing, including malformed and unknown messages.
+    log("sidecar-entry", { line })
     let command
     try {
       command = JSON.parse(line)
     } catch {
+      log("sidecar-malformed", { line })
+      return
+    }
+    if (typeof command !== "object" || command === null || typeof command.type !== "string") {
+      log("sidecar-unknown", { line, command })
       return
     }
     if (command.type === "transcribe") {
@@ -171,21 +186,39 @@ if (args[0] === "converse") {
       }
       setTimeout(() => process.stdout.write(JSON.stringify({ v: 1, type: "user_final", text, provider: "local", model: "tiny-q5_1" }) + "\n"), delayMs())
     } else if (command.type === "synthesize") {
-      log("synthesize", { path: command.path, chars: String(command.text ?? "").length })
+      log("synthesize", {
+        path: command.path,
+        text: command.text,
+        chars: String(command.text ?? "").length,
+        command,
+        argv: args,
+        voice: argValue("--voice", ""),
+        sttModel: argValue("--model", ""),
+        language: argValue("--language", ""),
+        cacheDir: argValue("--cache-dir", ""),
+      })
       mkdirSync(dirname(command.path), { recursive: true })
       writeFileSync(command.path, voice)
       setTimeout(() => {
-        const event = JSON.stringify({ v: 1, type: "synthesized", path: command.path, duration_ms: 1200, provider: "local", model: "kitten", voice: "Luna", sample_rate_hz: RATE })
-        log("synthesized-event", { path: command.path })
+        const event = JSON.stringify({ v: 1, type: "synthesized", path: command.path, duration_ms: 1200, provider: "local", model: "kitten", voice: argValue("--voice", "Luna"), sample_rate_hz: RATE })
+        log("synthesized-event", { path: command.path, text: command.text, argv: args })
         process.stdout.write(`${event}\n`)
       }, delayMs())
     } else if (command.type === "abort") {
+      log("abort", { command })
       process.stdout.write(JSON.stringify({ v: 1, type: "listening" }) + "\n")
     } else if (command.type === "shutdown") {
+      log("shutdown", { command })
       if (process.env.FAKE_AURUM_IGNORE_SHUTDOWN !== "1") {
         process.stdout.write(JSON.stringify({ v: 1, type: "shutdown" }) + "\n")
         process.exit(0)
       }
+    } else {
+      log("sidecar-unknown", { line, command })
     }
   })
+}
+
+if (!["--version", "doctor", "play", "record", "converse"].includes(args[0])) {
+  log("cli-unknown", { argv: args })
 }
