@@ -42,28 +42,33 @@ The host tests never point at the machine's real OpenCode state, a real micropho
 `test/conformance/synthetic-fixture.ts` builds the trusted programmatic Speech fixture through
 `createFixture(factory = syntheticProviderFixture)`. It freezes an independent complete pre-factory reference and the
 complete spec including callbacks and opt-in controls before any factory runs, returns the exact object a matching
-public factory returns, and rejects untrusted, mutable or substituted plugin, state, inputs, accounts, effects,
-options, status, callback or hidden-field results. A genuinely separate public factory works with one argument and its
-own module owns trust; this module does not apply its pin-local WeakMap to a foreign result. This repository does not
-run `runConformance`, `t1`, `plugin-kit check` or the pinned contract worker. Speech declares no accounts and no
-provider methods, so `accounts` is empty, `state` is empty and `expectedEffects` is empty: local playback is not a
-provider mutation and no generic provider effect is fabricated. The fixture supplies exact positive inputs for
-`status`, `doctor` and `plan_speak`, a deterministic `speech.speak` answer to a permission ask for its exact declared
-default-account resources, and a fail-closed synthetic network adapter that refuses any request without changing state
-or recording an effect. Newer-kit `options` and `mcpStatus` controls are passed through only when the caller supplies
-them; authority and execution options are refused.
+public factory returns, and validates exact recursive frozen data descriptors, dense arrays, no accessors or hidden
+fields, unchanged fields, callbacks and controls, and frozen empty `options`/`mcpStatus` defaults when omitted. A
+genuinely separate public factory works with one argument and its own module owns trust; this module does not apply
+its pin-local WeakMap to a foreign result. This repository does not run `runConformance`, `t1`, `plugin-kit check` or
+the pinned contract worker. Speech declares no accounts and no provider methods, so `accounts` is empty, `state` is
+empty and `expectedEffects` is empty: local playback is not a provider mutation and no generic provider effect is
+fabricated. The fixture supplies exact positive inputs for `status`, `doctor` and `plan_speak`, a deterministic
+`speech.speak` answer to a permission ask for its exact declared default-account resources, and a fail-closed synthetic
+network adapter that refuses any request without changing state or recording an effect. Newer-kit `options` and
+`mcpStatus` controls are passed through only when the caller supplies them; authority and execution options are
+refused.
 
 `test/conformance/synthetic-fixture.test.ts` proves the frozen reference and spec, an actually separate public module
 graph with isolated introspection of its hidden callbacks, one-argument external factory support, exact returned
-identity, opt-in controls, malformed input refusal, ask decisions for exact resources, rejected network attempts,
-wrong-answer controls, and that the synthetic engine logs every process attempt at entry including doctor, version,
-malformed command and unknown sidecar messages. `test/host/synthetic-fixture.test.ts` drives a byte-checked package
-copy through the real embedded OpenCode 2.6.7 host with model-free queue activation and the non-audible synthetic
-engine, exercising the actual injected permission callback and proving no engine attempt or local state change before
-replying. It proves complete independent status, doctor, plan and malformed responses with per-case state, exact
-ordered engine entry attempts with full text and voice, complete cache and model state left unchanged on refusals and
-replay, and process teardown. `test/pack/speak-proof.test.ts` also checks the packed entry bytes and drives the same
-fixture plan input through the installed archive with the counted synthetic audio sink.
+identity, opt-in controls, default empty options/status acceptance, recursive descriptor and dense-array rejection,
+malformed input refusal, ask decisions for exact resources, rejected network attempts, wrong-answer controls, and that
+the synthetic engine logs every process attempt at entry including doctor, version, malformed command and unknown
+sidecar messages. It also permits an unchanged genuine wrapper and uses clean and disposable instrumented module
+graphs to prove hidden callback, MCP tool and ownership substitutions each fail independently at the combined
+boundary with the original spec intact. `test/host/synthetic-fixture.test.ts` drives a byte-checked package copy
+through the real embedded OpenCode 2.6.7 host with model-free queue activation and the non-audible synthetic engine,
+exercising the actual injected permission callback and proving no engine attempt or local state change before replying.
+It proves complete independent status, doctor, plan, malformed and declined responses with per-case state, exact
+per-RPC engine traces with concurrent probes allowed only within the status read, exact ordered engine entry attempts
+with full text and voice, complete cache and model state left unchanged on refusals and replay, and process teardown.
+`test/pack/speak-proof.test.ts` also checks the packed entry bytes and drives the same fixture plan input through the
+installed archive with the counted synthetic audio sink.
 
 Local transport limitations remain. Pinned plugin-contract v0.8.3 has no local-playback effect transport and ignores
 the optional newer-kit fixture controls, so the generic conformance checks `T1.effect-plan`, `T1.effect-approved`,

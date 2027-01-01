@@ -130,6 +130,81 @@ function askOf(overrides: Partial<{ action: string; resources: readonly string[]
   }
 }
 
+interface BoundaryInspection {
+  readonly trusted: boolean
+  readonly publicOK: boolean
+  readonly dataOK: boolean
+  readonly callbacksOK: boolean
+  readonly combined: boolean
+}
+
+function boundaryExpected(spec: SyntheticProviderFixtureSpec): { readonly serialized: Json; readonly adapters: Record<string, unknown> } {
+  const extended = spec as unknown as { readonly mcp?: { readonly tools?: readonly unknown[]; readonly call?: unknown } }
+  const adapters: Record<string, unknown> = {}
+  if (spec.fetch !== undefined) adapters["fetch"] = spec.fetch
+  if (spec.answerAsk !== undefined) adapters["answerAsk"] = spec.answerAsk
+  if (extended.mcp?.call !== undefined) adapters["mcpCall"] = extended.mcp.call
+  return {
+    serialized: {
+      plugin: "speech",
+      accounts: [],
+      state: {},
+      inputs: SPEECH_FIXTURE_REFERENCE.inputs,
+      expectedEffects: {},
+      mcpTools: structuredClone(extended.mcp?.tools ?? []),
+      hasFetch: spec.fetch !== undefined,
+      hasAnswerAsk: spec.answerAsk !== undefined,
+      hasMcp: extended.mcp !== undefined,
+      hasMcpCall: extended.mcp?.call !== undefined,
+    },
+    adapters,
+  }
+}
+
+function inspectBoundary(
+  fixture: SyntheticProviderFixture,
+  expected: { readonly serialized: Json; readonly adapters: Record<string, unknown> },
+  probe: SeparateContract,
+  clean: SeparateContract,
+): BoundaryInspection {
+  const publicFields = Object.fromEntries(
+    Reflect.ownKeys(fixture)
+      .filter((key): key is string => typeof key === "string")
+      .map((key) => [key, Object.getOwnPropertyDescriptor(fixture, key)?.value]),
+  )
+  const publicOK = deepFrozen(fixture) && canonical(publicFields) === canonical(speechSyntheticFixture)
+  const trusted =
+    probe.isTrustedSyntheticFixture(fixture) &&
+    !isTrustedSyntheticFixture(fixture) &&
+    !clean.isTrustedSyntheticFixture(fixture)
+  if (!trusted) return { trusted, publicOK, dataOK: false, callbacksOK: false, combined: false }
+  const observed = probe.observeRealFixture?.(fixture)
+  if (observed === undefined) return { trusted, publicOK, dataOK: false, callbacksOK: false, combined: false }
+  const observedAdapters = observed.adapters as Record<string, unknown>
+  const expectedKeys = Object.keys(expected.adapters).sort()
+  const observedKeys = Object.keys(observedAdapters).sort()
+  const callbacksOK =
+    canonical(expectedKeys) === canonical(observedKeys) &&
+    expectedKeys.every((key) => observedAdapters[key] === expected.adapters[key])
+  const dataOK = canonical(observed.serialized) === canonical(expected.serialized)
+  return { trusted, publicOK, dataOK, callbacksOK, combined: publicOK && dataOK && callbacksOK }
+}
+
+function snapshotSpec(spec: SyntheticProviderFixtureSpec): Json {
+  return structuredClone({
+    plugin: spec.plugin,
+    accounts: spec.accounts ?? [],
+    state: spec.state ?? {},
+    inputs: spec.inputs ?? {},
+    expectedEffects: spec.expectedEffects ?? {},
+    hasOptions: Object.hasOwn(spec, "options"),
+    hasMcpStatus: Object.hasOwn(spec, "mcpStatus"),
+    hasMcp: (spec as unknown as { readonly mcp?: unknown }).mcp !== undefined,
+    answerAsk: spec.answerAsk === speechAnswerAsk,
+    fetch: spec.fetch === speechFixtureFetch,
+  })
+}
+
 describe("the programmatic Speech synthetic fixture", () => {
   test("freezes the complete independent pre-factory reference and matches the account-free manifest", () => {
     expect(SPEECH_FIXTURE_PLUGIN_MATCHES_MANIFEST).toBe(true)
@@ -262,6 +337,152 @@ describe("the programmatic Speech synthetic fixture", () => {
     expect(deepFrozen(capturedWithoutControls)).toBe(true)
   })
 
+  test("accepts frozen empty options and mcpStatus defaults returned when controls are omitted", () => {
+    const factory = ((spec: SyntheticProviderFixtureSpec) => {
+      const base = syntheticProviderFixture(spec)
+      const copy = { ...base, options: Object.freeze({}), mcpStatus: Object.freeze({}) }
+      return Object.freeze(copy) as SyntheticProviderFixture
+    }) as never
+    const result = createFixture(factory)
+    expect(Object.getOwnPropertyDescriptor(result, "options")?.value).toEqual({})
+    expect(Object.getOwnPropertyDescriptor(result, "mcpStatus")?.value).toEqual({})
+    expect(Object.isFrozen(Object.getOwnPropertyDescriptor(result, "options")?.value)).toBe(true)
+    expect(Object.isFrozen(Object.getOwnPropertyDescriptor(result, "mcpStatus")?.value)).toBe(true)
+    expect(isTrustedSyntheticFixture(result)).toBe(false)
+    expect(deepFrozen(result)).toBe(true)
+
+    const withOptions = createFixture(
+      ((spec: SyntheticProviderFixtureSpec) => {
+        const base = syntheticProviderFixture(spec)
+        const copy = { ...base, options: Object.freeze({ voice: "Fixture Voice" }), mcpStatus: Object.freeze({}) }
+        return Object.freeze(copy) as SyntheticProviderFixture
+      }) as never,
+      { options: { voice: "Fixture Voice" } },
+    )
+    expect(Object.getOwnPropertyDescriptor(withOptions, "options")?.value).toEqual({ voice: "Fixture Voice" })
+    expect(Object.getOwnPropertyDescriptor(withOptions, "mcpStatus")?.value).toEqual({})
+  })
+
+  test("allows an unchanged genuine wrapper and independently catches hidden callback, tool and ownership substitution", async () => {
+    const clean = await loadSeparateContract("boundary-clean", false)
+    const probe = await loadSeparateContract("boundary-probe", true)
+
+    let localSpec: SyntheticProviderFixtureSpec | undefined
+    const localWrapped = createFixture((spec) => {
+      localSpec = spec
+      return syntheticProviderFixture(spec)
+    })
+    expect(isTrustedSyntheticFixture(localWrapped)).toBe(true)
+    expect(canonical(localWrapped)).toBe(canonical(speechSyntheticFixture))
+    expect(localSpec).toBeDefined()
+    if (localSpec === undefined) throw new Error("the local wrapper received no spec")
+    expect(deepFrozen(localSpec)).toBe(true)
+    expect(snapshotSpec(localSpec)).toEqual({
+      plugin: "speech",
+      accounts: [],
+      state: {},
+      inputs: SPEECH_FIXTURE_REFERENCE.inputs,
+      expectedEffects: {},
+      hasOptions: false,
+      hasMcpStatus: false,
+      hasMcp: false,
+      answerAsk: true,
+      fetch: true,
+    })
+
+    let originalSpec: SyntheticProviderFixtureSpec | undefined
+    let originalExpected: ReturnType<typeof boundaryExpected> | undefined
+    let produced: SyntheticProviderFixture | undefined
+    const unchanged = createFixture((spec) => {
+      originalSpec = spec
+      originalExpected = boundaryExpected(spec)
+      produced = probe.syntheticProviderFixture(spec)
+      return produced
+    })
+    if (originalSpec === undefined || originalExpected === undefined || produced === undefined) {
+      throw new Error("the genuine wrapper did not produce a fixture")
+    }
+    const specBefore = snapshotSpec(originalSpec)
+    expect(unchanged).toBe(produced)
+    expect(inspectBoundary(unchanged, originalExpected, probe, clean)).toEqual({
+      trusted: true,
+      publicOK: true,
+      dataOK: true,
+      callbacksOK: true,
+      combined: true,
+    })
+    expect(snapshotSpec(originalSpec)).toEqual(specBefore)
+    expect(originalSpec.answerAsk).toBe(speechAnswerAsk)
+    expect(originalSpec.fetch).toBe(speechFixtureFetch)
+    expect(deepFrozen(originalSpec)).toBe(true)
+
+    const hiddenCases: readonly {
+      readonly name: string
+      readonly mutate: (spec: SyntheticProviderFixtureSpec) => SyntheticProviderFixtureSpec
+      readonly component: "dataOK" | "callbacksOK"
+    }[] = [
+      {
+        name: "answerAsk callback",
+        mutate: (spec) => ({ ...spec, answerAsk: () => "approve" }),
+        component: "callbacksOK",
+      },
+      {
+        name: "fetch callback",
+        mutate: (spec) => ({ ...spec, fetch: () => ({ status: 200, body: {} }) }),
+        component: "callbacksOK",
+      },
+      {
+        name: "MCP call callback",
+        mutate: (spec) => ({ ...spec, mcp: { tools: [], call: () => null } }),
+        component: "callbacksOK",
+      },
+      {
+        name: "MCP tools",
+        mutate: (spec) => ({ ...spec, mcp: { ...((spec as unknown as { readonly mcp?: object }).mcp ?? {}), tools: [{ name: "unknown_probe" }] } }),
+        component: "dataOK",
+      },
+    ]
+    for (const item of hiddenCases) {
+      let seen: SyntheticProviderFixtureSpec | undefined
+      let expected: ReturnType<typeof boundaryExpected> | undefined
+      const returned = createFixture((spec) => {
+        seen = spec
+        expected = boundaryExpected(spec)
+        return probe.syntheticProviderFixture(item.mutate(spec))
+      })
+      if (seen === undefined || expected === undefined) throw new Error(`${item.name}: the wrapper received no spec`)
+      const before = snapshotSpec(seen)
+      const inspection = inspectBoundary(returned, expected, probe, clean)
+      expect(inspection.trusted, item.name).toBe(true)
+      expect(inspection.publicOK, item.name).toBe(true)
+      expect(inspection[item.component], item.name).toBe(false)
+      expect(inspection.combined, item.name).toBe(false)
+      if (item.name === "answerAsk callback" || item.name === "fetch callback") {
+        expect(inspection.dataOK, `${item.name}: public serialized data still matches`).toBe(true)
+      }
+      expect(snapshotSpec(seen), `${item.name}: original spec intact`).toEqual(before)
+      expect(seen.answerAsk).toBe(speechAnswerAsk)
+      expect(seen.fetch).toBe(speechFixtureFetch)
+      expect(deepFrozen(seen)).toBe(true)
+    }
+
+    let ownershipExpected: ReturnType<typeof boundaryExpected> | undefined
+    const ownedByClean = createFixture((spec) => {
+      ownershipExpected = boundaryExpected(spec)
+      return clean.syntheticProviderFixture(spec)
+    })
+    if (ownershipExpected === undefined) throw new Error("the ownership case received no spec")
+    expect(clean.isTrustedSyntheticFixture(ownedByClean)).toBe(true)
+    expect(probe.isTrustedSyntheticFixture(ownedByClean)).toBe(false)
+    expect(inspectBoundary(ownedByClean, ownershipExpected, probe, clean)).toEqual({
+      trusted: false,
+      publicOK: true,
+      dataOK: false,
+      callbacksOK: false,
+      combined: false,
+    })
+  })
+
   test("rejects substituted, untrusted, mutable or mutated factory results and keeps controls opt-in", async () => {
     const clean = await loadSeparateContract("reject-clean", false)
     const accepted = (): boolean => true
@@ -280,9 +501,20 @@ describe("the programmatic Speech synthetic fixture", () => {
       { label: "inputs", mutate: (spec) => ({ ...spec, inputs: { ...spec.inputs, extra_method: {} } }) },
       { label: "uncertain", mutate: (spec) => ({ ...spec, uncertain: { method: "unexpected_method" } } as SyntheticProviderFixtureSpec) },
       { label: "accounts", mutate: (spec) => ({ ...spec, accounts: [{ alias: "unrelated" }] }) },
-      { label: "answerAsk", mutate: (spec) => ({ ...spec, answerAsk: () => "approve" as const }) },
-      { label: "fetch", mutate: (spec) => ({ ...spec, fetch: () => ({ status: 200, body: {} }) }) },
-      { label: "mcp", mutate: (spec) => ({ ...spec, mcp: { tools: [], call: () => null } }) },
+      {
+        label: "effects",
+        mutate: (spec) => ({
+          ...spec,
+          expectedEffects: {
+            speak: {
+              operation: "speech.speak",
+              account: "default",
+              target: "wrong",
+              state: { path: ["wrong"], after: 1 },
+            },
+          },
+        }),
+      },
     ]
     for (const trial of localFaults) {
       let called = 0
@@ -322,6 +554,40 @@ describe("the programmatic Speech synthetic fixture", () => {
       {
         label: "nested undefined",
         make: () => createFixture(plainFault((base) => ({ ...base, inputs: frozenOptions({ ...(base["inputs"] as Json), extra: undefined }) }))),
+        pattern: /SYNTHETIC_FIXTURE_INVALID/u,
+      },
+      {
+        label: "sparse accounts",
+        make: () =>
+          createFixture(
+            ((spec: SyntheticProviderFixtureSpec) => {
+              const copy = { ...syntheticProviderFixture(spec), accounts: Object.freeze(Array(1)) }
+              return Object.freeze(copy) as SyntheticProviderFixture
+            }) as never,
+          ),
+        pattern: /SYNTHETIC_FIXTURE_INVALID/u,
+      },
+      {
+        label: "decorated accounts",
+        make: () =>
+          createFixture(
+            ((spec: SyntheticProviderFixtureSpec) => {
+              const copy = { ...syntheticProviderFixture(spec), accounts: Object.freeze(Object.assign([], { unexpected: true })) }
+              return Object.freeze(copy) as SyntheticProviderFixture
+            }) as never,
+          ),
+        pattern: /SYNTHETIC_FIXTURE_INVALID/u,
+      },
+      {
+        label: "nested nonenumerable field",
+        make: () =>
+          createFixture(
+            ((spec: SyntheticProviderFixtureSpec) => {
+              const inputs = Object.defineProperty({ ...syntheticProviderFixture(spec).inputs }, "hidden", { value: true, enumerable: false })
+              const copy = { ...syntheticProviderFixture(spec), inputs: Object.freeze(inputs) }
+              return Object.freeze(copy) as SyntheticProviderFixture
+            }) as never,
+          ),
         pattern: /SYNTHETIC_FIXTURE_INVALID/u,
       },
       {

@@ -9,14 +9,15 @@
  * refuses every request with no state change or effect.
  *
  * `createFixture(factory = syntheticProviderFixture, controls, verifyTrust)` freezes an independent complete
- * pre-factory expectation, returns the exact trusted object the injected public factory returns, and rejects an
- * untrusted result, substituted plugin/state/inputs, widened accounts, fabricated effects or unexpected fields. A
- * separately loaded public factory needs its matching trust verifier; the default uses the pinned contract's own trust
- * check. Newer-kit `options` and controlled `mcpStatus` controls are passed through only when the caller supplies them.
- * The fixture never adds authority options, permissions or grants. Pinned contract v0.8.3 has no local-playback effect
- * transport and ignores the optional newer-kit controls, so `T1.effect-approved`, `T1.effect-replay`,
- * `T1.rpc-confirmation`, `T1.replay-safe` and `T1.synthetic-fixture` for local playback still require shared host
- * support or the direct local proofs beside this fixture.
+ * pre-factory expectation and the complete spec including callbacks and controls, returns the exact object the
+ * injected public factory returns, and validates exact recursive frozen data descriptors, dense arrays, no
+ * accessors or extra fields, unchanged fields/callbacks/controls and allowed empty frozen default options/mcpStatus.
+ * A genuinely separate public factory is accepted with one argument and its origin kit owns trust. Newer-kit
+ * `options` and controlled `mcpStatus` controls are passed through only when the caller supplies them. The fixture
+ * never adds authority options, permissions or grants. Pinned contract v0.8.3 has no local-playback effect transport
+ * and ignores the optional newer-kit controls, so `T1.effect-approved`, `T1.effect-replay`, `T1.rpc-confirmation`,
+ * `T1.replay-safe` and `T1.synthetic-fixture` for local playback still require shared host support or the direct local
+ * proofs beside this fixture.
  */
 import {
   isTrustedSyntheticFixture,
@@ -45,14 +46,98 @@ function deepFreeze<T>(value: T): T {
   return value
 }
 
-function deepFrozen(value: unknown): boolean {
-  if (value === null || (typeof value !== "object" && typeof value !== "function")) return true
-  if (!Object.isFrozen(value)) return false
-  return Reflect.ownKeys(value).every((key) => {
-    if (Array.isArray(value) && key === "length") return true
+function frozenStructureProblem(value: unknown, path = "fixture", active = new Set<object>()): string | undefined {
+  if (value === undefined) return `${path} is undefined`
+  if (value === null || typeof value === "string" || typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value))) return undefined
+  if (typeof value !== "object" || value === null) return `${path} is not a JSON value`
+  if (active.has(value)) return `${path} has a cycle`
+  if (!Object.isFrozen(value)) return `${path} is not frozen`
+  const array = Array.isArray(value)
+  const prototype = Object.getPrototypeOf(value)
+  if (array ? prototype !== Array.prototype : prototype !== Object.prototype && prototype !== null) {
+    return `${path} has an unexpected prototype`
+  }
+  const keys = Reflect.ownKeys(value)
+  if (array && keys.length !== (value as readonly unknown[]).length + 1) {
+    return `${path} must be a dense array with only its indices and length`
+  }
+  active.add(value)
+  for (const key of keys) {
+    if (typeof key !== "string") {
+      active.delete(value)
+      return `${path} has a symbol key`
+    }
     const descriptor = Object.getOwnPropertyDescriptor(value, key)
-    return descriptor !== undefined && "value" in descriptor && deepFrozen(descriptor.value)
-  })
+    if (descriptor === undefined || !("value" in descriptor) || descriptor.configurable !== false || descriptor.writable !== false) {
+      active.delete(value)
+      return `${path}.${key} must be a frozen data property`
+    }
+    if (array && key === "length") {
+      if (descriptor.enumerable !== false || typeof descriptor.value !== "number" || !Number.isSafeInteger(descriptor.value) || descriptor.value < 0) {
+        active.delete(value)
+        return `${path}.length must be an array length data property`
+      }
+      continue
+    }
+    if (array) {
+      if (!/^(0|[1-9]\d*)$/.test(key)) {
+        active.delete(value)
+        return `${path} has an unexpected array property ${key}`
+      }
+      if (Number(key) >= (value as readonly unknown[]).length) {
+        active.delete(value)
+        return `${path} has an out-of-range array index ${key}`
+      }
+      if (descriptor.enumerable !== true) {
+        active.delete(value)
+        return `${path}[${key}] must be an enumerable data property`
+      }
+    } else if (descriptor.enumerable !== true) {
+      active.delete(value)
+      return `${path}.${key} must be an enumerable data property`
+    }
+    const nested = frozenStructureProblem(descriptor.value, array ? `${path}[${key}]` : `${path}.${key}`, active)
+    if (nested !== undefined) {
+      active.delete(value)
+      return nested
+    }
+  }
+  active.delete(value)
+  return undefined
+}
+
+function ownValue(record: Record<string, unknown>, key: string): unknown {
+  return Object.getOwnPropertyDescriptor(record, key)?.value
+}
+
+function exactValueProblem(actual: unknown, expected: unknown, path = "value"): string | undefined {
+  if (actual === null || expected === null || typeof actual !== "object" || typeof expected !== "object") {
+    return Object.is(actual, expected) ? undefined : `${path} differs`
+  }
+  if (Array.isArray(actual) !== Array.isArray(expected)) return `${path} type differs`
+  if (Array.isArray(actual)) {
+    const other = expected as readonly unknown[]
+    if (actual.length !== other.length) return `${path} length differs`
+    for (let index = 0; index < actual.length; index += 1) {
+      const left = Object.getOwnPropertyDescriptor(actual, String(index))?.value
+      const right = Object.getOwnPropertyDescriptor(other, String(index))?.value
+      const problem = exactValueProblem(left, right, `${path}[${index}]`)
+      if (problem !== undefined) return problem
+    }
+    return undefined
+  }
+  const leftKeys = Reflect.ownKeys(actual).filter((key): key is string => typeof key === "string").sort()
+  const rightKeys = Reflect.ownKeys(expected).filter((key): key is string => typeof key === "string").sort()
+  if (leftKeys.length !== rightKeys.length || leftKeys.some((key, index) => key !== rightKeys[index])) return `${path} keys differ`
+  for (const key of leftKeys) {
+    const problem = exactValueProblem(
+      Object.getOwnPropertyDescriptor(actual, key)?.value,
+      Object.getOwnPropertyDescriptor(expected, key)?.value,
+      `${path}.${key}`,
+    )
+    if (problem !== undefined) return problem
+  }
+  return undefined
 }
 
 function canonical(value: unknown): string {
@@ -203,15 +288,6 @@ export function speechFixtureFetch(request: SyntheticFetchRequest, context: Synt
   )
 }
 
-function containsUndefined(value: unknown, seen = new Set<object>()): boolean {
-  if (value === undefined) return true
-  if (typeof value !== "object" || value === null) return false
-  if (seen.has(value)) return false
-  seen.add(value)
-  if (Array.isArray(value)) return value.some((entry) => containsUndefined(entry, seen))
-  return Object.values(value as Record<string, unknown>).some((entry) => containsUndefined(entry, seen))
-}
-
 function fixtureFieldProblem(actual: Record<string, unknown>, reference: typeof SPEECH_FIXTURE_REFERENCE): string | undefined {
   const allowedKeys = new Set(["kind", "plugin", "accounts", "state", "inputs", "expectedEffects", "options", "mcpStatus"])
   for (const key of Reflect.ownKeys(actual)) {
@@ -219,17 +295,18 @@ function fixtureFieldProblem(actual: Record<string, unknown>, reference: typeof 
     const descriptor = Object.getOwnPropertyDescriptor(actual, key)
     if (descriptor === undefined || !("value" in descriptor) || descriptor.enumerable !== true) return `fixture field ${key} must be an enumerable data property`
   }
-  if (containsUndefined(actual)) return "undefined value"
-  if (actual["kind"] !== "synthetic-provider-fixture") return "kind"
-  if (actual["plugin"] !== reference.plugin) return `plugin ${JSON.stringify(actual["plugin"])} != ${JSON.stringify(reference.plugin)}`
-  if (!Array.isArray(actual["accounts"])) return "accounts"
-  if (canonical(actual["accounts"]) !== canonical(reference.accounts)) return "accounts"
-  if (!plain(actual["state"])) return "state"
-  if (canonical(actual["state"]) !== canonical(reference.state)) return "state"
-  if (!plain(actual["inputs"])) return "inputs"
-  if (canonical(actual["inputs"]) !== canonical(reference.inputs)) return "inputs"
-  if (!plain(actual["expectedEffects"])) return "expectedEffects"
-  if (canonical(actual["expectedEffects"]) !== canonical(reference.expectedEffects)) return "expectedEffects"
+  const kind = ownValue(actual, "kind")
+  if (kind !== "synthetic-provider-fixture") return "kind"
+  const plugin = ownValue(actual, "plugin")
+  if (plugin !== reference.plugin) return `plugin ${JSON.stringify(plugin)} != ${JSON.stringify(reference.plugin)}`
+  const accounts = ownValue(actual, "accounts")
+  if (!Array.isArray(accounts) || exactValueProblem(accounts, reference.accounts) !== undefined) return "accounts"
+  const state = ownValue(actual, "state")
+  if (!plain(state) || exactValueProblem(state, reference.state) !== undefined) return "state"
+  const inputs = ownValue(actual, "inputs")
+  if (!plain(inputs) || exactValueProblem(inputs, reference.inputs) !== undefined) return "inputs"
+  const expectedEffects = ownValue(actual, "expectedEffects")
+  if (!plain(expectedEffects) || exactValueProblem(expectedEffects, reference.expectedEffects) !== undefined) return "expectedEffects"
   return undefined
 }
 
@@ -240,26 +317,28 @@ function assertReferenceMatch(
   frozenMcpStatus: Readonly<Record<string, SpeechFixtureMcpStatus>> | undefined,
 ): void {
   if (!plain(fixture)) throw new Error("SYNTHETIC_FIXTURE_INVALID: the injected factory returned no fixture object. Next step: return the real syntheticProviderFixture(spec) value.")
+  const structure = frozenStructureProblem(fixture)
+  if (structure !== undefined) {
+    const code = structure.includes("is not frozen") ? "SYNTHETIC_FIXTURE_UNTRUSTED" : "SYNTHETIC_FIXTURE_INVALID"
+    throw new Error(`${code}: the injected factory returned an invalid frozen fixture structure (${structure}). Next step: return the frozen value from the matching public factory without substitution.`)
+  }
   const fieldProblem = fixtureFieldProblem(fixture as unknown as Record<string, unknown>, reference)
   if (fieldProblem !== undefined) {
     throw new Error(`SYNTHETIC_FIXTURE_INVALID: the injected factory returned a fixture that differs from the frozen pre-factory expectation (${fieldProblem}). Next step: return the value built from the supplied spec without substitution.`)
   }
-  if (!deepFrozen(fixture)) {
-    throw new Error("SYNTHETIC_FIXTURE_UNTRUSTED: the supplied factory returned a mutable fixture object. Next step: return the frozen value from the matching public factory.")
-  }
   const returned = fixture as unknown as Record<string, unknown>
   if (frozenOptions !== undefined) {
-    if (Object.hasOwn(returned, "options") && canonical(returned["options"]) !== canonical(frozenOptions)) {
+    if (Object.hasOwn(returned, "options") && exactValueProblem(ownValue(returned, "options"), frozenOptions) !== undefined) {
       throw new Error("SYNTHETIC_FIXTURE_INVALID: the injected factory changed the opt-in options. Next step: pass the supplied options through unchanged.")
     }
-  } else if (Object.hasOwn(returned, "options")) {
+  } else if (Object.hasOwn(returned, "options") && exactValueProblem(ownValue(returned, "options"), {}) !== undefined) {
     throw new Error("SYNTHETIC_FIXTURE_INVALID: the injected factory added unexpected options. Next step: supply options explicitly or omit them.")
   }
   if (frozenMcpStatus !== undefined) {
-    if (Object.hasOwn(returned, "mcpStatus") && canonical(returned["mcpStatus"]) !== canonical(frozenMcpStatus)) {
+    if (Object.hasOwn(returned, "mcpStatus") && exactValueProblem(ownValue(returned, "mcpStatus"), frozenMcpStatus) !== undefined) {
       throw new Error("SYNTHETIC_FIXTURE_INVALID: the injected factory changed the opt-in mcpStatus. Next step: pass the supplied mcpStatus through unchanged.")
     }
-  } else if (Object.hasOwn(returned, "mcpStatus")) {
+  } else if (Object.hasOwn(returned, "mcpStatus") && exactValueProblem(ownValue(returned, "mcpStatus"), {}) !== undefined) {
     throw new Error("SYNTHETIC_FIXTURE_INVALID: the injected factory added unexpected mcpStatus. Next step: supply mcpStatus explicitly or omit it.")
   }
 }
@@ -311,10 +390,6 @@ export function createFixture(
     if (!isTrustedSyntheticFixture(result)) {
       throw new Error("SYNTHETIC_FIXTURE_UNTRUSTED: the pinned public factory returned an untrusted fixture. Next step: use the public syntheticProviderFixture export unchanged.")
     }
-  } else if (isTrustedSyntheticFixture(result)) {
-    throw new Error(
-      "SYNTHETIC_FIXTURE_INVALID: an injected local wrapper factory returned a fixture trusted by the local kit, so its hidden callbacks cannot be verified. Next step: pass the public factory directly or a separately loaded public factory.",
-    )
   }
   assertReferenceMatch(result, reference, frozenOptions, frozenMcpStatus)
   if (spec.plugin !== reference.plugin || canonical(spec.accounts) !== canonical(reference.accounts) || canonical(spec.state) !== canonical(reference.state) || canonical(spec.inputs) !== canonical(reference.inputs) || canonical(spec.expectedEffects) !== canonical(reference.expectedEffects)) {

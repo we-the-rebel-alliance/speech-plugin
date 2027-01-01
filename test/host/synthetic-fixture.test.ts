@@ -114,6 +114,7 @@ interface HostAnswer {
   readonly output?: unknown
   readonly code?: string
   readonly message?: string
+  readonly next?: string
 }
 
 interface Host {
@@ -228,6 +229,28 @@ function assertExactAnswer(actual: unknown, expected: unknown, label: string): v
   if (problem !== undefined) {
     throw new Error(`${label}: ${problem}\nactual: ${canonical(actual)}\nexpected: ${canonical(expected)}`)
   }
+}
+
+function exactTraceProblem(actual: readonly unknown[], expected: readonly unknown[]): string | undefined {
+  return canonical(actual) === canonical(expected) ? undefined : "trace differs"
+}
+
+function concurrentReadTraceProblem(
+  actual: readonly Record<string, unknown>[],
+  versionEntry: Record<string, unknown>,
+  versionEvent: Record<string, unknown>,
+  doctorEntry: Record<string, unknown>,
+  doctorEvent: Record<string, unknown>,
+): string | undefined {
+  const expected = [versionEntry, versionEvent, doctorEntry, doctorEvent]
+  if (actual.length !== expected.length) return `expected ${expected.length} read probe events, got ${actual.length}`
+  if (canonical(actual.map(canonical).sort()) !== canonical(expected.map(canonical).sort())) {
+    return "read probe payloads differ from the exact version and doctor attempts"
+  }
+  const at = (event: Record<string, unknown>): number => actual.findIndex((entry) => canonical(entry) === canonical(event))
+  if (at(versionEntry) >= at(versionEvent)) return "version exit event was not after its entry"
+  if (at(doctorEntry) >= at(doctorEvent)) return "doctor event was not after its entry"
+  return undefined
 }
 
 const bodyHash = (body: string): string => {
@@ -376,6 +399,7 @@ test(
 
       const asked: { readonly action: string; readonly resources: readonly string[]; readonly decision: string }[] = []
       const preReplySnapshots: { readonly label: string; readonly state: string }[] = []
+      const rpcTraces: { readonly method: string; readonly probe?: "deny" | "approve" | undefined; readonly ok: boolean; readonly events: readonly Record<string, unknown>[] }[] = []
       const snapshotLocal = (): string =>
         canonical({
           events: normalizedEngineEvents(rawEngineEvents(), tempPath),
@@ -445,6 +469,7 @@ test(
       }
 
       async function call(method: string, input: unknown, probe?: "deny" | "approve"): Promise<HostAnswer> {
+        const traceStart = rawEngineEvents().length
         try {
           const baseline = snapshotLocal()
           const answer = await withAsks(
@@ -464,14 +489,24 @@ test(
                   }
                 },
           )
+          rpcTraces.push({ method, probe, ok: true, events: rawEngineEvents().slice(traceStart) })
           return { ok: true, output: (answer as { readonly output?: unknown })?.output }
         } catch (cause) {
           if (cause instanceof CheckFailure) throw cause
-          const held = cause as { readonly code?: unknown; readonly type?: unknown; readonly message?: unknown; readonly data?: { readonly code?: unknown } }
+          rpcTraces.push({ method, probe, ok: false, events: rawEngineEvents().slice(traceStart) })
+          const held = cause as {
+            readonly code?: unknown
+            readonly type?: unknown
+            readonly message?: unknown
+            readonly data?: { readonly code?: unknown; readonly next?: unknown }
+          }
+          const data = typeof held?.data === "object" && held.data !== null ? held.data : undefined
+          const next = typeof data?.next === "string" ? data.next : undefined
           return {
             ok: false,
-            code: typeof held?.data?.code === "string" ? held.data.code : typeof held?.code === "string" ? held.code : typeof held?.type === "string" ? held.type : "UNAVAILABLE",
+            code: typeof data?.code === "string" ? data.code : typeof held?.code === "string" ? held.code : typeof held?.type === "string" ? held.type : "UNAVAILABLE",
             message: typeof held?.message === "string" ? held.message : String(cause),
+            ...(next === undefined ? {} : { next }),
           }
         }
       }
@@ -546,21 +581,23 @@ test(
       expect(exactAnswerProblem({ ...expectedDoctor, engine: { ...expectedDoctor.engine, path: "/wrong/aurum" } }, expectedDoctor)).toContain("engine.path")
       expect(exactAnswerProblem({ ...expectedDoctor, models: { ...expectedDoctor.models, tts: { ...expectedDoctor.models.tts, state: "missing" } } }, expectedDoctor)).toContain("models.tts.state")
 
-      const readAttempts = rawEngineEvents()
       const expectedDoctorArgs = ["doctor", "--json", "--cache-dir", expectedEngineCacheDir]
       const versionEntry = { event: "entry", argv: ["--version"] }
       const versionEvent = { event: "version", argv: ["--version"] }
       const doctorEntry = { event: "entry", argv: expectedDoctorArgs }
       const doctorEvent = { event: "doctor", argv: expectedDoctorArgs, cacheDir: expectedEngineCacheDir }
-      const expectedReadEvents = [versionEntry, versionEvent, doctorEntry, doctorEvent]
-      const normalizedReads = normalizedEngineEvents(readAttempts, tempPath)
-      expect(normalizedReads).toHaveLength(expectedReadEvents.length)
-      expect(normalizedReads.map(canonical).sort()).toEqual(expectedReadEvents.map(canonical).sort())
-      const atRead = (event: Record<string, unknown>): number => normalizedReads.findIndex((entry) => canonical(entry) === canonical(event))
-      expect(atRead(versionEntry)).toBeLessThan(atRead(versionEvent))
-      expect(atRead(doctorEntry)).toBeLessThan(atRead(doctorEvent))
+      expect(rpcTraces.map(({ method, probe, ok }) => ({ method, probe: probe ?? null, ok }))).toEqual([
+        { method: "status", probe: null, ok: true },
+        { method: "doctor", probe: null, ok: true },
+      ])
+      const [statusTrace, doctorTrace] = rpcTraces
+      if (statusTrace === undefined || doctorTrace === undefined) throw new Error("the read RPC traces were not captured")
+      const statusTraceEvents = normalizedEngineEvents(statusTrace.events, tempPath)
+      expect(concurrentReadTraceProblem(statusTraceEvents, versionEntry, versionEvent, doctorEntry, doctorEvent)).toBeUndefined()
+      expect(exactTraceProblem(normalizedEngineEvents(doctorTrace.events, tempPath), [])).toBeUndefined()
+      const readAttempts = rawEngineEvents()
       baselineCount = readAttempts.length
-      baselineEvents = normalizedReads
+      baselineEvents = normalizedEngineEvents(readAttempts, tempPath)
 
       const expectLocalState = (label: string, expectedNewEvents: readonly Record<string, unknown>[], expectedCache: readonly string[]): void => {
         const raw = rawEngineEvents()
@@ -592,6 +629,7 @@ test(
             ok: false,
             code: "INPUT_INVALID",
             message: "INPUT_INVALID: There is nothing to read aloud. Next step: Pass the text to speak, in the text field.",
+            next: "Pass the text to speak, in the text field.",
           },
         },
         {
@@ -628,10 +666,17 @@ test(
       )
       expectLocalState("plan_speak", [], [])
 
+      const declinedNext =
+        "The person declined this change, or cannot be asked in this run. Do not ask again, do not try another tool for the same change, and do not look for another way. Tell the person it was not done."
+      const expectedDecline = {
+        ok: false,
+        code: "PERMISSION_DENIED",
+        message: `PERMISSION_DENIED: speech.speak was refused: The synthetic fixture declined this ask. Next step: ${declinedNext}`,
+        next: declinedNext,
+      }
       const asksBeforeDecline = asked.length
       const declined = await call("speak", { planId }, "deny")
-      expect(declined.ok).toBe(false)
-      if (!declined.ok) expect(declined.code).toBe("PERMISSION_DENIED")
+      assertExactAnswer(declined, expectedDecline, "complete declined response")
       expect(asked.slice(asksBeforeDecline)).toEqual([{ action: "speech.speak", resources: [...SPEECH_ASK_RESOURCES], decision: "deny" }])
       expectLocalState("declined ask", [], [])
 
@@ -678,6 +723,40 @@ test(
       expect(asked.slice(asksBeforeReplay)).toEqual([{ action: "speech.speak", resources: [...SPEECH_ASK_RESOURCES], decision: "approve" }])
       expect(preReplySnapshots).toHaveLength(3)
       expectLocalState("replay", expectedApprovalEvents, expectedCacheAfterApproval)
+
+      expect(rpcTraces.map(({ method, probe, ok }) => ({ method, probe: probe ?? null, ok }))).toEqual([
+        { method: "status", probe: null, ok: true },
+        { method: "doctor", probe: null, ok: true },
+        { method: "plan_speak", probe: null, ok: false },
+        { method: "plan_speak", probe: null, ok: false },
+        { method: "plan_speak", probe: null, ok: false },
+        { method: "plan_speak", probe: null, ok: false },
+        { method: "plan_speak", probe: null, ok: true },
+        { method: "speak", probe: "deny", ok: false },
+        { method: "speak", probe: "approve", ok: false },
+        { method: "speak", probe: "approve", ok: true },
+        { method: "speak", probe: "approve", ok: true },
+      ])
+      const traceAt = (index: number): readonly Record<string, unknown>[] => {
+        const trace = rpcTraces[index]
+        if (trace === undefined) throw new Error(`missing RPC trace ${index}`)
+        return normalizedEngineEvents(trace.events, tempPath)
+      }
+      expect(concurrentReadTraceProblem(traceAt(0), versionEntry, versionEvent, doctorEntry, doctorEvent)).toBeUndefined()
+      for (const index of [1, 2, 3, 4, 5, 6, 7, 8, 10]) {
+        expect(exactTraceProblem(traceAt(index), []), `RPC trace ${index} must be empty`).toBeUndefined()
+      }
+      expect(exactTraceProblem(traceAt(9), expectedApprovalEvents), "approved RPC trace").toBeUndefined()
+
+      // Controls: wrong order, payload, duplicates, missing and extra events fail the same trace comparisons.
+      expect(concurrentReadTraceProblem([versionEvent, versionEntry, doctorEntry, doctorEvent], versionEntry, versionEvent, doctorEntry, doctorEvent)).toBeDefined()
+      expect(concurrentReadTraceProblem([versionEntry, versionEntry, versionEvent, doctorEntry, doctorEvent], versionEntry, versionEvent, doctorEntry, doctorEvent)).toBeDefined()
+      expect(concurrentReadTraceProblem([{ ...versionEntry, argv: ["--version", "x"] }, versionEvent, doctorEntry, doctorEvent], versionEntry, versionEvent, doctorEntry, doctorEvent)).toBeDefined()
+      expect(exactTraceProblem([...expectedApprovalEvents].reverse(), expectedApprovalEvents)).toBeDefined()
+      expect(exactTraceProblem(expectedApprovalEvents.slice(0, -1), expectedApprovalEvents)).toBeDefined()
+      expect(exactTraceProblem([...expectedApprovalEvents, { event: "extra" }], expectedApprovalEvents)).toBeDefined()
+      expect(exactAnswerProblem({ ...expectedDecline, message: "wrong" }, expectedDecline)).toContain("message")
+      expect(exactAnswerProblem({ ...expectedDecline, next: "wrong" }, expectedDecline)).toContain("next")
     } finally {
       await host.close()
     }
